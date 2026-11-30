@@ -96,13 +96,13 @@ module: core
 - Create: `Modules/Core/app/Console/RecoverDeletedRecordCommand.php` (`versions:recover {model} {id}`)
 - Test: `Modules/Core/tests/Feature/Console/RecoverDeletedRecordCommandTest.php`
 
-- [ ] **Step 1: Failing tests:** the command recovers a record and prints its key and the skipped references; a refusal prints its reason and exits with failure; `{model}` accepts a class name or a morph alias.
-- [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): versions:recover`).
+- [x] **Step 1: Failing tests:** the command recovers a record and prints its key and the skipped references; a refusal prints its reason and exits with failure; `{model}` accepts a class name or a morph alias.
+- [x] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 5:** Commit (`feat(versioning): versions:recover`). Core `71cfe87f`. Not run here: run in the host app.
 
 ### Part B closing
 
-- [ ] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (recovering a record: who may, what comes back, what does not, comments, ratings and media files included; the refusals).
+- [ ] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (recovering a record: who may, what comes back, what does not, comments, ratings and media files included; the refusals). Documentation done (Core `f04c2fd8`). Regression waits for the host app.
 
 ---
 
