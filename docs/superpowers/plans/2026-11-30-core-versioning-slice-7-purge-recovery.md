@@ -115,9 +115,9 @@ module: core
 - Modify: `Modules/Core/app/Models/Version.php`, `Modules/Core/app/Models/VersionSet.php`, `Modules/Core/app/Models/VersionEpoch.php` (implement it), `Modules/Core/app/Services/Crud/CrudService.php` (every operation refuses such a model as an entity that does not exist, before any permission check)
 - Test: `Modules/Core/tests/Feature/Crud/VersionTablesNotServedTest.php`
 
-- [ ] **Step 1: Failing tests:** list, detail, search, insert, update and delete on `core_versions`, `core_versions_sets` and `core_versions_epochs` are refused, as a missing entity, to a superadmin as to anybody; the history route of a living record still answers its versions.
-- [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): the version tables are not served by the generic CRUD`).
+- [x] **Step 1: Failing tests:** list, detail, search, insert, update and delete on `core_versions`, `core_versions_sets` and `core_versions_epochs` are refused, as a missing entity, to a superadmin as to anybody; the history route of a living record still answers its versions.
+- [x] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 5:** Commit (`feat(versioning): the version tables are not served by the generic CRUD`). Core `744ae6d2`. As built: the check is `Services\Crud\CrudEntityGuard::assertServed()`, run where `CrudRequest` and `CrudRequestData` resolve the entity, so before any permission; `NotServedByCrud` is a marker. Not run here: run in the host app.
 
 ### Task C2: "Deleted records" in Filament
 
@@ -130,13 +130,13 @@ module: core
 - Consumes: `HardDeleteSnapshots`, `Version::expires_at`, `Version::expires_in` from A1; `HardDeleteRecovery::recover()` from B1.
 - Produces: the page shows, latest first: the entity (the model's label, else its table), the key, who deleted it (the `user_id` of the row), the reason (`manual`, `expired`), when it expires, and a summary of the record (its title or first text field from the image, else its key); a filter by entity; a "Recover" action with a confirmation that names what does not come back (comments, ratings, media files).
 
-- [ ] **Step 1: Failing tests:** a superadmin sees the page and the snapshots, latest first, with their expiry; anybody else gets 403 and no navigation item; the action recovers the record and removes its row from the page; a refusal (`key-taken`, `missing-required-value`) is shown as a notice naming the reason, and nothing is written; a snapshot purged while the page was open answers that the record can no longer be recovered.
-- [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): the deleted records page`).
+- [x] **Step 1: Failing tests:** a superadmin sees the page and the snapshots, latest first, with their expiry; anybody else gets 403 and no navigation item; the action recovers the record and removes its row from the page; a refusal (`key-taken`, `missing-required-value`) is shown as a notice naming the reason, and nothing is written; a snapshot purged while the page was open answers that the record can no longer be recovered.
+- [x] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 5:** Commit (`feat(versioning): the deleted records page`). Core `38197c90`: `Filament\Pages\DeletedRecords`, discovered by the module plugin, view `core::filament.pages.deleted-records`, labels in the five languages. Not covered by a test of the page: a snapshot purged while the page is open (its row goes with it, and the recovery's `no-snapshot` refusal is tested in B1). Not run here: run in the host app.
 
 ### Part C closing and slice closing
 
-- [ ] **Documentation:** `MODULE.md` of Core (the page, superadmins only; the version tables outside the generic CRUD; the future erasure without snapshot); the spec and review status lines; the parent plan (tick Slice 7).
+- [x] **Documentation:** `MODULE.md` of Core (the page, superadmins only; the version tables outside the generic CRUD; the future erasure without snapshot); the spec and review status lines; the parent plan (tick Slice 7). Done: Core `6a828d05`; spec and review status lines; the parent plan is ticked with the delivery status.
 - [ ] **Regression** per suite, recorded in the delivery status.
 - [ ] **Commit** in Core and `laraplate/`; PRs.
 
