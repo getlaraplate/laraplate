@@ -12,6 +12,8 @@ module: core
 **Decided with the user on 2026-11-30, recorded as D63 in Task B1 (amends D27 and D29):**
 
 - **Recovering a record deleted for good is for superadmins and the console only.** It is a rare rescue (a wrong `forceDelete`, a bin emptied too early by `model:clear-expired`, a faulty import), not an everyday action: the bin and its `restore` are the everyday way back. So no permission is generated or checked for it, no approval request, no ACL, and no CRUD route; the surfaces are a Filament page of the backoffice, open to superadmins only, and `versions:recover`. The `restore` of the bin is unchanged (D27 keeps it for the bin; its "snapshots recovered with `restore`" no longer holds).
+- **Only the backoffice page shows the snapshots.** Today nobody but a superadmin can read the version tables: `Version` is outside the permission scheme, `VersionSet` and `VersionEpoch` are excluded by `CorePermissions`, the version relations are in the CRUD's `RELATION_BLACK_LIST`, and the history route starts from a living record. The superadmin, who bypasses permissions, could still read `core_versions*` through the generic CRUD: these three models now declare that the generic CRUD does not serve them at all, superadmin included (a contract next to `RestrictsCrudWrites`), rather than a global scope on `Version`, which every internal reader (the purge, the coordinator, the recovery, the replay, the baseline policy) would have to switch off and which would add a subquery to every history read.
+- **Future work, outside this slice:** a delete for good that leaves no snapshot, for an erasure that must not be recoverable (a GDPR request); today any delete for good keeps one for `hard_deletes.expiration_days`.
 - **The snapshot's expiry** is exposed on `Version` by two accessors, `expires_at` and `expires_in`, computed in PHP (portable, no query), appended only where a list needs them (Task A1).
 
 **Architecture:** three parts, each closed (tests, regression, commit) before the next.
@@ -106,7 +108,18 @@ module: core
 
 ## Part C — The backoffice page
 
-### Task C1: "Deleted records" in Filament
+### Task C1: The version tables are not served by the generic CRUD
+
+**Files:**
+- Create: `Modules/Core/app/Contracts/NotServedByCrud.php` (marker interface)
+- Modify: `Modules/Core/app/Models/Version.php`, `Modules/Core/app/Models/VersionSet.php`, `Modules/Core/app/Models/VersionEpoch.php` (implement it), `Modules/Core/app/Services/Crud/CrudService.php` (every operation refuses such a model as an entity that does not exist, before any permission check)
+- Test: `Modules/Core/tests/Feature/Crud/VersionTablesNotServedTest.php`
+
+- [ ] **Step 1: Failing tests:** list, detail, search, insert, update and delete on `core_versions`, `core_versions_sets` and `core_versions_epochs` are refused, as a missing entity, to a superadmin as to anybody; the history route of a living record still answers its versions.
+- [ ] **Step 2–4:** run and fail, implement, run.
+- [ ] **Step 5:** Commit (`feat(versioning): the version tables are not served by the generic CRUD`).
+
+### Task C2: "Deleted records" in Filament
 
 **Files:**
 - Create: a Filament page of the Core panel next to the existing ones (located with `rg "class .* extends Page" Modules/Core/app/Filament`), listing `HardDeleteSnapshots` sets through the root `deleted` row of each, with its `expires_at` and `expires_in` appended
@@ -123,7 +136,7 @@ module: core
 
 ### Part C closing and slice closing
 
-- [ ] **Documentation:** `MODULE.md` of Core (the page, superadmins only); the spec and review status lines; the parent plan (tick Slice 7).
+- [ ] **Documentation:** `MODULE.md` of Core (the page, superadmins only; the version tables outside the generic CRUD; the future erasure without snapshot); the spec and review status lines; the parent plan (tick Slice 7).
 - [ ] **Regression** per suite, recorded in the delivery status.
 - [ ] **Commit** in Core and `laraplate/`; PRs.
 
