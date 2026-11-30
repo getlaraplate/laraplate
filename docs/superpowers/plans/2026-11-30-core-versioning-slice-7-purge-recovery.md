@@ -5,25 +5,20 @@ module: core
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
 
-**Goal:** the snapshot of a record deleted for good expires after `hard_deletes.expiration_days` (30 by default) and, until then, recreates the record with its translations, links and origin, from Core, an artisan command and the CRUD API.
+**Goal:** the snapshot of a record deleted for good expires after `hard_deletes.expiration_days` (30 by default) and, until then, a superadmin can recreate the record with its translations, links and origin, from a Filament page or an artisan command.
 
 **Parent plan:** `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md`, Slice 7. **Spec:** `docs/superpowers/specs/2026-07-29-revision-centric-aggregate-history-design.md` ("Recovery of a hard-deleted root", "Retention"). **Decisions:** D17, D25, D27, D29 (recovery), D35, D55, D60 in `docs/superpowers/specs/2026-08-04-revision-centric-aggregate-history-review.md`.
 
-**Decided with the user on 2026-11-30:** the recovery ships as a service, an artisan command and two CRUD routes (the list of recoverable records of an entity and the recovery), under `restore`.
+**Decided with the user on 2026-11-30, recorded as D63 in Task B1 (amends D27 and D29):**
 
-**Proposed in this plan, to confirm at review (recorded as D63 in Task B1):**
-
-- **Approvals (decided with the user on 2026-11-30), as for a revert (D62).** On a model with approvals, a writer who may not recover alone (no `approve`, or `approve` where the model needs more than one approver) gets one `Modification` with operation `recover`, made only when the recovery could run; approving it recovers the record. Superadmins, a writer whose own approval completes the quorum, and the console recover at once. A model whose approval operations name `restore` and not `recover` follows the `restore` rule.
-- **ACL, by a trial inside a transaction.** The record is gone, so its ACL cannot filter a query, and Core has no evaluator of filters in memory. The recovery recreates the record (translations and links included) in its transaction and, before the commit, runs the `restore` ACL query on its key: not visible, the transaction rolls back and the answer is 404, like a missing record. Exact, relation conditions included. The list, for a caller whose `restore` carries an ACL, inserts the root rows of the snapshots in a transaction, each in its own savepoint, with no model event, runs the ACL query on their keys, and rolls everything back; it fails closed: a relation condition sees no link, and a trial insert that fails (a unique index taken since, a foreign key to a parent gone) hides the record. A caller with an unrestricted `restore` gets no trial.
-- **The permission (decided with the user on 2026-11-30).** The recovery uses `restore`, as D27 says: who may take a record out of the bin may bring it back after a delete for good. `permissions:refresh` generates `restore` for a model with a bin, as today, and now also for a versioned model, which can be recovered even without a bin; `PermissionEnforcement` no longer notes `restore` as inert on a versioned table whose bin is off. Inside a recovery of that record, `HasValidations` asks `restore` instead of `insert`, as a revert asks `revert` (Slice 6).
+- **Recovering a record deleted for good is for superadmins and the console only.** It is a rare rescue (a wrong `forceDelete`, a bin emptied too early by `model:clear-expired`, a faulty import), not an everyday action: the bin and its `restore` are the everyday way back. So no permission is generated or checked for it, no approval request, no ACL, and no CRUD route; the surfaces are a Filament page of the backoffice, open to superadmins only, and `versions:recover`. The `restore` of the bin is unchanged (D27 keeps it for the bin; its "snapshots recovered with `restore`" no longer holds).
+- **The snapshot's expiry** is exposed on `Version` by two accessors, `expires_at` and `expires_in`, computed in PHP (portable, no query), appended only where a list needs them (Task A1).
 
 **Architecture:** three parts, each closed (tests, regression, commit) before the next.
 
-- **Part A — Expiry (D35).** The setting, the command `versions:purge-deleted`, and the two cron rows of `defaultCrons()`.
-- **Part B — Recovery (D29, D60).** A `HardDeleteRecovery` service recreates the record with the same key inside one revision of reason `recovered`, stored as `baseline` (its creation), and removes the snapshot set; plus `versions:recover`.
-- **Part C — Routes.** `GET /recoverable/{module}/{entity}` and `POST /recover/{module}/{entity}`, each held to the `restore` ACL by a trial in a transaction.
-
-**Decided with the user on 2026-11-30, after the first draft:** the snapshot's expiry is exposed on `Version` by two accessors, `expires_at` and `expires_in`, computed in PHP (portable, no query), appended only where the list of recoverable records needs them; the ACL of `restore` is honoured by the trial above instead of refusing a restricted caller.
+- **Part A — Expiry (D35).** The setting, the command `versions:purge-deleted`, the two cron rows of `defaultCrons()`, the expiry accessors.
+- **Part B — Recovery (D29, D60, D63).** A `HardDeleteRecovery` service recreates the record with the same key inside one revision of reason `recovered`, stored as `baseline` (its creation), and removes the snapshot set; plus `versions:recover`.
+- **Part C — The backoffice page.** "Deleted records" in Filament, superadmins only: the snapshots with their entity, key, who deleted them, why, when they expire and a summary of the record, and a "Recover" action.
 
 **Tech Stack:** PHP 8.5, Laravel 13, Pest, Filament 5. Module: `Core`.
 
@@ -44,7 +39,7 @@ module: core
 - **A record whose key is taken again.** A new row reused the primary key after the delete (non-incrementing keys, or a manual insert): the recovery answers a conflict and writes nothing.
 - **A required column outside the image.** A `NOT NULL` column with no default that the history never kept (`password` of a user): the recovery is refused naming the columns, never a raw query error.
 - **A referenced record deleted since.** The link is skipped and named in the report, the rest is recovered (D29): unlike a revert, a recovery never refuses on a missing reference, since refusing would leave the record lost.
-- **A snapshot that expired while the caller looked at it.** The purge removed it between the list and the recovery: 404, nothing written. `expires_in` is 0, never negative, once the limit has passed and before the purge runs.
+- **A snapshot that expired while the page showed it.** The purge removed it before the action ran: the action says the record can no longer be recovered and writes nothing. `expires_in` is 0, never negative, once the limit has passed and before the purge runs.
 - **The purge and the recovery at once.** The recovery locks the snapshot set before reading it, so a purge running alongside either finds it gone or waits.
 
 ---
@@ -73,46 +68,30 @@ module: core
 
 ---
 
-## Part B — Recovery (D29, D60)
+## Part B — Recovery (D29, D60, D63)
 
 ### Task B1: `HardDeleteRecovery::recover()`
 
 **Files:**
 - Create: `Modules/Core/app/Versioning/HardDeleteRecovery.php`, `Modules/Core/app/Versioning/Data/RecoveryReport.php`, `Modules/Core/app/Versioning/Exceptions/RecoveryRefusedException.php`
-- Modify: `Modules/Core/app/Versioning/ActiveVersionSet.php` (`isRecoveryOf(Model $model): bool`), `Modules/Core/app/Models/Concerns/HasValidations.php` (the `creating` guard asks `restore` inside a recovery of that record), `Modules/Core/app/Versioning/HardDeleteCoordinator.php` (`RECOVERED_REASON = 'recovered'`), `Modules/Core/app/Console/PermissionsRefreshCommand.php` (`restore` also for a versioned model: `canBeSoftDeleted() || canBeVersioned()`; `delete` keeps the bin rule), `Modules/Core/app/Authorization/PermissionEnforcement.php` (no inert note on `restore` for a versioned table)
-- Test: also `Modules/Core/tests/Feature/Console/PermissionsRefreshCommandTest.php` (`restore` for a versioned model without a bin, `delete` not) and the `PermissionEnforcement` note test
+- Modify: `Modules/Core/app/Versioning/HardDeleteCoordinator.php` (`RECOVERED_REASON = 'recovered'`)
 - Test: `Modules/Core/tests/Integration/Versioning/HardDeleteRecoveryTest.php`
-- Docs: the review log gets D63 (the three proposals above, once confirmed)
+- Docs: the review log gets D63 (above) and its status line
 
 **Interfaces:**
 - Consumes: `HardDeleteSnapshots::forRoot()` from A1.
-- Produces: `HardDeleteRecovery::recover(string $rootClass, int|string $rootId): RecoveryReport`; `RecoveryReport(Model $record, int $revision, array<string, list<int|string>> $skippedSubjects)` with `isPartial()`.
-- Produces: `RecoveryRefusedException(string $reason, list<string> $columns = [])`, reasons `NO_SNAPSHOT` (`no-snapshot`), `KEY_TAKEN` (`key-taken`), `MISSING_REQUIRED_VALUE` (`missing-required-value`), `NOT_VERSIONED` (`not-versioned`), `NOT_VISIBLE` (`not-visible`, answered as a missing record).
-- Produces: `RecoveryReport` also carries `?Modification $pendingRequest` with `isPending()`, filled by B2.
-- Produces: `HardDeleteRecovery::recover()` takes an optional `?Closure(Model): bool $isVisible`, run on the recreated record inside the transaction before the commit; false rolls everything back and throws `NOT_VISIBLE`. Part C passes the ACL query; Core and the command pass none.
+- Produces: `HardDeleteRecovery::recover(string $rootClass, int|string $rootId): RecoveryReport`. It checks no permission: its callers are the superadmin page and the console.
+- Produces: `RecoveryReport(Model $record, int $revision, array<string, list<int|string>> $skippedSubjects)` with `isPartial()`.
+- Produces: `RecoveryRefusedException(string $reason, list<string> $columns = [])`, reasons `NO_SNAPSHOT` (`no-snapshot`), `KEY_TAKEN` (`key-taken`), `MISSING_REQUIRED_VALUE` (`missing-required-value`), `NOT_VERSIONED` (`not-versioned`).
 
-- [ ] **Step 1: Failing tests (D29, D55, D60):** a translated document with two locales, two links and an origin, deleted for good, is recovered with the same key, its columns, both locales, both links and its origin; the recovery is one set of kind `baseline` and reason `recovered`, its actor the recovering user; the snapshot set is gone; a referenced record deleted since is skipped and named, and the report `isPartial()` (D29: never refused for it); a record whose key is taken answers `key-taken`; a required column outside the image answers `missing-required-value` with the column named; an encrypted versionable attribute comes back in clear; no snapshot answers `no-snapshot`; a user holding `restore` and not `insert` recovers (the write guard); a versioned model without a bin gets `restore` from `permissions:refresh` and no `delete`, and its `restore` is not noted as inert; a visibility check that answers false leaves nothing written (record, locales, links, origin) and the snapshot in place.
-- [ ] **Step 2–4:** run and fail, implement: lock the snapshot set (`lockForUpdate`), check, then in one `VersionSetManagerInterface::run()` for a new instance of the class with `VersionSetOptions(reason: RECOVERED_REASON)`: `forceFill()` the decrypted image with the key, save, `setTranslation()` per locale, `attach()` per link, recreate the `RecordOrigin` rows, then delete the snapshot set. A required column is one the schema builder reports as not nullable, with no default and not auto-incrementing, outside the image and outside the model's timestamps. Run.
+- [ ] **Step 1: Failing tests (D29, D55, D60):** a translated document with two locales, two links and an origin, deleted for good, is recovered with the same key, its columns, both locales, both links and its origin; the recovery is one set of kind `baseline` and reason `recovered`; the snapshot set is gone; a referenced record deleted since is skipped and named, and the report `isPartial()` (D29: never refused for it); a record whose key is taken answers `key-taken`; a required column outside the image answers `missing-required-value` with the column named; an encrypted versionable attribute comes back in clear; no snapshot answers `no-snapshot`; each refusal writes nothing and leaves the snapshot; a superadmin recovers a model whose write guard (`HasValidations`) would ask `insert`, and so does the console.
+- [ ] **Step 2–4:** run and fail, implement: lock the snapshot set (`lockForUpdate`), check, then in one `VersionSetManagerInterface::run()` for a new instance of the class with `VersionSetOptions(reason: RECOVERED_REASON)`: `forceFill()` the decrypted image with the key, save with approvals forced (a superadmin and the console never need approval), `setTranslation()` per locale, `attach()` per link, recreate the `RecordOrigin` rows, then delete the snapshot set. A required column is one the schema builder reports as not nullable, with no default and not auto-incrementing, outside the image and outside the model's timestamps. Run.
 - [ ] **Step 5:** Record D63 in the review log. Commit (`feat(versioning): recover a record deleted for good from its snapshot (D29)`).
 
-### Task B2: A recovery that needs approval is one request (D63)
+### Task B2: `versions:recover`
 
 **Files:**
-- Modify: `Modules/Core/app/Approvals/Operation.php` (`case Recover = 'recover';`, `carriesDiff()` false), `Modules/Core/app/Models/Concerns/HasApprovals.php` (`captureRecoverRequest(): ?Modification`; `applyModificationChanges()` runs it through `HardDeleteRecovery`), `Modules/Core/app/Versioning/HardDeleteRecovery.php` (asks first), `Modules/Core/app/Services/ModificationVoteService.php` (`recordOf()` of a `recover` request: the record is gone, so the request is applied on a new instance of its class with its key set, never on a blank one), `Modules/Core/app/Console/PurgeDeletedVersionsCommand.php` (a purged snapshot closes the `recover` requests still pending for it)
-- Test: `Modules/Core/tests/Integration/Versioning/RecoveryApprovalTest.php`
-
-**Interfaces:**
-- Consumes: `HardDeleteRecovery::recover()` from B1; the approval rule of a revert (`HasApprovals::wouldRequireApproval()`, `captureRevertRequest()` as the model).
-- Produces: a `recover` request names the record by its `modifiable_type` and `modifiable_id`, `modifications` empty, `md5` = `md5('recover|' . class . '|' . key)`: one per record, joined by whoever asks again.
-
-- [ ] **Step 1: Failing tests:** a writer without `approve` on a model with approvals gets a pending `recover` request, and nothing is recreated; approving it recovers the record, with its locales and links, as one `baseline` set, and closes the request; a writer with `approve` where one approver suffices recovers at once; asking twice joins one request; no request is made when the recovery could not run (no snapshot, key taken, missing required value, not visible to the writer); a snapshot purged before the approval refuses it, the vote is rolled back, and the purge closes the request; a model whose approval operations name `restore` and not `recover` asks approval of a recovery.
-- [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): a recovery that needs approval becomes one request`).
-
-### Task B3: `versions:recover`
-
-**Files:**
-- Create: `Modules/Core/app/Console/RecoverDeletedRecordCommand.php` (`versions:recover {model} {id}`); the console needs no approval
+- Create: `Modules/Core/app/Console/RecoverDeletedRecordCommand.php` (`versions:recover {model} {id}`)
 - Test: `Modules/Core/tests/Feature/Console/RecoverDeletedRecordCommandTest.php`
 
 - [ ] **Step 1: Failing tests:** the command recovers a record and prints its key and the skipped references; a refusal prints its reason and exits with failure; `{model}` accepts a class name or a morph alias.
@@ -121,31 +100,31 @@ module: core
 
 ### Part B closing
 
-- [ ] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (recovering a record: what comes back, what does not, comments, ratings and media files included; the refusals).
+- [ ] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (recovering a record: who may, what comes back, what does not, comments, ratings and media files included; the refusals).
 
 ---
 
-## Part C — Routes
+## Part C — The backoffice page
 
-### Task C1: `GET /recoverable` and `POST /recover`
+### Task C1: "Deleted records" in Filament
 
 **Files:**
-- Create: `Modules/Core/app/Http/Requests/RecoverRequest.php`, `Modules/Core/app/Casts/RecoverRequestData.php`
-- Modify: `Modules/Core/routes/crud.php`, `Modules/Core/app/Http/Controllers/CrudController.php` (`recoverable()`, `recover()`; `RecoveryRefusedException` mapped to 404 for `no-snapshot`, 409 for `key-taken`, 422 otherwise with `data.reason`), `Modules/Core/app/Services/Crud/CrudService.php`
-- Test: `Modules/Core/tests/Feature/Crud/RecoverRouteTest.php`
+- Create: a Filament page of the Core panel next to the existing ones (located with `rg "class .* extends Page" Modules/Core/app/Filament`), listing `HardDeleteSnapshots` sets through the root `deleted` row of each, with its `expires_at` and `expires_in` appended
+- Modify: the Core lang files of the five languages (labels of the page, its columns, the action and its notices)
+- Test: `Modules/Core/tests/Feature/Filament/DeletedRecordsPageTest.php`
 
 **Interfaces:**
-- Produces: `Versioning\RecoverableVisibility::visibleKeys(Model $model, list<int|string> $keys, Builder $aclQuery): list<int|string>`, the trial of the list: in one transaction, each root image inserted through the query builder in its own savepoint (a failing insert leaves that key out), the ACL query run on the keys, then the transaction rolled back.
-- Produces: `GET /recoverable/{module}/{entity}` answering `data: [{ id, deleted_at, deleted_by, reason, expires_at, expires_in, image }]`, the root image of each snapshot set of the entity, latest first, paginated like a list; `POST /recover/{module}/{entity}` with `{ id }`, answering `data.record` and `data.recovery` (`revision`, `partial`, `skipped_subjects`).
+- Consumes: `HardDeleteSnapshots`, `Version::expires_at`, `Version::expires_in` from A1; `HardDeleteRecovery::recover()` from B1.
+- Produces: the page shows, latest first: the entity (the model's label, else its table), the key, who deleted it (the `user_id` of the row), the reason (`manual`, `expired`), when it expires, and a summary of the record (its title or first text field from the image, else its key); a filter by entity; a "Recover" action with a confirmation that names what does not come back (comments, ratings, media files).
 
-- [ ] **Step 1: Failing tests:** both routes need `restore` (403 without); with a `restore` narrowed by an ACL on a column, the list shows only the snapshots whose image passes it and the recovery of another one answers 404 with nothing written; an ACL condition on a relation hides every snapshot from the list and still lets the recovery of a matching record through; nothing of the trial remains after the list (no row, no version set); the list shows the deleted records of the entity only, latest first, with who deleted them and why; a recovery answers 200 and the record is back; no snapshot 404, key taken 409, missing required value 422 with `data.reason`; a writer who needs approval gets 202 with the pending request; a snapshot purged between the list and the recovery answers 404.
-- [ ] **Step 2–4:** run and fail, implement, run. A caller whose `restore` carries no ACL skips both trials.
-- [ ] **Step 5:** Commit (`feat(crud): list and recover the records deleted for good`).
+- [ ] **Step 1: Failing tests:** a superadmin sees the page and the snapshots, latest first, with their expiry; anybody else gets 403 and no navigation item; the action recovers the record and removes its row from the page; a refusal (`key-taken`, `missing-required-value`) is shown as a notice naming the reason, and nothing is written; a snapshot purged while the page was open answers that the record can no longer be recovered.
+- [ ] **Step 2–4:** run and fail, implement, run.
+- [ ] **Step 5:** Commit (`feat(versioning): the deleted records page`).
 
 ### Part C closing and slice closing
 
-- [ ] **Documentation:** `Modules/Core/docs/CRUD_SYSTEM.md` (the two routes), `Modules/Core/docs/rag/API_ACCESS_CONTROL.md` (`restore` reads and recovers the snapshots; how its ACL is honoured by the trial, and that the list fails closed on relation conditions); the spec and review status lines; the parent plan (tick Slice 7).
+- [ ] **Documentation:** `MODULE.md` of Core (the page, superadmins only); the spec and review status lines; the parent plan (tick Slice 7).
 - [ ] **Regression** per suite, recorded in the delivery status.
 - [ ] **Commit** in Core and `laraplate/`; PRs.
 
-**Documented in (when the plan closes):** `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md`, `Modules/Core/docs/CRUD_SYSTEM.md`.
+**Documented in (when the plan closes):** `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md`.
