@@ -31,7 +31,7 @@ module: core
 - Type coverage stays at 100%; PHPStan reports of the touched files are compared before and after; nothing is silenced.
 - No schema change: `compacted_at` already exists on `core_versions` (D19).
 - Rewriting a version row is sanctioned only here, and marks it with `compacted_at` (D18, D19).
-- Facts this plan relies on (read on 2026-12-01):
+- Facts this plan relies on (read on 2026-11-30):
   - `RevisionReverter::anchorSet()` (private) finds the latest `baseline` set captured `atomic` at or before a revision, in the revision's epoch; `rowsFromAnchor()` replays a stream from the anchor's image (rows from `baseline_from_sequence` in a baseline set, the whole set when it is null); `translationsAsOf()` is public, the links and columns readers are private.
   - Root rows hold the changed columns (`DIFF`) or the whole image (`SNAPSHOT`) in `contents`, the previous values in `original_contents`; a locale row has `relation_path = translations` and `subject_key = {locale}`, its first row is a complete `SNAPSHOT` (D45 rule 3); a link row has the relation as `relation_path`, `subject_key = {id}`, `change_type` `created`/`updated`/`deleted`, the declared pivot columns in `contents`.
   - `core_versions.version_set_id` cascades on delete; `reverted_from_set_id` is set to null when its target set goes (D58); snapshot sets of records deleted for good have a root `deleted` row and are never compacted (they belong to Slice 7).
@@ -62,9 +62,9 @@ module: core
 - Produces: `CompactionPlanner::plan(Model $root, int $cutoff): CompactionPlan`; `CompactionPlan(int $cutoff, int $anchor, list<int> $setsBeforeAnchor, list<int> $stretch)` with `isEmpty()` (nothing between the anchor and R, nothing before the anchor).
 - Produces: `CompactionRefusedException(string $reason, list<int> $sets = [])`, reasons `NO_ANCHOR` (`no-anchor`), `NOT_ATOMIC` (`not-atomic`, D59, the sets named), `EPOCH_CHANGED` (`epoch-changed`, a row of the stretch in another epoch than the anchor's), `NOT_A_REVISION_OF_THIS_RECORD`, `DELETED_RECORD` (a snapshot set of a record deleted for good).
 
-- [ ] **Step 1: Failing tests:** a record with a baseline, then three changes, planned at the third, gives the baseline as anchor, the sets before it, and the stretch; a stretch holding a `best_effort` set is refused `not-atomic` naming it (D59); a stretch holding a row of another epoch is refused `epoch-changed`; a revision with no complete anchor is refused `no-anchor`; a cut-off equal to the anchor gives an empty plan; the revert tests of Slice 6 still pass on `AggregateAnchors`.
+- [x] **Step 1: Failing tests:** a record with a baseline, then three changes, planned at the third, gives the baseline as anchor, the sets before it, and the stretch; a stretch holding a `best_effort` set is refused `not-atomic` naming it (D59); a stretch holding a row of another epoch is refused `epoch-changed`; a revision with no complete anchor is refused `no-anchor`; a cut-off equal to the anchor gives an empty plan; the revert tests of Slice 6 still pass on `AggregateAnchors`.
 - [ ] **Step 2–4:** run and fail, implement, run (`tests/Integration/Versioning` per file).
-- [ ] **Step 5:** Record D64 in the review log. Commit (`refactor(versioning): the aggregate anchors, shared; the compaction planner (D59)`).
+- [x] **Step 5:** Record D64 in the review log. Commit (`refactor(versioning): the aggregate anchors, shared; the compaction planner (D59)`).
 
 ### Part A closing
 
@@ -84,7 +84,7 @@ module: core
 - Consumes: `CompactionPlanner::plan()`, `AggregateAnchors::rowsFromAnchor()` from A1.
 - Produces: `HistoryCompactor::compact(Model $root, int $cutoff, bool $snapshot = false): CompactionReport`; `CompactionReport(int $cutoff, int $setsRemoved, int $rowsRemoved, int $rowsRewritten)`.
 
-- [ ] **Step 1: Failing tests (D18):**
+- [x] **Step 1: Failing tests (D18):**
   - the root `S0 d1 d2 d3 d4 d5` (one row per set) compacted at d3 keeps `S0`, one `DIFF` row at d3's coordinate holding every column changed in d1 to d3 with the latest values in `contents` and the earliest in `original_contents`, marked `compacted_at`, then d4 and d5 unchanged; the sets of d1 and d2 are gone;
   - the state rebuilt at every retained revision at or after R (columns by `stateAsOf()`, locales by `translationsAsOf()`, links by the link replay) is identical before and after;
   - a locale changed in the stretch gets one merged row; one created in the stretch gets one `created` `SNAPSHOT` row with its full image; one created and removed in the stretch leaves no row; one present in the anchor and removed in the stretch keeps one `deleted` row;
@@ -93,7 +93,7 @@ module: core
   - a second compaction at a later R keeps the states identical;
   - the whole compaction is one transaction with the root locked; a refusal from the planner writes nothing.
 - [ ] **Step 2–4:** run and fail, implement, run. The merge per stream: the earliest `original_contents` and the latest `contents` per column for `DIFF` rows; a `SNAPSHOT` row in the stretch restarts the merge from its image; the merged row is the stream's last row up to R, rewritten in place, the stream's other rows of the stretch deleted; then every set of the stretch left with no row and every set before the anchor are deleted.
-- [ ] **Step 5:** Commit (`feat(versioning): compact the history by a merged diff at a cut-off (D18)`).
+- [x] **Step 5:** Commit (`feat(versioning): compact the history by a merged diff at a cut-off (D18)`). Committed with B2 as one commit.
 
 ### Task B2: No revert before the cut-off; the history says where it is (D46)
 
@@ -101,9 +101,9 @@ module: core
 - Modify: `Modules/Core/app/Versioning/RevisionReverter.php` (refuses a revision below the root's cut-off: `RevertRefusedException::COMPACTED`, `compacted`, "The history before this revision was compacted."), `Modules/Core/app/Versioning/AggregateAnchors.php` (`compactedBefore(Model $root): ?int`, the highest `version_set_id` among the root's rows with `compacted_at`), `Modules/Core/app/Services/Crud/CrudService.php` (`history()` adds `compacted_before`)
 - Test: `Modules/Core/tests/Integration/Versioning/CompactionRevertTest.php`, `Modules/Core/tests/Feature/Controllers/CrudHistoryTest.php`
 
-- [ ] **Step 1: Failing tests (D46):** the example of D46 (root `S0@1 d@2 d@3 d@4`, locale `en` `SNAP@1 d@2 SNAP@3 d@4`, compacted at 4): reverts to sets 1 and 3 are refused `compacted`, a revert to 4 and later rebuilds the state as it was; `currentRevision()` is unchanged by a compaction; the history route of a compacted record answers `data.compacted_before` equal to the cut-off, null for one never compacted.
+- [x] **Step 1: Failing tests (D46):** the example of D46 (root `S0@1 d@2 d@3 d@4`, locale `en` `SNAP@1 d@2 SNAP@3 d@4`, compacted at 4): reverts to sets 1 and 3 are refused `compacted`, a revert to 4 and later rebuilds the state as it was; `currentRevision()` is unchanged by a compaction; the history route of a compacted record answers `data.compacted_before` equal to the cut-off, null for one never compacted.
 - [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): no revert before a compaction's cut-off (D46)`).
+- [x] **Step 5:** Commit (`feat(versioning): no revert before a compaction's cut-off (D46)`). Committed with B1 as one commit.
 
 ### Part B closing
 
@@ -122,9 +122,9 @@ module: core
 **Interfaces:**
 - Consumes: the readers of the state as of a revision (`Version::stateAsOf()`, `RevisionReverter::translationsAsOf()`, the link replay, exposed by A1 as `AggregateAnchors::linksAsOf(Model $root, int $revision, VersionSet $anchor): array<string, array<int|string, array<string, mixed>>>`).
 
-- [ ] **Step 1: Failing tests (D18, D64):** compacted with `snapshot: true` at R, the record keeps set R and the sets after it only; set R holds a root `SNAPSHOT` row of the columns as of R, one `SNAPSHOT` row per locale and one `created` row per link, all marked `compacted_at`, with set R's own coordinates kept for its first row, and is stored as `baseline`; the state rebuilt at R and after is identical before and after; the original values before R are gone (no `original_contents` survives before R); a later revert to R is allowed, one before R refused.
+- [x] **Step 1: Failing tests (D18, D64):** compacted with `snapshot: true` at R, the record keeps set R and the sets after it only; set R holds a root `SNAPSHOT` row of the columns as of R, one `SNAPSHOT` row per locale and one `created` row per link, all marked `compacted_at`, with set R's own coordinates kept for its first row, and is stored as `baseline`; the state rebuilt at R and after is identical before and after; the original values before R are gone (no `original_contents` survives before R); a later revert to R is allowed, one before R refused.
 - [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): compact the history by a snapshot rewrite (D18)`).
+- [x] **Step 5:** Commit (`feat(versioning): compact the history by a snapshot rewrite (D18)`).
 
 ### Part C closing
 
@@ -140,9 +140,9 @@ module: core
 - Modify: `Modules/Core/app/Console/CompactVersions.php` (replaces the D38 body: `versions:compact {--older-than=} {--keep=} {--model=} {--id=} {--snapshot} {--dry-run}`)
 - Test: `Modules/Core/tests/Feature/Console/CompactVersionsTest.php` (the D38 test is replaced: its premise, "refuses", no longer holds)
 
-- [ ] **Step 1: Failing tests:** without `--older-than` or `--keep` it fails and writes nothing; `--keep=2` on a record with five sets compacts at the third newest; `--older-than=30` compacts at the latest set older than 30 days; `--model` and `--id` narrow it; `--dry-run` prints the records and counts and writes nothing; a refused record is reported with its reason and the others are compacted; records deleted for good are never touched; the summary lists records compacted, refused and left as they were.
+- [x] **Step 1: Failing tests:** without `--older-than` or `--keep` it fails and writes nothing; `--keep=2` on a record with five sets compacts at the third newest; `--older-than=30` compacts at the latest set older than 30 days; `--model` and `--id` narrow it; `--dry-run` prints the records and counts and writes nothing; a refused record is reported with its reason and the others are compacted; records deleted for good are never touched; the summary lists records compacted, refused and left as they were.
 - [ ] **Step 2–4:** run and fail, implement (records found from `core_versions_sets` by root, in chunks), run.
-- [ ] **Step 5:** Commit (`feat(versioning): versions:compact at a cut-off (D18)`).
+- [x] **Step 5:** Commit (`feat(versioning): versions:compact at a cut-off (D18)`). Committed with D2 as one commit.
 
 ### Task D2: `versions:check-anchors`
 
@@ -150,9 +150,9 @@ module: core
 - Create: `Modules/Core/app/Console/CheckVersionAnchorsCommand.php` (`versions:check-anchors {--model=}`)
 - Test: `Modules/Core/tests/Feature/Console/CheckVersionAnchorsCommandTest.php`
 
-- [ ] **Step 1: Failing tests (D18 verification):** a record whose earliest retained set is no `atomic` baseline is listed with its class and key; a healthy record is not; snapshot sets of records deleted for good are ignored; the command exits with failure when it lists any.
+- [x] **Step 1: Failing tests (D18 verification):** a record whose earliest retained set is no `atomic` baseline is listed with its class and key; a healthy record is not; snapshot sets of records deleted for good are ignored; the command exits with failure when it lists any.
 - [ ] **Step 2–4:** run and fail, implement, run.
-- [ ] **Step 5:** Commit (`feat(versioning): versions:check-anchors`).
+- [x] **Step 5:** Commit (`feat(versioning): versions:check-anchors`). Committed with D1 as one commit.
 
 ### Part D closing and slice closing
 
