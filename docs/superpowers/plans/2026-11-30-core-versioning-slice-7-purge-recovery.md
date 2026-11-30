@@ -137,7 +137,7 @@ module: core
 ### Part C closing and slice closing
 
 - [x] **Documentation:** `MODULE.md` of Core (the page, superadmins only; the version tables outside the generic CRUD; the future erasure without snapshot); the spec and review status lines; the parent plan (tick Slice 7). Done: Core `6a828d05`; spec and review status lines; the parent plan is ticked with the delivery status.
-- [ ] **Regression** per suite, recorded in the delivery status.
+- [ ] **Regression** per suite, recorded in the delivery status. Final review by a fresh reviewer on 2026-11-30: one critical and seven important findings fixed in Core `4884e048` and `5004d82a`. The recovery wrote stored values through the casts again (now raw, locales too, also in the revert). A record purged from the bin now comes back alive. Dropped columns and an import origin held by another record are skipped and named. A link is never attached twice. Locales in the bin stay out of the snapshot. The history tables are refused by table, so a dynamic entity cannot reach them. The page answers when the snapshot was purged while it was open. Two test entities were wrong (`version_sets`, `version_epochs`). Ten minor findings are deferred, listed in the delivery status at closing.
 - [ ] **Commit** in Core and `laraplate/`; PRs.
 
 **Documented in (when the plan closes):** `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md`.
