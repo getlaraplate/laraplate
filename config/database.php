@@ -4,11 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Support\Str;
 
-$read_hosts = array_values(array_unique(array_merge(
-    [env('DB_HOST', '127.0.0.1')],
-    array_filter(explode(',', (string) env('DB_READ_HOSTS', ''))),
-)));
-
 return [
     /*
     |--------------------------------------------------------------------------
@@ -33,14 +28,9 @@ return [
     | An example configuration is provided for each database system which
     | is supported by Laravel. You're free to add / remove connections.
     |
-    | Read/Write semantics (mysql, mariadb, pgsql, sqlsrv):
-    | - DB_HOST: primary read-write instance; used for both read and write
-    |   when DB_READ_HOSTS is not set.
-    | - DB_READ_HOSTS: optional comma-separated list of read replicas; when set,
-    |   DB_HOST is always included in the read pool so the primary shares read
-    |   load (optimal with one or few replicas).
-    | - sticky => true: after a write, all reads in the same request use the
-    |   write connection to avoid replica lag.
+    | Every connection points at one host (DB_HOST). There is no read/write
+    | split in Laravel: spreading reads over replicas belongs to a database
+    | load balancer or proxy in front of DB_HOST, not to the application.
     |
     | Oracle (yajra/laravel-oci8): connection is only registered when the PHP
     | extension oci8 is loaded. Use DB_CONNECTION=oracle only on environments
@@ -63,13 +53,7 @@ return [
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
-            'read' => [
-                'host' => $read_hosts,
-            ],
-            'write' => [
-                'host' => [env('DB_HOST', '127.0.0.1')],
-            ],
-            'sticky' => true,
+            'host' => env('DB_HOST', '127.0.0.1'),
             // The session reads and writes in UTC, like PHP: the database never applies the server timezone.
             'timezone' => '+00:00',
             'port' => env('DB_PORT', '3306'),
@@ -89,13 +73,7 @@ return [
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
-            'read' => [
-                'host' => $read_hosts,
-            ],
-            'write' => [
-                'host' => [env('DB_HOST', '127.0.0.1')],
-            ],
-            'sticky' => true,
+            'host' => env('DB_HOST', '127.0.0.1'),
             // The session reads and writes in UTC, like PHP: the database never applies the server timezone.
             'timezone' => '+00:00',
             'port' => env('DB_PORT', '3306'),
@@ -115,13 +93,7 @@ return [
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
-            'read' => [
-                'host' => $read_hosts,
-            ],
-            'write' => [
-                'host' => [env('DB_HOST', '127.0.0.1')],
-            ],
-            'sticky' => true,
+            'host' => env('DB_HOST', '127.0.0.1'),
             'timezone' => 'UTC',
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -139,13 +111,7 @@ return [
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),
-            'read' => [
-                'host' => $read_hosts,
-            ],
-            'write' => [
-                'host' => [env('DB_HOST', '127.0.0.1')],
-            ],
-            'sticky' => true,
+            'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '1433'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
@@ -174,13 +140,6 @@ return [
             'load_balance' => env('DB_LOAD_BALANCE', 'yes'),
             'dynamic' => [],
             'max_name_len' => env('ORA_MAX_NAME_LEN', 30),
-            'read' => [
-                'host' => $read_hosts,
-            ],
-            'write' => [
-                'host' => [env('DB_HOST', '')],
-            ],
-            'sticky' => true,
         ],
 
         'db2' => [

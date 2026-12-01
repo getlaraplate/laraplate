@@ -73,7 +73,7 @@
 - Table names are prefixed by lowercase module name.
 - Native modules (Core, CMS, AI, CRM, ERP, MES, SAO, Shop) share one schema, one connection.
 - Cross-module foreign keys and cross-module `whereHas`/`join` are allowed.
-- Multiple connections only at driver level (read replica, `sticky`).
+- One host per connection. No read/write split or `sticky` in Laravel config: replicas go behind a database load balancer.
 - `core.model_connections` and `erp.model_connections` are frozen. Add no entries.
 - Do not extend `ConnectionScoped*` or `ErpConnectionContext` to new code.
 - Still derive queries and transactions from the owning model. No implicit `DB::`.

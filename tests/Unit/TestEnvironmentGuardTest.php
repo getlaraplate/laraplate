@@ -102,11 +102,10 @@ it('flags a remote database host even when the default connection is sqlite', fu
 })->with([
     'DB_HOST' => [['DB_HOST' => '192.168.167.3']],
     'DB_URL' => [['DB_URL' => 'mysql://root:secret@db.example.com:3306/laraplate']],
-    'DB_READ_HOSTS' => [['DB_HOST' => '127.0.0.1', 'DB_READ_HOSTS' => '127.0.0.1,replica.example.com']],
 ]);
 
 it('accepts sqlite next to local database hosts', function (): void {
-    $env = ['DB_CONNECTION' => 'sqlite', 'DB_HOST' => '127.0.0.1', 'DB_URL' => '', 'DB_READ_HOSTS' => 'localhost'];
+    $env = ['DB_CONNECTION' => 'sqlite', 'DB_HOST' => '127.0.0.1', 'DB_URL' => ''];
 
     expect(TestEnvironmentGuard::violations($this->base_path, $env))->toBe([]);
 });
