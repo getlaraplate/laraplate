@@ -158,6 +158,8 @@ return [
         ],
 
         'oracle' => [
+            // The driver comes from the `laraplate` branch of github.com/swolley/laravel-oci8 (composer.json) until
+            // yajra/laravel-oci8 releases #1054, #1055 and #1056: 13.15.1 fails the migrations on restrictOnDelete().
             'driver' => 'oracle',
             'tns' => env('DB_TNS', ''),
             'host' => env('DB_HOST', ''),

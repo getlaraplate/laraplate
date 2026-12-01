@@ -27,6 +27,11 @@
       "type": "vcs",
       "url": "https://github.com/swolley/laravel-db2.git",
       "no-api": true
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/swolley/laravel-oci8.git",
+      "no-api": true
     }
   ],
   "require": {
@@ -38,7 +43,8 @@
     "laravel/sanctum": "^4.3.2",
     "laravel/tinker": "^3.0",
     "nwidart/laravel-modules": "^13.3",
-    "php-mqtt/client": "^2.3"
+    "php-mqtt/client": "^2.3",
+    "yajra/laravel-oci8": "dev-laraplate"
   },
   "require-dev": {
     "swolley/license-compliance-checker": "dev-master",

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5253e9982d1923bc2390e09bc26025cd",
+    "content-hash": "3e2ce008057754a52ad59260f6959185",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -14649,16 +14649,16 @@
         },
         {
             "name": "yajra/laravel-oci8",
-            "version": "v13.15.1",
+            "version": "dev-laraplate",
             "source": {
                 "type": "git",
-                "url": "https://github.com/yajra/laravel-oci8.git",
-                "reference": "3bfa6557d5c81756a0d7cc2ed70ddcdec0640a70"
+                "url": "https://github.com/swolley/laravel-oci8.git",
+                "reference": "3c8c369d5b2070f5e47769dca2795c3db0519072"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/yajra/laravel-oci8/zipball/3bfa6557d5c81756a0d7cc2ed70ddcdec0640a70",
-                "reference": "3bfa6557d5c81756a0d7cc2ed70ddcdec0640a70",
+                "url": "https://api.github.com/repos/swolley/laravel-oci8/zipball/3c8c369d5b2070f5e47769dca2795c3db0519072",
+                "reference": "3c8c369d5b2070f5e47769dca2795c3db0519072",
                 "shasum": ""
             },
             "require": {
@@ -14681,14 +14681,14 @@
             },
             "type": "library",
             "extra": {
+                "branch-alias": {
+                    "dev-master": "13.x-dev"
+                },
                 "laravel": {
                     "providers": [
                         "Yajra\\Oci8\\Oci8ServiceProvider",
                         "Yajra\\Oci8\\Oci8ValidationServiceProvider"
                     ]
-                },
-                "branch-alias": {
-                    "dev-master": "13.x-dev"
                 }
             },
             "autoload": {
@@ -14696,7 +14696,34 @@
                     "Yajra\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Yajra\\Oci8\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "docker": [
+                    "docker run -d -p 49160:22 -p 49161:1521 deepdiver/docker-oracle-xe-11g"
+                ],
+                "test": [
+                    "./vendor/bin/phpunit"
+                ],
+                "pint": [
+                    "./vendor/bin/pint"
+                ],
+                "rector": [
+                    "./vendor/bin/rector"
+                ],
+                "stan": [
+                    "./vendor/bin/phpstan analyse --memory-limit=2G --ansi --no-progress --no-interaction --configuration=phpstan.neon.dist"
+                ],
+                "pr": [
+                    "@rector",
+                    "@pint",
+                    "@stan",
+                    "@test"
+                ]
+            },
             "license": [
                 "MIT"
             ],
@@ -14714,26 +14741,7 @@
                 "pdo_oci",
                 "yajra"
             ],
-            "support": {
-                "issues": "https://github.com/yajra/laravel-oci8/issues",
-                "source": "https://github.com/yajra/laravel-oci8/tree/v13.15.1"
-            },
-            "funding": [
-                {
-                    "url": "https://www.paypal.me/yajra",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/yajra",
-                    "type": "github"
-                },
-                {
-                    "url": "https://www.patreon.com/yajra",
-                    "type": "patreon"
-                }
-            ],
-            "time": "2026-11-27T07:52:02+00:00",
-            "published-time": "2026-11-27T07:52:07+00:00"
+            "time": "2026-12-01T15:14:52+00:00"
         },
         {
             "name": "yajra/laravel-pdo-via-oci8",
@@ -19349,7 +19357,8 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "easi-power/laravel-db2": 20,
-        "swolley/license-compliance-checker": 20
+        "swolley/license-compliance-checker": 20,
+        "yajra/laravel-oci8": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
