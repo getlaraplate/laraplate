@@ -1,7 +1,7 @@
 ---
 created_on: 2026-12-01
 module: core, ai
-status: open
+status: completed
 ---
 # Search query variants. Implementation Plan
 
@@ -14,6 +14,24 @@ status: open
 **Tech Stack:** PHP 8.5, Laravel 13, Pest, Neuron AI structured output. No new dependency.
 
 **Spec:** `../specs/2026-11-27-search-variants-and-content-findability-design.md` (decisions 2 and 3, part P2). Prerequisite plan, closed: `2026-11-27-search-eligibility-tags-registry.md`.
+
+
+## Delivery status (2026-12-01): shipped off by default
+
+**Documented in:** `Modules/Core/docs/rag/SEARCH_RETRIEVAL_PIPELINE.md`, `Modules/Core/docs/rag/search-registry-privacy-review.md`, `Modules/AI/docs/SEARCH_AND_TRANSLATION.md`, `Modules/AI/docs/rag/MODULE.md`.
+
+Tests: the plan's test files pass together (104 tests); Core Unit, Integration and Feature Search plus AI Integration pass (1259 passed, 12 skipped). Type coverage 100.0%, measured with a phpunit.xml without the modules absent from the cloud container (CRM, ERP, MES, SAO, Shop). PHPStan on the changed files adds no error.
+
+Divergences from the plan:
+- Task 5, flow step 4: the scorer is probed with an empty hit list before any variant search. No scorer means no variant runs and the search is the original alone; a scorer that fails on the real hits returns the original unfused. The `IVariantAnchorScorer` contract says an empty list is answered with `[]` when available, `null` when not, and the AI scorer answers `null` when no rerank server is configured.
+- Task 3 and 5: the per-variant cap applies to each page-sized chunk of the result (`VariantFusion::fuse()` takes `$pageSize`), not to the whole window.
+- Final review: the fusion runs at a fixed depth, new setting `search.variants.depth` (30). Variants are fetched once at that depth, the original at `max(depth, page × perPage)`; the fused head comes first, then the rest of the original in its own order. Pages never repeat or lose a hit, and anchor scoring covers at most `maxVariants × depth` hits. Beyond `depth`, the order inherits the existing sensitivity of the ensemble window to the page asked, as plain search does.
+- Task 1: the pipeline doc also stated the approval as pending; both docs now state it.
+- Task 4: the binding test is an Integration test; after Task 7 it checks the Core default through `SearchServiceProvider` alone.
+
+Not built here:
+- The on/off evaluation: it needs a caller that produces variants, a `deep` search with the intent model or the analysis of P6. `search.variants.enabled` stays off until it is run.
+- Variants for `fast` search from the variant table (phase P5), and anchoring with the embedder.
 
 ## Global Constraints
 
@@ -216,6 +234,6 @@ Flow decided here, in order, when at least one variant is to run:
 **Files:**
 - Modify: this plan (laraplate)
 
-- [ ] **Step 1:** Run every test file named in this plan in one call, then `composer test:type-coverage` (or the module equivalent the project uses), and record the results.
-- [ ] **Step 2:** Write `## Delivery status (date): ...` with divergences, the evaluation still to run (an on/off comparison needs a caller that produces variants: `deep` search or the analysis of P6), and `**Documented in:** Modules/Core/docs/rag/SEARCH_RETRIEVAL_PIPELINE.md, Modules/Core/docs/rag/search-registry-privacy-review.md, Modules/AI/docs/SEARCH_AND_TRANSLATION.md`; set `status: completed`.
-- [ ] **Step 3:** Commit the plan in laraplate with the submodule pointers of `Modules/Core` and `Modules/AI` moved to their new commits.
+- [x] **Step 1:** Run every test file named in this plan in one call, then `composer test:type-coverage` (or the module equivalent the project uses), and record the results.
+- [x] **Step 2:** Write `## Delivery status (date): ...` with divergences, the evaluation still to run (an on/off comparison needs a caller that produces variants: `deep` search or the analysis of P6), and `**Documented in:** Modules/Core/docs/rag/SEARCH_RETRIEVAL_PIPELINE.md, Modules/Core/docs/rag/search-registry-privacy-review.md, Modules/AI/docs/SEARCH_AND_TRANSLATION.md`; set `status: completed`.
+- [x] **Step 3:** Commit the plan in laraplate with the submodule pointers of `Modules/Core` and `Modules/AI` moved to their new commits.
