@@ -2,6 +2,155 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.19.2] - 2026-11-27
+
+### 💼 Other
+
+- Update subproject commits for AI, CMS, and Core modules
+
+### 📚 Documentation
+
+- *(specs)* Draft search variants and content findability design
+- *(specs)* Settle builder review points in search variants design
+- *(specs)* Record owner decisions on anchoring, registry, providers and order
+- *(plans)* Plan search eligibility, searchable tags and the search registry
+- *(plans)* Tick the finished steps and move module pointers to the fix wave
+- *(plans)* Close the search eligibility, tags and registry plan
+- *(ai)* Record the memory decision: conversation memory delivered, memory across conversations not planned
+
+### ⚙️ Miscellaneous Tasks
+
+- *(modules)* Point Core and CMS at the search eligibility and tags work
+- *(dependencies)* Update composer.lock and package-lock.json for dependency versions and remove unused packages
+- *(modules)* Bump AI v3.4.0
+- *(git)* Add .mailmap to unify author name
+
+## [1.19.1] - 2026-11-27
+
+### 📚 Documentation
+
+- *(spec)* Db2 fork created, VCS distribution for now, closure prerequisite shipped
+- *(spec)* Db2 test environment, PUB400 reachable, no IBM i container
+- *(plan)* Db2 for i implementation plan, spec approved
+- *(plan)* Suggest the PDO extensions in the fork
+
+### ⚙️ Miscellaneous Tasks
+
+- *(modules)* Bump Core v2.2.1, CMS v1.50.3
+
+## [1.19.0] - 2026-11-26
+
+### 🚀 Features
+
+- *(modules)* Bump Core v2.2.0, CMS v1.50.2
+
+## [1.18.0] - 2026-11-26
+
+### 🚀 Features
+
+- *(modules)* Bump Core v2.1.0
+
+## [1.17.0] - 2026-11-25
+
+### 🚀 Features
+
+- *(modules)* Bump Core v2.0.1, AI v3.3.0, CMS v1.50.1, CRM v1.1.2, ERP v2.2.0, MES v1.4.0, SAO v1.6.2, Shop v0.1.2
+
+### 🧪 Testing
+
+- *(models)* Every model declares its columns, and no tag names nothing
+- *(models)* Accept the attributes a model reads from another model
+
+### ⚙️ Miscellaneous Tasks
+
+- *(phpstan)* Check column names against the declared columns again
+
+## [1.16.0] - 2026-11-25
+
+### 🚀 Features
+
+- *(console)* Models:declare-columns writes each model's column tags
+- *(modules)* [**breaking**] Bump Core v2.0.0, CMS v2.0.0, Shop v0.1.1
+- *(modules)* Bump CMS v1.50.0
+
+### 🐛 Bug Fixes
+
+- *(console)* Decimal casts are numeric strings, and a model without columns stays untouched
+
+### 💼 Other
+
+- Update subproject commits for AI, CMS, Core, and Shop modules
+- Update dependencies in composer.lock and package-lock.json; bump versions for aws-sdk-php, guzzlehttp/promises, guzzlehttp/psr7, open-telemetry/api, openspout, and source-map-js. Update subproject commits for Core and ERP modules.
+- Update subproject commits for AI, CMS, Core, CRM, ERP, MES, SAO, and Shop modules; mark initial steps completed in the PHPStan typed model columns plan.
+
+### 📚 Documentation
+
+- *(cache)* Spec and plan for cache membership labels
+- *(plans)* Tick cache labels tasks 1-3
+- *(plans)* Tick cache labels tasks 4-5
+- *(plans)* Tick cache labels task 6
+- *(plans)* Tick cache labels task 7
+- *(plans)* Tick cache labels task 8
+- *(plans)* Tick cache labels task 9
+- *(plans)* Tick cache labels task 10
+- *(plans)* Tick cache labels task 11
+- *(plans)* Tick cache labels task 12
+- *(plans)* Close the cache membership labels plan
+- *(specs)* English fallback for the user documentation, spec and plan
+- *(plans)* Close the documentation locale fallback plan
+- *(plans)* Extended entity search, task 7 step 5 done in a follow-up
+- *(plans)* Close the CrudService bulk paging note, the skip is not reachable
+- *(plans)* Extended entity search, note on the Typesense date fix
+- *(sao)* Close the ingest correlation and census plan
+- *(plans)* Versioning slice 5, task C1 done
+- *(plans)* Versioning slice 5, task C2 done
+- *(plans)* Slice 5 Part C documentation, spec and review status lines
+- *(rules)* Make strong typing and coverage a gate, with what it costs to get wrong
+- *(rules)* Keep the type coverage gate, drop the 100% line coverage rule
+- *(plan)* The column command lives in Core; Tasks 2 and 3 ticked
+- Closure table hierarchies design and plan; Db2 design points to it
+- *(plans)* Baseline numbers of the closure table hierarchies plan
+- *(plans)* Tick task 2 of the closure table plan
+- *(plans)* Note the deferred server run of task 2
+- *(plans)* Tick task 3 of the closure table plan
+- *(plans)* Tick task 4 of the closure table plan
+- *(plans)* Tick task 5 of the closure table plan
+- *(plans)* Tick task 6 of the closure table plan
+- *(plans)* Tick task 7 of the closure table plan
+- *(plans)* After-benchmark numbers of the closure table plan
+- *(plans)* Keep the benchmark step open until the server run
+- *(plans)* A/B benchmark with Xdebug off
+- *(plans)* A/B with category paths through the search indexer
+- *(plans)* A/B on SQLite and MySQL after the MySQL round
+- *(plans)* A/B without hierarchy paths
+- *(plans)* Close the closure-table hierarchies plan
+- *(plans)* Record deleted tests and the upgrade path; drop a stale phpstan baseline entry
+- *(plans)* The closure-table pull requests are open
+
+### 🧪 Testing
+
+- Keep the suite off the database server and Redis of .env
+- Say which process the forced hosts bind
+- *(suite)* Run the composer test commands in parallel
+- *(suite)* Reuse config and routes between tests
+- *(models)* Every model with translations declares the contract
+- *(contracts)* Versioned and searchable models implement their contracts
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Update dependencies to latest versions
+- *(modules)* Update submodule commits for AI, CMS, CRM, Core, ERP, MES, and SAO
+- *(ide)* Drop removed cache repository methods
+- *(composer)* Update test commands to disable XDEBUG_MODE for improved performance
+- *(composer)* Update command paths in composer.json for consistency
+- *(phpstan)* Stop checking column names against model properties
+- *(phpstan)* Name the trigger DDL and the trait guards
+- *(phpstan)* Name the Scout and CRUD raw SQL rules, record Task 6 progress
+- Lock without the staudenmeir packages
+- Keep the ext-oci8 platform override in the lock
+- *(phpstan)* Drop baseline entries of the removed TreeCollection paths
+- *(modules)* Point Core and CMS at the closure-table branches
+
 ## [1.15.0] - 2026-11-18
 
 ### 🚀 Features
