@@ -6,8 +6,8 @@ it('points every database server connection of the tests at an address that is n
     $config = config('database.connections.' . $connection);
 
     expect($config['url'] ?? null)->toBeEmpty()
-        ->and($config['write']['host'])->toBe(['127.0.0.1'])
-        ->and($config['read']['host'])->toBe(['127.0.0.1'])
+        ->and($config['host'])->toBe('127.0.0.1')
+        ->and($config)->not->toHaveKeys(['read', 'write', 'sticky'])
         ->and((string) $config['port'])->toBe('9');
 })->with(['mysql', 'mariadb', 'pgsql', 'sqlsrv']);
 

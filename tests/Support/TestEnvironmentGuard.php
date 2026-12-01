@@ -64,13 +64,12 @@ final class TestEnvironmentGuard
         $remote_database_hosts = self::remoteHosts([
             $host,
             self::hostOf(self::value($env, 'DB_URL')),
-            ...explode(',', self::value($env, 'DB_READ_HOSTS')),
         ]);
         $database_allowed = self::isTruthy($env, 'ALLOW_REMOTE_TEST_DATABASE');
 
         if ((($connection !== 'sqlite' && ! in_array($host, self::LOCAL_HOSTS, true)) || $remote_database_hosts !== []) && ! $database_allowed) {
             $violations[] = sprintf(
-                'The test database is not safe (DB_CONNECTION="%s", DB_HOST="%s", remote hosts: %s): the default connection must be sqlite or local, and DB_HOST, DB_URL and DB_READ_HOSTS must name only local hosts (127.0.0.1, localhost, ::1), since a test that switches connection reaches them. Fix phpunit.xml/.env, or set ALLOW_REMOTE_TEST_DATABASE=1 to opt out knowingly.',
+                'The test database is not safe (DB_CONNECTION="%s", DB_HOST="%s", remote hosts: %s): the default connection must be sqlite or local, and DB_HOST and DB_URL must name only local hosts (127.0.0.1, localhost, ::1), since a test that switches connection reaches them. Fix phpunit.xml/.env, or set ALLOW_REMOTE_TEST_DATABASE=1 to opt out knowingly.',
                 $connection,
                 $host,
                 $remote_database_hosts === [] ? 'none' : implode(', ', $remote_database_hosts),

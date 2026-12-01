@@ -84,7 +84,6 @@
         <env name="DB_HOST" value="127.0.0.1" force="true"/>
         <env name="DB_PORT" value="9" force="true"/>
         <env name="DB_URL" value="" force="true"/>
-        <env name="DB_READ_HOSTS" value="" force="true"/>
         <env name="REDIS_HOST" value="127.0.0.1" force="true"/>
         <env name="REDIS_PORT" value="9" force="true"/>
         <env name="REDIS_URL" value="" force="true"/>
