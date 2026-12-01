@@ -46,10 +46,10 @@ status: open
 - Modify: `Modules/Core/docs/rag/search-registry-privacy-review.md` (line 3, the status sentence)
 - Modify: `Modules/Core/docs/rag/SEARCH_RETRIEVAL_PIPELINE.md` (the registry section, wherever it says the registry waits for approval)
 
-- [ ] **Step 1:** Replace "Status: Pending owner approval. The registry stays off until approved." with "Status: Approved by the owner on 2026-12-01. The registry is turned on per installation with the `search.registry.enabled` setting." Keep the rest of the sentence.
-- [ ] **Step 2:** In the pipeline doc, change any "pending approval" wording to the same fact.
-- [ ] **Step 3:** Run `php artisan test --compact --filter=CoreRagModuleDocumentation`. Expected: PASS.
-- [ ] **Step 4:** Commit in `Modules/Core`: `docs(search): record the owner's approval of the search registry`.
+- [x] **Step 1:** Replace "Status: Pending owner approval. The registry stays off until approved." with "Status: Approved by the owner on 2026-12-01. The registry is turned on per installation with the `search.registry.enabled` setting." Keep the rest of the sentence.
+- [x] **Step 2:** In the pipeline doc, change any "pending approval" wording to the same fact.
+- [x] **Step 3:** Run `php artisan test --compact --filter=CoreRagModuleDocumentation`. Expected: PASS.
+- [x] **Step 4:** Commit in `Modules/Core`: `docs(search): record the owner's approval of the search registry`.
 
 ### Task 2: Variant DTOs, options and the intent shape (Core)
 
@@ -68,15 +68,15 @@ status: open
   - Intent shape documented in `IQueryIntentParser`: `variants?: list<array{query: string, source: string}>`; source values used in this plan: `model`, `expansion`, `caller`.
   - Seeded settings, group `search`: `search.variants.enabled` false (Boolean), `search.variants.max` 3 (Integer), `search.variants.original_weight` 1.0 (Float), `search.variants.variant_weight` 0.5 (Float), `search.variants.per_variant_cap` 0.3 (Float), `search.variants.anchor_threshold` 0.5 (Float), each with a one-line description.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `QueryVariant::listFrom([['query' => ' E-bike ', 'source' => 'model'], ['query' => 'bici elettrica'], ['query' => 'e-bike'], ['query' => ''], ['query' => 'pedalata assistita', 'source' => 'model']], 'Bici  Elettrica', 3)` gives queries `['E-bike', 'pedalata assistita']`, sources `['model', 'model']`;
   - `listFrom('not a list', 'x', 3)` is `[]`; `listFrom` with five distinct queries and max 2 keeps the first two;
   - `VariantFusionOptions::fromConfig()` with no config gives `false, 3, 1.0, 0.5, 0.3, 0.5`; with `core.search.variants.max` set to `'4'` gives 4;
   - `SimpleQueryIntentParser::parse('bici elettrica')['variants']` is `[]`.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Unit/Search/QueryVariantTest.php` and the parser test.
-- [ ] **Step 3: Implement** the two DTOs, the parser line, the docblock and the settings.
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): add query variants and their fusion options`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Unit/Search/QueryVariantTest.php` and the parser test.
+- [x] **Step 3: Implement** the two DTOs, the parser line, the docblock and the settings.
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): add query variants and their fusion options`.
 
 ### Task 3: VariantFusion, the second fusion level (Core)
 
@@ -94,7 +94,7 @@ status: open
   - The result holds the first `$limit` admitted documents in fused order. Each keeps the `source`, `raw_score` and `score_details` of its first appearance (original first), gets `score` = the fused score rounded to 6 places, and `score_details['found_by']` = the list of queries that found it, original query first, then variant queries in variant order, and `score_details['variant_fusion']` = `['original_rank' => int|null, 'variant_ranks' => array<string, int>, 'anchor' => float|null]`.
   - `admitted` maps each variant index to the number of its variant-only documents in the result.
 
-- [ ] **Step 1: Write the failing tests** (rrfK 60, options weights 1.0 and 0.5, cap 0.3, threshold 0.5, limit 10 unless stated):
+- [x] **Step 1: Write the failing tests** (rrfK 60, options weights 1.0 and 0.5, cap 0.3, threshold 0.5, limit 10 unless stated):
   - original `[a, b, c]`, one variant `[c, d]`, anchors `['d' => 0.9]`: ids `[a, b, c, d]` in an order where `c` outranks `b` only if its summed score is higher (assert exact scores: `a = 1/61`, `b = 1/62`, `c = 1/63 + 0.5/61`, `d = 0.5/62`), `found_by` of `c` is `['orig', 'var1']`, `d` is `['var1']`;
   - same with anchors `['d' => 0.2]`: `d` absent;
   - same with no anchor for `d`: `d` absent;
@@ -102,10 +102,10 @@ status: open
   - a document found by two variants is attributed to the variant with the better rank and counted once;
   - a document in the original and in a variant does not count against the cap;
   - `$limit` 2 returns 2 hits; empty variants return the original order with `found_by` `['orig']` and original scores replaced by fused scores.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Unit/Search/VariantFusionTest.php`.
-- [ ] **Step 3: Implement** `VariantFusion::fuse()`.
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): fuse query variants by rank with anchoring and a cap`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Unit/Search/VariantFusionTest.php`.
+- [x] **Step 3: Implement** `VariantFusion::fuse()`.
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): fuse query variants by rank with anchoring and a cap`.
 
 ### Task 4: Anchor scorer contract and shared reranker texts (Core)
 
@@ -123,11 +123,11 @@ status: open
   - `final readonly class NullVariantAnchorScorer implements IVariantAnchorScorer`: always `null`.
   - `final class RerankerTexts { public static function forHits(Model $model, array $hits, string $locale): array<string, string> }`: the texts `rerankTopK()` uses today, by hit id: `IProvidesRerankerText::rerankerTexts()` when the model implements it, else title/name plus body/content/description from `source`, trimmed; ids with no text left out.
 
-- [ ] **Step 1: Write the failing tests:** `RerankerTextsTest` with `FusionFixtureTranslatedSearchModel` (texts from `rerankerTexts()`) and a plain fixture model (texts from `source`), an id with no text absent; `NullVariantAnchorScorerTest`: `score()` returns `null`; the container resolves `IVariantAnchorScorer` to `NullVariantAnchorScorer` when nothing else is bound.
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement**, moving the text-building code out of `EnsembleSearchService` without changing what it sends.
-- [ ] **Step 4: Run** the new tests and the existing reranking tests: `php artisan test --compact Modules/Core/tests/Unit/Search Modules/Core/tests/Integration/Search/EnsembleSearchServiceTest.php`. Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): add the variant anchor scorer contract and share reranker texts`.
+- [x] **Step 1: Write the failing tests:** `RerankerTextsTest` with `FusionFixtureTranslatedSearchModel` (texts from `rerankerTexts()`) and a plain fixture model (texts from `source`), an id with no text absent; `NullVariantAnchorScorerTest`: `score()` returns `null`; the container resolves `IVariantAnchorScorer` to `NullVariantAnchorScorer` when nothing else is bound.
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement**, moving the text-building code out of `EnsembleSearchService` without changing what it sends.
+- [x] **Step 4: Run** the new tests and the existing reranking tests: `php artisan test --compact Modules/Core/tests/Unit/Search Modules/Core/tests/Integration/Search/EnsembleSearchServiceTest.php`. Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/Core`: `feat(search): add the variant anchor scorer contract and share reranker texts`.
 
 ### Task 5: Run the variants in AdvancedSearchService (Core)
 
@@ -154,7 +154,7 @@ Flow decided here, in order, when at least one variant is to run:
 6. The quality retry evaluates the fused hits; a retry reruns the original only, then fusion runs again with the variant lists already fetched.
 7. Nothing in the variant path touches `SearchCostGuard`.
 
-- [ ] **Step 1: Write the failing tests**, with a Mockery `EnsembleSearchService` recording calls (as in `AdvancedSearchRetryTest.php`), `FixedSearchStrategyResolver` with an intent parser stub in `tests/Stubs/Search/` that returns given variants, and a bound fake `IVariantAnchorScorer` stub in `tests/Stubs/Search/`:
+- [x] **Step 1: Write the failing tests**, with a Mockery `EnsembleSearchService` recording calls (as in `AdvancedSearchRetryTest.php`), `FixedSearchStrategyResolver` with an intent parser stub in `tests/Stubs/Search/` that returns given variants, and a bound fake `IVariantAnchorScorer` stub in `tests/Stubs/Search/`:
   - setting off and intent variants present: one ensemble call, no `meta.search.variants`;
   - setting on, two variants, scorer rates every hit 0.9: three ensemble calls; variant calls have `use_vector` false and `use_reranker` false; hits carry `found_by`; `meta.search.variants` has two entries with their counts;
   - scorer returns null: variant-only hits absent, `variants_skipped` is `'unanchored'`, `degraded_reason` names `variants_unanchored`;
@@ -164,11 +164,11 @@ Flow decided here, in order, when at least one variant is to run:
   - explicit `$variants` with options `enabled: false`: they still run;
   - setting on and an intent `expanded` different from the query: the keyword search gets the user's query and the expansion runs as a variant with source `expansion`;
   - a date filter applied on the original: every variant call receives the same filters.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Integration/Search/AdvancedSearchVariantsTest.php`.
-- [ ] **Step 3: Implement** the flow above.
-- [ ] **Step 4: Run the new file and the search folder:** `php artisan test --compact Modules/Core/tests/Integration/Search Modules/Core/tests/Feature/Search`. Expected: PASS.
-- [ ] **Step 5: Document** "Query variants" in the pipeline doc: purpose, where variants come from, the protections (original weight, anchoring, cap, transparency), the six settings and their defaults, the meta keys, that it ships off and is turned on after an on/off comparison.
-- [ ] **Step 6: Pint and commit** in `Modules/Core`: `feat(search): run query variants as a second fusion level`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Integration/Search/AdvancedSearchVariantsTest.php`.
+- [x] **Step 3: Implement** the flow above.
+- [x] **Step 4: Run the new file and the search folder:** `php artisan test --compact Modules/Core/tests/Integration/Search Modules/Core/tests/Feature/Search`. Expected: PASS.
+- [x] **Step 5: Document** "Query variants" in the pipeline doc: purpose, where variants come from, the protections (original weight, anchoring, cap, transparency), the six settings and their defaults, the meta keys, that it ships off and is turned on after an on/off comparison.
+- [x] **Step 6: Pint and commit** in `Modules/Core`: `feat(search): run query variants as a second fusion level`.
 
 ### Task 6: The AI intent parser proposes variants (AI)
 
@@ -186,11 +186,11 @@ Flow decided here, in order, when at least one variant is to run:
   - Prompt rule added: "variants: up to 3 short alternative keyword queries in the language of the query, naming related people, places, organizations, events or synonyms the person did not write; never a reformulation of the same words; empty when none fits."
   - `LlmQueryIntentParser::parse()` returns `'variants' => list<array{query: string, source: 'model'}>` built from it.
 
-- [ ] **Step 1: Write the failing tests:** a scripted model answer with `variants: ["Teheran", "Stretto di Hormuz"]` gives those two strings from `extractSearchIntent()`; an answer without `variants` gives `[]`; a failing agent gives `[]`; `LlmQueryIntentParser::parse()` maps them to `[['query' => 'Teheran', 'source' => 'model'], ...]`.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/LlmSearchServiceTest.php Modules/AI/tests/Integration/LlmQueryIntentParserTest.php`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/AI`: `feat(search): let the intent parser propose query variants`.
+- [x] **Step 1: Write the failing tests:** a scripted model answer with `variants: ["Teheran", "Stretto di Hormuz"]` gives those two strings from `extractSearchIntent()`; an answer without `variants` gives `[]`; a failing agent gives `[]`; `LlmQueryIntentParser::parse()` maps them to `[['query' => 'Teheran', 'source' => 'model'], ...]`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/LlmSearchServiceTest.php Modules/AI/tests/Integration/LlmQueryIntentParserTest.php`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/AI`: `feat(search): let the intent parser propose query variants`.
 
 ### Task 7: Anchor scorer on the cross-encoder (AI)
 
@@ -204,12 +204,12 @@ Flow decided here, in order, when at least one variant is to run:
 - Consumes: `IVariantAnchorScorer`, `RerankerTexts::forHits()` (Task 4); `CrossEncoderService` through `IReranker::score()`.
 - Produces: `final readonly class RerankerVariantAnchorScorer implements IVariantAnchorScorer` with constructor `(IReranker $reranker)` resolved to `CrossEncoderService`. `score()` builds pairs `['query' => $query, 'text' => <text>]` for the hits that have a text, in batches of at most 64, and returns their scores by id; hits without text are absent; any `Throwable` from the reranker returns `null` (logged once at notice level, no exception).
 
-- [ ] **Step 1: Write the failing tests** with a fake `IReranker` stub in `Modules/AI/tests/Stubs/`: scores returned by id; a hit with no text absent; 70 hits make two reranker calls; a reranker that throws gives `null`; the container resolves `IVariantAnchorScorer` to this class when the AI module is loaded.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/RerankerVariantAnchorScorerTest.php`.
-- [ ] **Step 3: Implement** and bind.
-- [ ] **Step 4: Run again,** then `php artisan test --compact Modules/AI/tests/Integration Modules/Core/tests/Integration/Search`. Expected: PASS.
-- [ ] **Step 5: Document** in the AI docs: `deep` intent proposes variants, the cross-encoder anchors them, no rerank server means no variants.
-- [ ] **Step 6: Pint and commit** in `Modules/AI`: `feat(search): anchor query variants on the cross-encoder`.
+- [x] **Step 1: Write the failing tests** with a fake `IReranker` stub in `Modules/AI/tests/Stubs/`: scores returned by id; a hit with no text absent; 70 hits make two reranker calls; a reranker that throws gives `null`; the container resolves `IVariantAnchorScorer` to this class when the AI module is loaded.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/RerankerVariantAnchorScorerTest.php`.
+- [x] **Step 3: Implement** and bind.
+- [x] **Step 4: Run again,** then `php artisan test --compact Modules/AI/tests/Integration Modules/Core/tests/Integration/Search`. Expected: PASS.
+- [x] **Step 5: Document** in the AI docs: `deep` intent proposes variants, the cross-encoder anchors them, no rerank server means no variants.
+- [x] **Step 6: Pint and commit** in `Modules/AI`: `feat(search): anchor query variants on the cross-encoder`.
 
 ### Task 8: Close the plan
 
