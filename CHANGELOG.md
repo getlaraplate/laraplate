@@ -2,6 +2,122 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.20.0] - 2026-12-01
+
+### 🚀 Features
+
+- *(config)* Fix app timezone to UTC and drop APP_TIMEZONE
+- *(admin)* Register the Core profile page on the admin panel
+- *(admin)* Register the browser timezone plugin on the admin panel
+- *(db2)* Db2 connection and the swolley/laravel-db2 VCS repository
+- *(db2)* Transactional migrations on the db2 connection
+- *(db2)* Create character columns in UTF-8 through DB2_CCSID
+
+### 🐛 Bug Fixes
+
+- *(config)* Fix the database session timezone to UTC
+
+### 💼 Other
+
+- Update submodules and dependencies
+
+- Updated submodule commits for AI, CMS, CRM, Core, ERP, MES, SAO, and Shop modules.
+- Upgraded aws/aws-sdk-php from version 3.405.0 to 3.407.1.
+- Upgraded egulias/email-validator from version 4.0.4 to 4.0.5.
+- Upgraded guzzlehttp/guzzle from version 8.5.2 to 8.6.0.
+- Upgraded guzzlehttp/promises from version 3.1.0 to 3.2.0.
+- Upgraded guzzlehttp/psr7 from version 3.5.0 to 3.6.0.
+- Upgraded league/csv from version 9.29.0 to 9.29.1.
+- Upgraded livewire/livewire from version v4.4.8 to v4.4.9.
+- Upgraded neuron-core/neuron-ai from version 4.1.27 to 4.1.28.
+- Upgraded nwidart/laravel-modules from version v13.3.0 to v13.4.0.
+- Upgraded open-telemetry/api from version 1.11.0 to 1.12.0.
+- Upgraded openspout/openspout from version v4.32.0 to v4.33.0.
+- Upgraded php-ffmpeg/php-ffmpeg from version v1.4.0 to v1.5.0.
+- Upgraded phpseclib/phpseclib from version 4.0.3 to 4.0.4.
+- Upgraded spatie/laravel-medialibrary from version 11.23.13 to 11.23.14.
+- Upgraded typesense/typesense-php from version v6.0.0 to v6.1.1.
+- Upgraded vlucas/phpdotenv from version v5.8.0 to v5.8.1.
+- Upgraded web-auth/webauthn-lib from version 5.3.14 to 5.3.15.
+- Upgraded phpstan/phpstan from version 2.3.6 to 2.3.7.
+- Updated package-lock.json to reflect the latest dependency versions.
+- Update subproject commits for CMS and Core modules
+- Update subproject commit for Core module
+- Update subproject commits for AI and Core modules
+
+### 🚜 Refactor
+
+- *(database)* One host per connection, no read/write split
+
+### 📚 Documentation
+
+- *(rules)* Make strong typing and coverage a gate, with what it costs to get wrong
+- *(specs)* Add user timezone and date presentation design
+- *(specs)* Require UTC in both directions on every HTTP route
+- *(plans)* Versioning slice 5 closed
+- *(plans)* Versioning slice 6, the revert
+- *(plans)* Versioning slice 6, tasks A1 and A2 done; D62 in the review log
+- *(plans)* Versioning slice 6, tasks A3 and A4 done
+- *(plans)* Versioning slice 6, Part B done
+- *(plans)* Versioning slice 6, Part C done
+- *(plans)* Versioning slice 6, Part D done; spec and review status lines
+- *(plans)* Versioning slice 6, final review fixes recorded
+- *(plans)* Versioning slice 6 closed
+- *(plans)* Versioning slice 7, purge and recovery
+- *(plans)* Versioning slice 7, expiry accessors and the ACL trial
+- *(plans)* Versioning slice 7, a recovery that needs approval is one request
+- *(plans)* Versioning slice 7, the recovery uses restore
+- *(plans)* Versioning slice 7, task A1 done
+- *(plans)* Versioning slice 7, recovery for superadmins only
+- *(plans)* Versioning slice 7, the version tables outside the generic CRUD
+- *(plans)* Versioning slice 7, task B1 done; D63 in the review log
+- *(plans)* Versioning slice 7, task B2 done
+- *(plans)* Versioning slice 7, Part C done; spec and review status lines
+- *(plans)* Versioning slice 7, final review fixes recorded
+- *(plans)* Versioning slice 7 closed
+- *(plans)* Versioning slice 8, compaction
+- *(plans)* Slice 8, D64 recorded and the implemented steps ticked
+- *(plans)* Plan search query variants (P2)
+- *(plans)* Tick the finished steps of the query variants plan
+- *(plans)* Close the search query variants plan
+- *(plan)* Db2 fork tasks 2 to 6 done
+- *(plan)* Db2 vendor allowlist audit
+- *(plan)* Rulings on the vendor audit, Task 6b whereLike
+- *(plan)* Audit review additions, db2 connection version key
+- *(plan)* Task 6b done
+- *(plan)* Task 8 done
+- *(plan)* Task 9 done
+- *(plan)* Task 6c opt-in schema transactions
+- *(plan)* Task 10 done
+- *(plan)* Task 6c done
+- *(plan)* Task 11 done
+- *(plan)* Task 12 done
+- *(plan)* Db2 raw SQL review
+- *(plan)* Db2 raw SQL review, fix round 1
+- *(plan)* Task 14 done
+- *(plan)* Task 1 spike result on PUB400
+
+### 🧪 Testing
+
+- *(suite)* Run the composer test commands in parallel
+- *(db2)* Db2 test group and phpunit.db2.xml
+- *(db2)* Level-1 rollback probe, force DB_CONNECTION in phpunit.db2.xml
+- *(db2)* Stop the Db2 tests when the connection has no schema
+- *(db2)* Make RefreshDatabase migrate again after migrate:fresh --seed
+
+### ⚙️ Miscellaneous Tasks
+
+- *(core)* Bump Core to record origin datetime fix
+- *(core)* Bump Core to the Filament display timezone
+- *(deps)* Db2 driver at the fork's schema-transactions merge
+- *(deps)* Db2 driver with catalog names bound upper-cased
+- *(deps)* Db2 driver with the final review fixes
+- *(deps)* Bump laravel-db2 fork so the drivers survive a db rebind
+- *(modules)* Point Core and AI at the query variants work
+- *(modules)* Point Core and AI at the query variants fixes
+- *(deps)* Take the Oracle driver from the laravel-oci8 fork
+- *(modules)* Update subproject commits for AI, CMS, Core, ERP, MES, SAO, and Shop modules
+
 ## [1.19.2] - 2026-11-27
 
 ### 💼 Other
@@ -10,19 +126,19 @@ All notable changes to this project will be documented in this file.
 
 ### 📚 Documentation
 
+- *(ai)* Record the memory decision: conversation memory delivered, memory across conversations not planned
 - *(specs)* Draft search variants and content findability design
 - *(specs)* Settle builder review points in search variants design
 - *(specs)* Record owner decisions on anchoring, registry, providers and order
 - *(plans)* Plan search eligibility, searchable tags and the search registry
 - *(plans)* Tick the finished steps and move module pointers to the fix wave
 - *(plans)* Close the search eligibility, tags and registry plan
-- *(ai)* Record the memory decision: conversation memory delivered, memory across conversations not planned
 
 ### ⚙️ Miscellaneous Tasks
 
-- *(modules)* Point Core and CMS at the search eligibility and tags work
 - *(dependencies)* Update composer.lock and package-lock.json for dependency versions and remove unused packages
 - *(modules)* Bump AI v3.4.0
+- *(modules)* Point Core and CMS at the search eligibility and tags work
 - *(git)* Add .mailmap to unify author name
 
 ## [1.19.1] - 2026-11-27
