@@ -66,9 +66,6 @@
     "pestphp/pest-plugin-type-coverage": "^5.0",
     "rector/rector": "^2.6"
   },
-  "conflict": {
-    "filament/widgets": ">=5.11"
-  },
   "autoload": {
     "psr-4": {
       "App\\": "app/",
@@ -178,7 +175,8 @@
   "extra": {
     "laravel": {
       "dont-discover": [
-        "barryvdh/laravel-ide-helper"
+        "barryvdh/laravel-ide-helper",
+        "coolsam/modules"
       ]
     },
     "merge-plugin": {
