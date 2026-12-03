@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Database Guidelines (caveman)
 
-- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**.
+- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**, and **Db2 for i** (experimental).
 - **SQLite is mandatory for tests** — broken SQLite migrations/queries break CI.
 - Spec detail: `docs/superpowers/specs/2026-07-09-database-guidelines-design.md`.
 
@@ -15,6 +15,7 @@ alwaysApply: false
 - Default test DB: SQLite (`config/database.php`).
 - Production targets: MySQL, MariaDB, PostgreSQL, Oracle (OCI8 when available).
 - Prefer Schema Builder; branch on `DB::getDriverName()` / `match` for dialect-specific SQL.
+- Db2: match on `Db2Drivers::family($driver)` (`db2`), never the three driver names. No generated columns: derived column = plain column + trigger.
 - Every driver-specific migration needs a **SQLite-safe path** unless explicitly documented otherwise.
 - Reuse `MigrateUtils` for timestamps, soft deletes, locks, validity — do not reimplement.
 - Raw `DB::statement()` OK when Blueprint is insufficient — always guard non-portable SQL.
@@ -31,7 +32,7 @@ alwaysApply: false
 - Do **not** put FULLTEXT / `to_tsvector` on every text column.
 - **Never** on: `slug`, codes, SKU, email, UUID, locale, enums, short prefix/equality fields.
 - **Yes** on: long prose searched multi-word **on DB** with `whereFullText` / `MATCH` / `to_tsvector`.
-- MySQL/MariaDB + PostgreSQL branches only in shared migrations; SQLite/Oracle need explicit tested branch or omit.
+- MySQL/MariaDB + PostgreSQL branches only in shared migrations; SQLite/Oracle need explicit tested branch or omit; Db2 omits.
 - Scout default is `typesense`; DB FULLTEXT needs `SCOUT_DRIVER=database` + `SearchUsingFullText` on model.
 - Prefix fields → `SearchUsingPrefix`, not FULLTEXT.
 
@@ -39,6 +40,7 @@ alwaysApply: false
 
 - Eloquent / query builder first.
 - Non-portable SQL → driver branch (e.g. `ILIKE` is PG-only).
+- Raw SQL wraps columns through the grammar: Db2 quotes reserved words (`type`, `value`, `position`, `locale`, `id`...).
 - Reference patterns: `MigrateUtils`, `create_permission_tables` migration.
 
 ## Connection affinity
@@ -54,6 +56,6 @@ alwaysApply: false
 ## Before merge
 
 1. Migration runs on SQLite?
-2. Driver branch has fallback for all five targets (or documented exception)?
+2. Driver branch has fallback for every target, Db2 included (or documented exception)?
 3. Index matches real queries?
 4. FULLTEXT only if DB text search is intentional?
