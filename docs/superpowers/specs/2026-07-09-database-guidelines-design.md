@@ -14,11 +14,12 @@ Laraplate targets compatibility with these drivers (in order of day-to-day atten
 | **MariaDB** | Production alternative (treat like MySQL unless a known divergence applies) |
 | **PostgreSQL** | Primary production target |
 | **Oracle** | Production target where OCI8 / Instant Client is available |
+| **IBM Db2 for i** | Experimental (2026-12-03): connection, introspection and drops verified on IBM i 7.5; the full `db2` test group has not passed on a real system yet. Drivers `db2_ibmi_odbc`, `db2_ibmi_ibm`, `db2_expressc_odbc`, folded by `Db2Drivers::family()` |
 | **SQLite** | **Default for automated tests** (in-memory or file); must not break the suite |
 
 Configuration: `config/database.php`. Default connection: `sqlite` (tests and local quick start).
 
-**Rule:** schema and application SQL must remain portable across all five unless a deliberate, documented exception exists. When a feature cannot be supported on every driver, guard it with `DB::getDriverName()` / `match` and document the gap (inline comment + this spec if recurring).
+**Rule:** schema and application SQL must remain portable across all of them unless a deliberate, documented exception exists. When a feature cannot be supported on every driver, guard it with `DB::getDriverName()` / `match` and document the gap (inline comment + this spec if recurring).
 
 SQLite is not a “second-class” database: if migrations or queries fail on SQLite, CI fails. Production-only shortcuts without a SQLite-safe path are not acceptable for shared Core/module migrations.
 
@@ -36,6 +37,7 @@ When a capability differs by engine (generated columns, index types, triggers, c
 match (DB::connection()->getDriverName()) {
     'pgsql' => /* PostgreSQL-specific */,
     'oracle' => /* Oracle-specific (triggers, etc.) */,
+    Db2Drivers::FAMILY => /* Db2 (triggers; match on Db2Drivers::family($driver)) */,
     'sqlite' => /* SQLite fallback (triggers, plain columns) */,
     'mysql', 'mariadb' => /* MySQL/MariaDB */,
     default => /* portable Blueprint fallback */,
@@ -44,13 +46,13 @@ match (DB::connection()->getDriverName()) {
 
 ### 3. Reuse `MigrateUtils`
 
-For timestamps, soft deletes, locks, and validity columns, use `MigrateUtils::timestamps()` instead of reimplementing per module. It already encodes driver differences (`is_deleted` / `is_locked` generated columns vs Oracle triggers).
+For timestamps, soft deletes, locks, and validity columns, use `MigrateUtils::timestamps()` instead of reimplementing per module. It already encodes driver differences (`is_deleted` as a generated column, VIRTUAL on Oracle, a trigger-kept column on Db2). There is no `is_locked` column: lock state is computed by `MigrateUtils::locked()`.
 
 ### 4. Raw SQL
 
 `DB::statement()` is allowed when Blueprint cannot express the index or constraint. Requirements:
 
-- Guard with driver check when not portable to all five drivers.
+- Guard with driver check when not portable to every supported driver.
 - Use table/column names from enums/constants (e.g. `CMSTables`, `CoreTables`), not hardcoded guesses.
 - Prefer `DB::afterCommit()` for secondary indexes created during migration if race conditions were observed (see `MigrateUtils` validity indexes).
 
@@ -102,6 +104,7 @@ Column max length is secondary: a `varchar(255)` slug is still a bad FULLTEXT ca
 | PostgreSQL | `GIN (to_tsvector('lang', column))`; pick language config deliberately |
 | SQLite | FTS5 possible but **not** assumed in shared migrations; skip or document |
 | Oracle | Use Oracle Text only with explicit branch; not in default shared migrations |
+| Db2 | Omitted: no full-text, fuzzy or vector index on Db2 |
 
 ### Laraplate / Scout
 
@@ -119,17 +122,18 @@ if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
 } elseif (DB::getDriverName() === 'pgsql') {
     DB::statement("CREATE INDEX {$table}_title_fts_idx ON {$table} USING gin(to_tsvector('english', title))");
 }
-// SQLite / Oracle: omit unless a tested branch is added
+// SQLite / Oracle / Db2: omit unless a tested branch is added
 ```
 
 ## Driver-specific patterns (reference)
 
 ### Generated / virtual columns
 
-| Concern | MySQL/MariaDB | PostgreSQL | Oracle | SQLite |
-|---------|---------------|------------|--------|--------|
-| `is_deleted` from `deleted_at` | `storedAs('IF(...)')` | `storedAs('deleted_at IS NOT NULL')` | boolean + trigger | plain column + trigger |
-| Permission name parsing | `AS (expression) STORED` | `GENERATED ALWAYS AS (...) STORED` | branch or app-level | plain columns + triggers |
+| Concern | MySQL/MariaDB | PostgreSQL | Oracle | SQLite | Db2 |
+|---------|---------------|------------|--------|--------|-----|
+| `is_deleted` from `deleted_at` | `storedAs('IF(...)')` | `storedAs('deleted_at IS NOT NULL')` | `virtualAs(CASE ...)` | `storedAs('deleted_at IS NOT NULL')` | plain column + `BEFORE INSERT OR UPDATE` trigger |
+| `is_live` for `liveUniqueIndex()` | stored column | not needed (partial index) | not needed (function-based index) | not needed (partial index) | plain column + trigger, `UNIQUE WHERE NOT NULL` index |
+| Permission name parsing | `AS (expression) STORED` | `GENERATED ALWAYS AS (...) STORED` | VIRTUAL columns | plain columns + triggers | plain columns + one trigger (`REGEXP_SUBSTR`) |
 
 Always provide a SQLite path for shared Core migrations.
 
@@ -142,6 +146,15 @@ Always provide a SQLite path for shared Core migrations.
 
 - Triggers for boolean flags when generated columns are not viable (`MigrateUtils`).
 - Connection registered only when `oci8` extension is loaded (`config/database.php`).
+
+### Db2 extras
+
+- Db2 for i has no expression-based generated columns: every derived column is a plain column kept by a `NO CASCADE BEFORE INSERT OR UPDATE` trigger, dropped before the columns it reads.
+- Unique keys over live rows: `CREATE UNIQUE WHERE NOT NULL INDEX` over the key and `is_live`.
+- Reserved words used as columns are quoted upper case (`quote_reserved_words` on the connection). Raw SQL wraps every column through the grammar (`$grammar->wrap()`), never writes it bare; no boolean predicates as values, no untyped parameter marker as a function argument (`LOWER(?)`).
+- Omitted, like Oracle and SQLite where they lack it: full-text, fuzzy and vector indexes, spatial columns.
+- Tables must be journaled (`CREATE SCHEMA`, or a `QSQJRN` journal on the library) and the commit mode at least `*CHG`, or transactions and rollbacks do not hold. The user needs `*USE` on `QSYS/ADDPFTRG` to create triggers.
+- Connection registered only when `pdo_odbc` is loaded; details in `Modules/Core/README.md`.
 
 ### SQLite (tests)
 
