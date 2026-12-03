@@ -36,14 +36,18 @@ it('keeps the admin log scope on livewire updates', function (): void {
     // Without persistence every table sort and every modal in the backoffice would be
     // logged as if it came from the SPA.
     // The panel hands its persistent list to Livewire and clears its own copy, so this
-    // is the only place the registration can be observed after boot.
+    // is the only place the registration can be observed after boot. Filament registers
+    // the class without its parameter; Livewire matches the class and re-applies the
+    // original route's entry, `:admin` included.
     expect(app(PersistentMiddleware::class)->getPersistentMiddleware())
-        ->toContain(AddContext::class . ':admin');
+        ->toContain(AddContext::class)
+        ->and(Filament::getPanel('admin')->getMiddleware())->toContain(AddContext::class . ':admin');
 });
 
 it('keeps the session-backed preview flag on livewire updates', function (): void {
     expect(app(PersistentMiddleware::class)->getPersistentMiddleware())
-        ->toContain(PreviewMiddleware::class . ':session');
+        ->toContain(PreviewMiddleware::class)
+        ->and(Filament::getPanel('admin')->getMiddleware())->toContain(PreviewMiddleware::class . ':session');
 });
 
 it('applies the content language of the backoffice on livewire updates too', function (): void {
