@@ -1379,12 +1379,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/swolley/filament-modules.git",
-                "reference": "114dfc9340f3241f19ede88fec705447249dd52a"
+                "reference": "bdad29bfb7821c3e9045a2f268ded18b2484c730"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/filament-modules/zipball/114dfc9340f3241f19ede88fec705447249dd52a",
-                "reference": "114dfc9340f3241f19ede88fec705447249dd52a",
+                "url": "https://api.github.com/repos/swolley/filament-modules/zipball/bdad29bfb7821c3e9045a2f268ded18b2484c730",
+                "reference": "bdad29bfb7821c3e9045a2f268ded18b2484c730",
                 "shasum": ""
             },
             "require": {
