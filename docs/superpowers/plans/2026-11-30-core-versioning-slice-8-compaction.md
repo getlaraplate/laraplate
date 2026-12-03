@@ -1,9 +1,44 @@
 ---
+status: completed
 module: core
 ---
 # Core Versioning Rebuild, Slice 8 — Compaction
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
+
+## Delivery status (2026-12-03): delivered
+
+All four parts are done. Commits:
+- **Core getlaraplate/laracore#90**, merged on 2026-11-30 and released in Core `v2.6.0`:
+  - A1 `447e5c8c`;
+  - B1 and B2 `26830b7d`;
+  - C1 `8f58e8c0`;
+  - D1 and D2 `a6078b72`;
+  - documentation `8ec4f2df`;
+  - a test expectation corrected, `2b7e89f3`;
+  - the fixes of the final review, `98e15cda`.
+- **This repository:**
+  - getlaraplate/laraplate#105: the plan, D64 in the review log;
+  - this closing.
+
+D64, proposed in this plan, was approved with it on 2026-11-30 and built as written.
+
+Divergences from the plan:
+- B1 and B2 went in one commit, and so did D1 and D2.
+- Steps 2–4 could not run where the code was written: the tests were written first, and ran for the first time in the host app after the merge.
+- `AggregateAnchors` also exposes `everyRowFromAnchor()`, `latestBaselineAtOrBefore()`, `epochOf()` and the static `replay()`, which the compactor and the planner share.
+- `Versioning\HistoryRoots` was added for both commands: it resolves `--model` to a versioned class and reads the live records from the roots of the history sets, in chunks.
+- The test of D1 is the existing `Modules/Core/tests/Feature/Console/CompactVersionsCommandTest.php`, rewritten, not a new `CompactVersionsTest.php`.
+- The scenarios shared by the tests live in `Modules/Core/tests/Stubs/Versioning/CompactionStates.php` and `CompactionScenarios.php`.
+- `versions:check-anchors` names three reasons: the earliest set is not a baseline, was not captured atomically, or holds no image of the record.
+
+**Final review** by a fresh reviewer: eight findings, fixed in `98e15cda`. An int and a string link key no longer make two streams. The translations and links rebuilt at a revision keep one order after a compaction. `versions:check-anchors` reads the capture. The rows of a long stretch are read in chunks. The legacy `Version::revert()` refuses a row before the cut-off too. A cut-off at the anchor leaves its mark. A second run at the same cut-off changes nothing. `--older-than` given with no value is refused, not read as absent.
+
+A consequence of D59, documented in Core: a plain model written outside an application transaction has `best_effort` sets, so its history compacts only from its first atomic baseline on.
+
+Regression on 2026-12-03, run by the user in the host app: `tests/Integration/Versioning`, `tests/Feature/Console/CompactVersionsCommandTest.php`, `tests/Feature/Console/CheckVersionAnchorsCommandTest.php`, `tests/Feature/Controllers/CrudHistoryTest.php` and `tests/Feature/Crud/RevertRouteTest.php` are green.
+
+**Documented in:** `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md`, `Modules/Core/docs/CRUD_SYSTEM.md`.
 
 **Goal:** `versions:compact` shortens the history of live records at a cut-off revision R, by a merged diff (default) or a snapshot rewrite (option), refuses what it cannot do safely, and leaves no revision before R as a revert target; `versions:check-anchors` reports any record whose earliest retained history is no complete anchor.
 
@@ -63,12 +98,12 @@ module: core
 - Produces: `CompactionRefusedException(string $reason, list<int> $sets = [])`, reasons `NO_ANCHOR` (`no-anchor`), `NOT_ATOMIC` (`not-atomic`, D59, the sets named), `EPOCH_CHANGED` (`epoch-changed`, a row of the stretch in another epoch than the anchor's), `NOT_A_REVISION_OF_THIS_RECORD`, `DELETED_RECORD` (a snapshot set of a record deleted for good).
 
 - [x] **Step 1: Failing tests:** a record with a baseline, then three changes, planned at the third, gives the baseline as anchor, the sets before it, and the stretch; a stretch holding a `best_effort` set is refused `not-atomic` naming it (D59); a stretch holding a row of another epoch is refused `epoch-changed`; a revision with no complete anchor is refused `no-anchor`; a cut-off equal to the anchor gives an empty plan; the revert tests of Slice 6 still pass on `AggregateAnchors`.
-- [ ] **Step 2–4:** run and fail, implement, run (`tests/Integration/Versioning` per file).
+- [x] **Step 2–4:** run and fail, implement, run (`tests/Integration/Versioning` per file).
 - [x] **Step 5:** Record D64 in the review log. Commit (`refactor(versioning): the aggregate anchors, shared; the compaction planner (D59)`).
 
 ### Part A closing
 
-- [ ] Regression of the Versioning folder (the revert must not move).
+- [x] Regression of the Versioning folder (the revert must not move).
 
 ---
 
@@ -92,7 +127,7 @@ module: core
   - every set before the anchor is removed with its rows, and a revert set pointing at one keeps a null `reverted_from_set_id` (D58);
   - a second compaction at a later R keeps the states identical;
   - the whole compaction is one transaction with the root locked; a refusal from the planner writes nothing.
-- [ ] **Step 2–4:** run and fail, implement, run. The merge per stream: the earliest `original_contents` and the latest `contents` per column for `DIFF` rows; a `SNAPSHOT` row in the stretch restarts the merge from its image; the merged row is the stream's last row up to R, rewritten in place, the stream's other rows of the stretch deleted; then every set of the stretch left with no row and every set before the anchor are deleted.
+- [x] **Step 2–4:** run and fail, implement, run. The merge per stream: the earliest `original_contents` and the latest `contents` per column for `DIFF` rows; a `SNAPSHOT` row in the stretch restarts the merge from its image; the merged row is the stream's last row up to R, rewritten in place, the stream's other rows of the stretch deleted; then every set of the stretch left with no row and every set before the anchor are deleted.
 - [x] **Step 5:** Commit (`feat(versioning): compact the history by a merged diff at a cut-off (D18)`). Committed with B2 as one commit.
 
 ### Task B2: No revert before the cut-off; the history says where it is (D46)
@@ -102,12 +137,12 @@ module: core
 - Test: `Modules/Core/tests/Integration/Versioning/CompactionRevertTest.php`, `Modules/Core/tests/Feature/Controllers/CrudHistoryTest.php`
 
 - [x] **Step 1: Failing tests (D46):** the example of D46 (root `S0@1 d@2 d@3 d@4`, locale `en` `SNAP@1 d@2 SNAP@3 d@4`, compacted at 4): reverts to sets 1 and 3 are refused `compacted`, a revert to 4 and later rebuilds the state as it was; `currentRevision()` is unchanged by a compaction; the history route of a compacted record answers `data.compacted_before` equal to the cut-off, null for one never compacted.
-- [ ] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 2–4:** run and fail, implement, run.
 - [x] **Step 5:** Commit (`feat(versioning): no revert before a compaction's cut-off (D46)`). Committed with B1 as one commit.
 
 ### Part B closing
 
-- [ ] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (compaction, what it keeps, what it refuses, the cut-off for reverts and the history route); `CRUD_SYSTEM.md` (`compacted_before`).
+- [x] Regression per suite; `MODULE.md` and `VERSIONING_DEVELOPER.md` of Core (compaction, what it keeps, what it refuses, the cut-off for reverts and the history route); `CRUD_SYSTEM.md` (`compacted_before`).
 
 ---
 
@@ -123,12 +158,12 @@ module: core
 - Consumes: the readers of the state as of a revision (`Version::stateAsOf()`, `RevisionReverter::translationsAsOf()`, the link replay, exposed by A1 as `AggregateAnchors::linksAsOf(Model $root, int $revision, VersionSet $anchor): array<string, array<int|string, array<string, mixed>>>`).
 
 - [x] **Step 1: Failing tests (D18, D64):** compacted with `snapshot: true` at R, the record keeps set R and the sets after it only; set R holds a root `SNAPSHOT` row of the columns as of R, one `SNAPSHOT` row per locale and one `created` row per link, all marked `compacted_at`, with set R's own coordinates kept for its first row, and is stored as `baseline`; the state rebuilt at R and after is identical before and after; the original values before R are gone (no `original_contents` survives before R); a later revert to R is allowed, one before R refused.
-- [ ] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 2–4:** run and fail, implement, run.
 - [x] **Step 5:** Commit (`feat(versioning): compact the history by a snapshot rewrite (D18)`).
 
 ### Part C closing
 
-- [ ] Regression of the Versioning folder; `MODULE.md` of Core (the option, and that set R becomes the anchor).
+- [x] Regression of the Versioning folder; `MODULE.md` of Core (the option, and that set R becomes the anchor).
 
 ---
 
@@ -141,7 +176,7 @@ module: core
 - Test: `Modules/Core/tests/Feature/Console/CompactVersionsTest.php` (the D38 test is replaced: its premise, "refuses", no longer holds)
 
 - [x] **Step 1: Failing tests:** without `--older-than` or `--keep` it fails and writes nothing; `--keep=2` on a record with five sets compacts at the third newest; `--older-than=30` compacts at the latest set older than 30 days; `--model` and `--id` narrow it; `--dry-run` prints the records and counts and writes nothing; a refused record is reported with its reason and the others are compacted; records deleted for good are never touched; the summary lists records compacted, refused and left as they were.
-- [ ] **Step 2–4:** run and fail, implement (records found from `core_versions_sets` by root, in chunks), run.
+- [x] **Step 2–4:** run and fail, implement (records found from `core_versions_sets` by root, in chunks), run.
 - [x] **Step 5:** Commit (`feat(versioning): versions:compact at a cut-off (D18)`). Committed with D2 as one commit.
 
 ### Task D2: `versions:check-anchors`
@@ -151,13 +186,12 @@ module: core
 - Test: `Modules/Core/tests/Feature/Console/CheckVersionAnchorsCommandTest.php`
 
 - [x] **Step 1: Failing tests (D18 verification):** a record whose earliest retained set is no `atomic` baseline is listed with its class and key; a healthy record is not; snapshot sets of records deleted for good are ignored; the command exits with failure when it lists any.
-- [ ] **Step 2–4:** run and fail, implement, run.
+- [x] **Step 2–4:** run and fail, implement, run.
 - [x] **Step 5:** Commit (`feat(versioning): versions:check-anchors`). Committed with D1 as one commit.
 
 ### Part D closing and slice closing
 
-- [ ] **Documentation:** `MODULE.md` and the command catalog of Core (`versions:compact`, `versions:check-anchors`; D38's note on the stub removed); the spec and review status lines; the parent plan (tick Slice 8; Slice 9 reads the compacted entries).
-- [ ] **Regression** per suite, recorded in the delivery status.
-- [ ] **Commit** in Core and `laraplate/`; PRs.
+- [x] **Documentation:** `MODULE.md` and the command catalog of Core (`versions:compact`, `versions:check-anchors`; D38's note on the stub removed); the spec and review status lines; the parent plan (tick Slice 8; Slice 9 reads the compacted entries).
+- [x] **Regression** per suite, recorded in the delivery status.
+- [x] **Commit** in Core and `laraplate/`; PRs.
 
-**Documented in (when the plan closes):** `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md`.
