@@ -129,16 +129,16 @@
         },
         {
             "name": "aws/aws-sdk-php",
-            "version": "3.411.0",
+            "version": "3.411.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/aws/aws-sdk-php.git",
-                "reference": "7da2589f6e396740dd6528110f8bced4e6db4707"
+                "reference": "78e62e72b3863f6fde996d63a21c6c8aa3e405ba"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/7da2589f6e396740dd6528110f8bced4e6db4707",
-                "reference": "7da2589f6e396740dd6528110f8bced4e6db4707",
+                "url": "https://api.github.com/repos/aws/aws-sdk-php/zipball/78e62e72b3863f6fde996d63a21c6c8aa3e405ba",
+                "reference": "78e62e72b3863f6fde996d63a21c6c8aa3e405ba",
                 "shasum": ""
             },
             "require": {
@@ -220,10 +220,10 @@
             "support": {
                 "forum": "https://github.com/aws/aws-sdk-php/discussions",
                 "issues": "https://github.com/aws/aws-sdk-php/issues",
-                "source": "https://github.com/aws/aws-sdk-php/tree/3.411.0"
+                "source": "https://github.com/aws/aws-sdk-php/tree/3.411.1"
             },
-            "time": "2026-12-01T15:20:45+00:00",
-            "published-time": "2026-12-01T15:28:07+00:00"
+            "time": "2026-12-02T16:21:07+00:00",
+            "published-time": "2026-12-02T16:28:45+00:00"
         },
         {
             "name": "babenkoivan/elastic-adapter",
@@ -5778,16 +5778,16 @@
         },
         {
             "name": "livewire/livewire",
-            "version": "v4.4.10",
+            "version": "v4.4.11",
             "source": {
                 "type": "git",
                 "url": "https://github.com/livewire/livewire.git",
-                "reference": "33bd7d18b52d787b107bb7da9911be3c392b88c3"
+                "reference": "53f6c77b796cd7eb310300875afa877cfdf86bf5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/livewire/livewire/zipball/33bd7d18b52d787b107bb7da9911be3c392b88c3",
-                "reference": "33bd7d18b52d787b107bb7da9911be3c392b88c3",
+                "url": "https://api.github.com/repos/livewire/livewire/zipball/53f6c77b796cd7eb310300875afa877cfdf86bf5",
+                "reference": "53f6c77b796cd7eb310300875afa877cfdf86bf5",
                 "shasum": ""
             },
             "require": {
@@ -5842,7 +5842,7 @@
             "description": "A front-end framework for Laravel.",
             "support": {
                 "issues": "https://github.com/livewire/livewire/issues",
-                "source": "https://github.com/livewire/livewire/tree/v4.4.10"
+                "source": "https://github.com/livewire/livewire/tree/v4.4.11"
             },
             "funding": [
                 {
@@ -5850,8 +5850,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-24T13:59:35+00:00",
-            "published-time": "2026-11-24T14:27:22+00:00"
+            "time": "2026-12-01T16:01:54+00:00",
+            "published-time": "2026-12-02T16:37:23+00:00"
         },
         {
             "name": "maennchen/zipstream-php",
@@ -14703,12 +14703,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/swolley/laravel-oci8.git",
-                "reference": "5398fcf300a950e0a1b53e840b5731ac49faf9e3"
+                "reference": "25947249b3e9fe2e8404ae5ba99465d39dac4eb1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/laravel-oci8/zipball/5398fcf300a950e0a1b53e840b5731ac49faf9e3",
-                "reference": "5398fcf300a950e0a1b53e840b5731ac49faf9e3",
+                "url": "https://api.github.com/repos/swolley/laravel-oci8/zipball/25947249b3e9fe2e8404ae5ba99465d39dac4eb1",
+                "reference": "25947249b3e9fe2e8404ae5ba99465d39dac4eb1",
                 "shasum": ""
             },
             "require": {
@@ -14791,7 +14791,7 @@
                 "pdo_oci",
                 "yajra"
             ],
-            "time": "2026-12-02T08:14:10+00:00"
+            "time": "2026-12-03T08:46:48+00:00"
         },
         {
             "name": "yajra/laravel-pdo-via-oci8",
