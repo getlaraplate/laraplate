@@ -195,10 +195,7 @@
       "merge-extra": true,
       "merge-extra-deep": true,
       "merge-replace": true,
-      "merge-scripts": true,
-      "merge-config": [
-        "platform"
-      ]
+      "merge-scripts": true
     },
     "installer-paths": {
       "Modules/{$name}/": [
@@ -211,6 +208,9 @@
     "optimize-autoloader": true,
     "preferred-install": "dist",
     "sort-packages": true,
+    "platform": {
+      "ext-oci8": "3.0.1"
+    },
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true,
       "joshbrw/laravel-module-installer": true,
