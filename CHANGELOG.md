@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.21.0] - 2026-12-03
+
+### 🚀 Features
+
+- *(filament)* Upgrade to Filament 5.12 by dropping coolsam's broken widget generator
+- *(modules)* Bump Core v2.7.0, AI v3.5.0, CMS v1.52.0, ERP v2.4.0, MES v1.5.0, SAO v1.6.3, Shop v0.2.0
+
+### 📚 Documentation
+
+- *(db2)* Close the Db2 for i phase 1 plan without the gate
+- *(plans)* Close the versioning slice 8 compaction plan
+
+### 🧪 Testing
+
+- Green master after Filament 5.12 and the AI assistant variables
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Take coolsam/modules from the swolley/filament-modules fork
+- *(deps)* Take the latest fixes of the laravel-oci8 fork
+- *(modules)* Update subproject commits for AI, CMS, Core, and Shop modules
+- *(deps)* Update dependencies in composer.lock and package-lock.json
+- *(deps)* Bump laravel-db2 fork for dropAllTables under any PDO::ATTR_CASE
+- *(deps)* Bump laravel-db2 fork so dropAllViews leaves the Db2 for i catalog views
+- *(modules)* Update subproject commit for Core module
+- *(deps)* Bump laravel-db2 fork so the QSYS2 drop path is used on IBM i only
+- *(deps)* Update filament-modules reference in composer.lock
+- *(composer)* Declare the ext-oci8 platform override at the root
+- *(modules)* Update subproject commits for AI, Core, MES, and Shop modules
+
 ## [1.20.0] - 2026-12-01
 
 ### 🚀 Features
