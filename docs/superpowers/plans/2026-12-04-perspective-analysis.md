@@ -1,7 +1,7 @@
 ---
 created_on: 2026-12-04
 module: core, cms, ai
-status: open
+status: completed
 ---
 # Perspective analysis in the in-app assistant. Implementation Plan
 
@@ -14,6 +14,22 @@ status: open
 **Tech Stack:** PHP 8.5, Laravel 13, Pest, Neuron AI structured output. No new dependency.
 
 **Spec:** `../specs/2026-11-27-search-variants-and-content-findability-design.md` (decisions 3, 4, 5, 12; part P6). Builds on `2026-12-01-search-query-variants.md` (P2, closed).
+
+## Delivery status (2026-12-04): shipped off by default
+
+**Documented in:** `Modules/Core/docs/rag/MODULE.md`, `Modules/CMS/docs/rag/MODULE.md`, `Modules/AI/docs/rag/MODULE.md`, `Modules/AI/docs/rag/ASSISTANT_DATA_TOOLS_USER.md`, `Modules/AI/docs/rag/ASSISTANT_EVALUATION.md`.
+
+Tests: the plan's test files pass together (120 tests); AI Unit and Feature Assistance pass except 3 failures that exist identically at the plan base (AssistantBaselineGateTest, ScriptedAssistantRunnerTest; with DocumentationRead/SearchRouteTest, InAppApplicationContentAssistanceTest and TranslateMissingCommandTest they form the known set of this container, missing DB2 driver and stale vendor). Type coverage 100.0%, measured with a phpunit.xml without the modules absent from the cloud container (CRM, ERP, MES, SAO, Shop).
+
+Still to run: the live evaluation `php artisan test:ai:evaluate-assistant --dataset=Modules/AI/docs/rag/evaluations/assistant-analysis.json` (live model calls, not a CI gate).
+
+Divergences from the plan:
+- Task 4: `PerspectiveEvidence` carries a fourth field `degraded` (`analysis_unanchored` when the floor could not be applied); Task 6: `AnalysisAnswer` carries it too, and `metadata.analysis.degraded` is their union.
+- Task 4, final review: without a rerank server the coverage round is skipped, because Core drops the entity variants and the round would repeat the first query; `rounds` stays 1.
+- Task 6: variant support is checked through the provider registry (`providerFor($source) instanceof ProvidesVariantRetrieval`); no Core method was added.
+- Task 7: the evaluation case gains `expect_analysis_unavailable` and the assertion `analysis_unavailable_reason` to express the third dataset case.
+- Final review: each hit is screened with the content tool's `validateContext` before it is numbered, unsafe hits are dropped; a guardrail failure on the analysis answer falls back to a normal answer with the new reason `unsafe_output`; the writer limit is the lower of 8000 and `ai.features.guardrails.in_app_max_output_length`; markers are renumbered to citation order so `[k]` is `citations[k-1]`, markers beyond the 10-citation cap are removed; grouped markers such as `[1, 2]` are split; the comparison has its own empty sentence `ai.analysis.no_comparison`; the stream relays `analysis_unavailable` as a state delta; `timeout` bounds each of the two model calls.
+- Not built: analysis turns are not recorded by `RagQueryRecorder` and the planner and writer token usage is not recorded; `selectSource()` ignores the page module context (one source today); embedding-based first selection of configured perspectives (left out by the plan).
 
 ## Global Constraints
 
@@ -213,6 +229,6 @@ status: open
 **Files:**
 - Modify: this plan (laraplate)
 
-- [ ] **Step 1:** Run every test file named in this plan in one call and the type coverage, and record the results.
-- [ ] **Step 2:** Write `## Delivery status (date): ...` with divergences, the live evaluation still to run (`test:ai:evaluate-assistant --dataset=Modules/AI/docs/rag/evaluations/assistant-analysis.json`, live model calls), and `**Documented in:**` naming the docs of Tasks 1, 2 and 7; set `status: completed`.
-- [ ] **Step 3:** Commit the plan in laraplate with the submodule pointers of `Modules/Core`, `Modules/CMS` and `Modules/AI` moved to their new commits.
+- [x] **Step 1:** Run every test file named in this plan in one call and the type coverage, and record the results.
+- [x] **Step 2:** Write `## Delivery status (date): ...` with divergences, the live evaluation still to run (`test:ai:evaluate-assistant --dataset=Modules/AI/docs/rag/evaluations/assistant-analysis.json`, live model calls), and `**Documented in:**` naming the docs of Tasks 1, 2 and 7; set `status: completed`.
+- [x] **Step 3:** Commit the plan in laraplate with the submodule pointers of `Modules/Core`, `Modules/CMS` and `Modules/AI` moved to their new commits.
