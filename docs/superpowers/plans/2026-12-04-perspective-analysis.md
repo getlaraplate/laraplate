@@ -201,12 +201,12 @@ status: open
 **Interfaces:**
 - Consumes: `AssistantMode` (Task 6).
 
-- [ ] **Step 1: Write the failing tests:** the dataset reader accepts `mode` and surface `analysis` and rejects `mode` with another surface; the scripted runner passes the mode; `analysis_coverage` passes on a run with perspectives and fails on one without.
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement** and write the dataset.
-- [ ] **Step 4: Run** `Modules/AI/tests/Integration` and `Modules/AI/tests/Unit` evaluation tests. Expected: PASS.
-- [ ] **Step 5: Document:** the analysis mode for users (what it does, that it is off by default, the coverage summary, that it counts as a deep search), for operators (the settings, `cms.analysis.perspectives`, the rerank server for anchoring) and for developers (the pipeline, the contracts, the metadata, the evaluation command with the new dataset).
-- [ ] **Step 6: Pint and commit** in `Modules/AI`: `feat(assistant): evaluate and document the perspective analysis`.
+- [x] **Step 1: Write the failing tests:** the dataset reader accepts `mode` and surface `analysis` and rejects `mode` with another surface; the scripted runner passes the mode; `analysis_coverage` passes on a run with perspectives and fails on one without.
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement** and write the dataset.
+- [x] **Step 4: Run** `Modules/AI/tests/Integration` and `Modules/AI/tests/Unit` evaluation tests. Expected: PASS.
+- [x] **Step 5: Document:** the analysis mode for users (what it does, that it is off by default, the coverage summary, that it counts as a deep search), for operators (the settings, `cms.analysis.perspectives`, the rerank server for anchoring) and for developers (the pipeline, the contracts, the metadata, the evaluation command with the new dataset).
+- [x] **Step 6: Pint and commit** in `Modules/AI`: `feat(assistant): evaluate and document the perspective analysis`.
 
 ### Task 8: Close the plan
 
