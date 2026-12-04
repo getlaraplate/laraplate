@@ -134,11 +134,11 @@ status: open
   - Coverage round: for a perspective with fewer than `min_per_perspective` hits after the floor, `evidenceEntities()` over the record keys of all hits found so far; the three most frequent entity names not already in the perspective's queries become extra variants of one more `retrieveWithVariants()` for that perspective; new hits are merged after the first ones, deduped by `id`, still capped at `results_per_perspective`; `rounds` is 2. At most one extra round.
   - A `retrieveWithVariants()` that throws leaves that perspective empty, never the whole analysis.
 
-- [ ] **Step 1: Write the failing tests** with a fake retrieval service and a fake reranker: options carry `perspective_anchor` and the variants carry source `perspective:economia`; hits under the floor are dropped; a reranker that throws keeps all hits and records `analysis_unanchored`; a perspective with 1 hit triggers the coverage round with the top entities as variants and `rounds` 2; a perspective with enough hits does not; a failing perspective leaves the others intact.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/PerspectiveRetrieverTest.php`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): retrieve the contents of each perspective`.
+- [x] **Step 1: Write the failing tests** with a fake retrieval service and a fake reranker: options carry `perspective_anchor` and the variants carry source `perspective:economia`; hits under the floor are dropped; a reranker that throws keeps all hits and records `analysis_unanchored`; a perspective with 1 hit triggers the coverage round with the top entities as variants and `rounds` 2; a perspective with enough hits does not; a failing perspective leaves the others intact.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/PerspectiveRetrieverTest.php`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): retrieve the contents of each perspective`.
 
 ### Task 5: The analysis writer and the answer (AI)
 
@@ -159,11 +159,11 @@ status: open
   - Text layout, in the question locale: for each perspective `## <label>` (with ` (<analysis.proposed>)` when proposed), its section; then `## <analysis.comparison>` and the comparison; then `## <analysis.coverage>` with one line per perspective `- <label>: <n> <analysis.contents>`. The text is cut to fit 8000 characters by shortening sections, never the coverage.
   - `null` when the model fails.
 
-- [ ] **Step 1: Write the failing tests** with a scripted agent: markers `[1]` and `[7]` with 5 contents keep `[1]` and drop `[7]`; a section without markers becomes the no-content sentence; a proposed perspective shows the marker; the coverage lists every perspective with its count even when its section is empty; citations hold the cited contents only, at most 10, in first-use order; a 12000-character answer is cut under 8000 with the coverage intact; a failing agent returns `null`.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/AnalysisWriterTest.php`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run again.** Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): write the analysis answer with sections and coverage`.
+- [x] **Step 1: Write the failing tests** with a scripted agent: markers `[1]` and `[7]` with 5 contents keep `[1]` and drop `[7]`; a section without markers becomes the no-content sentence; a proposed perspective shows the marker; the coverage lists every perspective with its count even when its section is empty; citations hold the cited contents only, at most 10, in first-use order; a 12000-character answer is cut under 8000 with the coverage intact; a failing agent returns `null`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/AnalysisWriterTest.php`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run again.** Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): write the analysis answer with sections and coverage`.
 
 ### Task 6: Analysis mode on the chat request (AI)
 
