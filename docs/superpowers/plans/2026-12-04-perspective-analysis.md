@@ -183,11 +183,11 @@ status: open
   - Order: `features.analysis.enabled` (else `disabled`); `SearchCostGuard::allowsDeep('user:' . $user->getAuthIdentifier())` once (else `rate_limited`); `selectSource()` plus a provider supporting variant retrieval (else `source_unavailable`); planner (else `planner_failed`); retriever; no hit in any perspective → `no_evidence`; writer (else `writer_failed`).
   - In `respond()`, with `AssistantMode::Analysis`: input guardrails and turn bookkeeping as today, then `analyze()`. An `AnalysisAnswer` goes through `guardrails->validateOutput()` and is stored with `metadata = ['citations' => ..., 'analysis' => ['perspectives' => <coverage>, 'degraded' => list<string>]]`; a reason string continues with the normal chat path and adds `metadata.analysis_unavailable = <reason>`. `AssistantMode::Chat` is exactly today's path.
 
-- [ ] **Step 1: Write the failing tests:** service-level with fakes for planner, retriever, writer, cost guard and source selection (each reason string in order; the happy path returns the answer; the cost guard is asked once per analysis); feature-level through `POST /app/crud/insert/ai/conversations/{conversation}/messages` with `mode=analysis` and the setting on, the AI seams faked: the stored assistant message has `metadata.analysis.perspectives` and content with `## ` sections; with the setting off the turn answers normally with `analysis_unavailable = 'disabled'`; `mode=other` is rejected with 422; a request without `mode` behaves as before (existing ChatController tests unchanged).
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the new files, `Modules/AI/tests/Feature` and `Modules/AI/tests/Integration`. Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): answer by perspectives in analysis mode`.
+- [x] **Step 1: Write the failing tests:** service-level with fakes for planner, retriever, writer, cost guard and source selection (each reason string in order; the happy path returns the answer; the cost guard is asked once per analysis); feature-level through `POST /app/crud/insert/ai/conversations/{conversation}/messages` with `mode=analysis` and the setting on, the AI seams faked: the stored assistant message has `metadata.analysis.perspectives` and content with `## ` sections; with the setting off the turn answers normally with `analysis_unavailable = 'disabled'`; `mode=other` is rejected with 422; a request without `mode` behaves as before (existing ChatController tests unchanged).
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the new files, `Modules/AI/tests/Feature` and `Modules/AI/tests/Integration`. Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): answer by perspectives in analysis mode`.
 
 ### Task 7: Evaluation and documentation (AI)
 
