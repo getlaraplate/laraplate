@@ -60,12 +60,12 @@ status: open
   - `final readonly class EvidenceEntity { __construct(public string $name, public string $type, public int $count) }` (`type` one of `people`, `locations`, `organizations`, `events`; `count` = contents carrying it).
   - `ApplicationContentRetrievalService::retrieveWithVariants(Request $request, ApplicationContentQuery $query, array $variants, VariantFusionOptions $options): ApplicationContentResult`, `::evidenceEntities(Request $request, string $source, array $recordKeys, string $locale): array`, `::analysisPerspectives(string $source): array`. The first two run the same identity, descriptor, permission and ACL steps as `retrieve()` and the same result invariants; a provider without the contract makes them throw `ApplicationContentUnavailableException` (`retrieveWithVariants`, `evidenceEntities`) or return `[]` (`analysisPerspectives`).
 
-- [ ] **Step 1: Write the failing tests** with stub providers: `retrieveWithVariants` passes the variants, options and the resolved authorization to the provider and enforces the invariants (a hit over `limit` throws); a provider without the contract throws `ApplicationContentUnavailableException`; a guest request throws as `retrieve()` does; `evidenceEntities` passes the authorization; `analysisPerspectives` returns `[]` for a provider without the contract; `AnalysisPerspective` normalizes `' Economia Globale '` to key `economia-globale` and rejects an empty label.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Feature/ApplicationContent/ApplicationContentAnalysisContractsTest.php`.
-- [ ] **Step 3: Implement**, sharing the authorization steps of `retrieve()` through a private method instead of copying them.
-- [ ] **Step 4: Run** the new file and `Modules/Core/tests/Feature/ApplicationContent`. Expected: PASS.
-- [ ] **Step 5: Document** the three optional contracts in the Core doc beside `ProvidesPermissionModel`.
-- [ ] **Step 6: Pint and commit** in `Modules/Core`: `feat(application-content): add optional analysis contracts for providers`.
+- [x] **Step 1: Write the failing tests** with stub providers: `retrieveWithVariants` passes the variants, options and the resolved authorization to the provider and enforces the invariants (a hit over `limit` throws); a provider without the contract throws `ApplicationContentUnavailableException`; a guest request throws as `retrieve()` does; `evidenceEntities` passes the authorization; `analysisPerspectives` returns `[]` for a provider without the contract; `AnalysisPerspective` normalizes `' Economia Globale '` to key `economia-globale` and rejects an empty label.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/Core/tests/Feature/ApplicationContent/ApplicationContentAnalysisContractsTest.php`.
+- [x] **Step 3: Implement**, sharing the authorization steps of `retrieve()` through a private method instead of copying them.
+- [x] **Step 4: Run** the new file and `Modules/Core/tests/Feature/ApplicationContent`. Expected: PASS.
+- [x] **Step 5: Document** the three optional contracts in the Core doc beside `ProvidesPermissionModel`.
+- [x] **Step 6: Pint and commit** in `Modules/Core`: `feat(application-content): add optional analysis contracts for providers`.
 
 ### Task 2: The CMS provider implements the analysis contracts (CMS)
 
@@ -83,12 +83,12 @@ status: open
   - `analysisPerspectives()`: reads `config('cms.analysis.perspectives')`, a map of `Entity` name to `list<array{key: string, label: string, description: string}>`, keeps the entries of entities of type contents, skips malformed entries, dedupes by key (first wins) and returns `list<AnalysisPerspective>`.
   - Seeded setting: `analysis.perspectives`, type `Json`, value `[]` (empty map), group `cms`, description "Analysis perspectives per content type: entity name to a list of {key, label, description}; empty means the assistant proposes them".
 
-- [ ] **Step 1: Write the failing tests:** `retrieveWithVariants` forwards the variants to the search (Mockery of `AdvancedSearchService` asserting the arguments) and drops a content the ACL hides; `evidenceEntities` returns `people` and `events` tags with counts, ignores `topics` and `search` tags, uses the requested locale name, and leaves out contents the person may not read; `analysisPerspectives` with `cms.analysis.perspectives = ['post' => [['key' => 'politica', 'label' => 'Politica', 'description' => '...'], ['key' => 'bad']], 'category' => [['key' => 'x', 'label' => 'X', 'description' => '']]]` returns only `politica` (malformed entry skipped, `category` is not a content type); empty setting returns `[]`.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/CMS/tests/Feature/ApplicationContent/CmsApplicationContentAnalysisTest.php`.
-- [ ] **Step 3: Implement** the three methods and the setting.
-- [ ] **Step 4: Run** the new file and `Modules/CMS/tests/Feature/ApplicationContent`. Expected: PASS.
-- [ ] **Step 5: Document** in `MODULE.md`: the setting, its shape with an example, empty by default, and that the provider supports the analysis.
-- [ ] **Step 6: Pint and commit** in `Modules/CMS`: `feat(application-content): let the CMS provider serve the assistant analysis`.
+- [x] **Step 1: Write the failing tests:** `retrieveWithVariants` forwards the variants to the search (Mockery of `AdvancedSearchService` asserting the arguments) and drops a content the ACL hides; `evidenceEntities` returns `people` and `events` tags with counts, ignores `topics` and `search` tags, uses the requested locale name, and leaves out contents the person may not read; `analysisPerspectives` with `cms.analysis.perspectives = ['post' => [['key' => 'politica', 'label' => 'Politica', 'description' => '...'], ['key' => 'bad']], 'category' => [['key' => 'x', 'label' => 'X', 'description' => '']]]` returns only `politica` (malformed entry skipped, `category` is not a content type); empty setting returns `[]`.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/CMS/tests/Feature/ApplicationContent/CmsApplicationContentAnalysisTest.php`.
+- [x] **Step 3: Implement** the three methods and the setting.
+- [x] **Step 4: Run** the new file and `Modules/CMS/tests/Feature/ApplicationContent`. Expected: PASS.
+- [x] **Step 5: Document** in `MODULE.md`: the setting, its shape with an example, empty by default, and that the provider supports the analysis.
+- [x] **Step 6: Pint and commit** in `Modules/CMS`: `feat(application-content): let the CMS provider serve the assistant analysis`.
 
 ### Task 3: The analysis planner (AI)
 
@@ -111,11 +111,11 @@ status: open
   - Rules the planner enforces after the model answers: with configured perspectives, keep only configured keys (their label from configuration, `proposed` false) plus at most one entry not configured (`proposed` true); with none configured, keep at most `proposed_max`, all `proposed` true; drop perspectives with no non-empty query; trim and cap queries; `null` when nothing is left or the call fails (no exception).
   - System prompt: given the question, its language and the configured perspectives (key, label, description) or none, choose the relevant perspectives, write short keyword queries in the language of the question for each, naming the people, places, organizations and events relevant to that perspective; at most one perspective outside the configured list.
 
-- [ ] **Step 1: Write the failing tests** with a scripted agent (the `chatAgentFactory` seam): configured `[politica, economia]` and an answer with `politica`, `economia`, `militare`, `societa` keeps three (`militare` proposed, `societa` dropped); no configured and an answer with five keeps four, all proposed; a perspective with no query is dropped; a failing agent returns `null`; the wiring test covers the new feature case.
-- [ ] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/AnalysisPlannerTest.php`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the new file and `Modules/AI/tests/Integration/AiModelFeatureWiringTest.php`. Expected: PASS.
-- [ ] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): plan an analysis by perspectives`.
+- [x] **Step 1: Write the failing tests** with a scripted agent (the `chatAgentFactory` seam): configured `[politica, economia]` and an answer with `politica`, `economia`, `militare`, `societa` keeps three (`militare` proposed, `societa` dropped); no configured and an answer with five keeps four, all proposed; a perspective with no query is dropped; a failing agent returns `null`; the wiring test covers the new feature case.
+- [x] **Step 2: Run and see them fail:** `php artisan test --compact Modules/AI/tests/Integration/Analysis/AnalysisPlannerTest.php`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the new file and `Modules/AI/tests/Integration/AiModelFeatureWiringTest.php`. Expected: PASS.
+- [x] **Step 5: Pint and commit** in `Modules/AI`: `feat(assistant): plan an analysis by perspectives`.
 
 ### Task 4: Retrieval per perspective with the floor and the coverage round (AI)
 
