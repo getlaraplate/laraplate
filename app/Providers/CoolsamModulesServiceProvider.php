@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use Coolsam\Modules\ModulesServiceProvider;
 use Override;
+use ReflectionClass;
+use RuntimeException;
 
 /**
  * Registers coolsam/modules without its Filament widget generator.
@@ -32,6 +34,30 @@ final class CoolsamModulesServiceProvider extends ModulesServiceProvider
      * The command coolsam/modules cannot load on Filament 5.11 and later.
      */
     public const string BROKEN_WIDGET_COMMAND = 'Coolsam\Modules\Commands\ModuleMakeFilamentWidgetCommand';
+
+    /**
+     * The directory the package itself lives in.
+     *
+     * The parent reflects on `get_class($this)` and, for a provider under a `Providers` folder,
+     * moves one level up: from this subclass it answered `<root>/app`, so every
+     * `$package->basePath('/../x')` of the package landed inside the application. Its publish
+     * groups then copied the application's own `resources/views` and `resources/lang` onto
+     * themselves, the `modules::` namespaces resolved to application files, and the package's
+     * config was merged from the published copy instead of the package default. Reflecting on the
+     * package's own provider gives the directory the parent computes when the package registers
+     * itself.
+     */
+    #[Override]
+    protected function getPackageBaseDir(): string
+    {
+        $file = (new ReflectionClass(ModulesServiceProvider::class))->getFileName();
+
+        if ($file === false) {
+            throw new RuntimeException('Cannot locate the coolsam/modules service provider on disk.');
+        }
+
+        return dirname($file);
+    }
 
     /**
      * @return array<int, string>
