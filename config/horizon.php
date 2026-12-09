@@ -219,6 +219,45 @@ return [
             'tries' => 3,
             'timeout' => 300,
         ],
+        'supervisor-default' => [
+            'connection' => 'redis',
+            'queue' => ['default', 'outbox'],
+            'balance' => 'simple',
+            'processes' => 2,
+            'tries' => 3,
+        ],
+        // Translations and media analysis call external AI providers: a run may take minutes.
+        // The redis retry_after (REDIS_QUEUE_RETRY_AFTER) must stay above this timeout.
+        'supervisor-ai-long' => [
+            'connection' => 'redis',
+            'queue' => ['translations', 'media_analysis'],
+            'balance' => 'simple',
+            'processes' => 2,
+            'tries' => 3,
+            'timeout' => 330,
+        ],
+        // One process: the geocoding provider is rate limited.
+        'supervisor-geocoding' => [
+            'connection' => 'redis',
+            'queue' => ['geocoding'],
+            'balance' => 'simple',
+            'processes' => 1,
+            'tries' => 3,
+        ],
+        'supervisor-mes' => [
+            'connection' => 'redis',
+            'queue' => ['mes', 'mes-machine'],
+            'balance' => 'simple',
+            'processes' => 2,
+            'tries' => 3,
+        ],
+        'supervisor-imports' => [
+            'connection' => 'redis',
+            'queue' => ['imports'],
+            'balance' => 'simple',
+            'processes' => 1,
+            'tries' => 3,
+        ],
     ],
 
     'environments' => [
@@ -251,6 +290,48 @@ return [
                 'maxProcesses' => 1,
                 'nice' => 0,
             ],
+            'supervisor-default' => [
+                'timeout' => 90,
+                'memory' => 256,
+                'maxProcesses' => 5,
+                'nice' => 0,
+            ],
+            'supervisor-ai-long' => [
+                'timeout' => 330,
+                'memory' => 512,
+                'maxProcesses' => 4,
+                'nice' => 0,
+            ],
+            'supervisor-geocoding' => [
+                'timeout' => 60,
+                'memory' => 128,
+                'maxProcesses' => 1,
+                'nice' => 0,
+            ],
+            'supervisor-mes' => [
+                'timeout' => 120,
+                'memory' => 256,
+                'maxProcesses' => 5,
+                'nice' => 0,
+            ],
+            'supervisor-imports' => [
+                'timeout' => 600,
+                'memory' => 512,
+                'maxProcesses' => 2,
+                'nice' => 0,
+            ],
+        ],
+
+        'staging' => [
+            'supervisor-embeddings' => ['timeout' => 120, 'memory' => 256, 'maxProcesses' => 3],
+            'supervisor-indexing' => ['timeout' => 60, 'memory' => 256, 'maxProcesses' => 3],
+            'supervisor-embeddings-switch' => ['timeout' => 960, 'memory' => 512, 'maxProcesses' => 1],
+            'supervisor-embeddings-index' => ['timeout' => 300, 'memory' => 512, 'maxProcesses' => 1],
+            'supervisor-default' => ['timeout' => 90, 'memory' => 256, 'maxProcesses' => 2],
+            'supervisor-ai-long' => ['timeout' => 330, 'memory' => 512, 'maxProcesses' => 2],
+            'supervisor-geocoding' => ['timeout' => 60, 'memory' => 128, 'maxProcesses' => 1],
+            'supervisor-mes' => ['timeout' => 120, 'memory' => 256, 'maxProcesses' => 2],
+            'supervisor-imports' => ['timeout' => 600, 'memory' => 512, 'maxProcesses' => 1],
         ],
 
         'local' => [
@@ -264,6 +345,21 @@ return [
                 'processes' => 1,
             ],
             'supervisor-embeddings-index' => [
+                'processes' => 1,
+            ],
+            'supervisor-default' => [
+                'processes' => 1,
+            ],
+            'supervisor-ai-long' => [
+                'processes' => 1,
+            ],
+            'supervisor-geocoding' => [
+                'processes' => 1,
+            ],
+            'supervisor-mes' => [
+                'processes' => 1,
+            ],
+            'supervisor-imports' => [
                 'processes' => 1,
             ],
         ],
