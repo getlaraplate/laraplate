@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.21.1] - 2026-12-09
+
+### 🐛 Bug Fixes
+
+- *(filament)* Keep coolsam's package paths inside the package
+
+### 💼 Other
+
+- Update submodule pointers for AI, CMS, Core, and SAO modules to latest commits.
+
+### 📚 Documentation
+
+- *(plans)* Close the SAO ticket timeline plan (Slice 9)
+- *(plans)* Plan the perspective analysis of the assistant (P6)
+- *(plans)* Tick the finished tasks of the perspective analysis
+- *(plans)* Tick the writer and retriever tasks of the perspective analysis
+- *(plans)* Tick the analysis mode task
+- *(plans)* Tick the evaluation task of the perspective analysis
+- *(plans)* Close the perspective analysis plan
+- *(plans)* Record the code review fixes of the perspective analysis
+
+### ⚙️ Miscellaneous Tasks
+
+- *(modules)* Update subproject commits and package dependencies
+- *(modules)* Move the AI pointer to the analysis mode
+- *(modules)* Move the AI pointer to the analysis fixes
+- *(modules)* Update subproject commits for CMS and Core modules
+- *(dependencies)* Update enhanced-resolve to version 5.27.2 and tapable to version 2.3.5
+
 ## [1.21.0] - 2026-12-03
 
 ### 🚀 Features
