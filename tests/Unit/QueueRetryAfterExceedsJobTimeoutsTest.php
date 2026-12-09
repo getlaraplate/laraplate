@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\File;
 
-it('keeps the redis retry_after above every job and supervisor timeout', function (): void {
+$longestTimeout = function (): int {
     $directories = array_merge([base_path('app')], glob(base_path('Modules/*/app'), GLOB_ONLYDIR) ?: []);
     $scoutTimeout = (int) config('scout.queue.timeout', 120);
 
@@ -43,7 +43,19 @@ it('keeps the redis retry_after above every job and supervisor timeout', functio
 
     expect($jobTimeouts)->not->toBeEmpty();
 
-    $longest = max($jobTimeouts->max(), $supervisorTimeouts->max(), $scoutTimeout);
+    return (int) max($jobTimeouts->max(), $supervisorTimeouts->max(), $scoutTimeout);
+};
 
-    expect((int) config('queue.connections.redis.retry_after'))->toBeGreaterThan($longest);
+it('ships a config/queue.php retry_after default above every job and supervisor timeout', function () use ($longestTimeout): void {
+    $source = (string) file_get_contents(config_path('queue.php'));
+
+    expect(preg_match("/'retry_after' => \\(int\\) env\\('REDIS_QUEUE_RETRY_AFTER', (\\d+)\\)/", $source, $match))->toBe(1);
+    expect((int) $match[1])->toBeGreaterThan($longestTimeout());
+});
+
+it('ships a .env.example REDIS_QUEUE_RETRY_AFTER above every job and supervisor timeout', function () use ($longestTimeout): void {
+    $source = (string) file_get_contents(base_path('.env.example'));
+
+    expect(preg_match('/^REDIS_QUEUE_RETRY_AFTER=(\\d+)/m', $source, $match))->toBe(1);
+    expect((int) $match[1])->toBeGreaterThan($longestTimeout());
 });
