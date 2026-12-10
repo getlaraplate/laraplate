@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Dotenv\Dotenv;
+use Modules\Core\Support\Db2Drivers;
 use RuntimeException;
 
 /**
@@ -76,6 +77,13 @@ final class TestEnvironmentGuard
             );
         }
 
+        if (self::isTruthy($env, 'DB2_TEST_RUN') && ! self::isDb2Connection($connection)) {
+            $violations[] = sprintf(
+                'DB2_TEST_RUN=1 asks for a Db2 run but the default connection is "%s": RefreshDatabase would wipe that database. Use DB_CONNECTION=db2 or DB_CONNECTION=db2_luw, or unset DB2_TEST_RUN.',
+                $connection,
+            );
+        }
+
         $remote_redis_hosts = self::remoteHosts([
             self::hostOf(self::value($env, 'REDIS_HOST')),
             self::hostOf(self::value($env, 'REDIS_URL')),
@@ -112,6 +120,14 @@ final class TestEnvironmentGuard
                 "Unsafe test environment, refusing to run the tests:\n- " . implode("\n- ", $violations),
             );
         }
+    }
+
+    /**
+     * Whether a default connection name is a Db2 one: the `db2` and `db2_luw` connections, or a Db2 driver name.
+     */
+    private static function isDb2Connection(string $connection): bool
+    {
+        return in_array($connection, ['db2', 'db2_luw'], true) || Db2Drivers::is($connection);
     }
 
     /**

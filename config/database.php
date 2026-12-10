@@ -171,6 +171,26 @@ return [
                 PDO::ATTR_CASE => PDO::CASE_LOWER,
             ],
         ],
+
+        // Db2 for LUW through pdo_odbc. The ibm-db2 build of pdo_odbc ignores DRIVER=, so driverName may stay empty;
+        // it is needed only through unixODBC with an ODBC64 libdb2o.so. The database codeset is UTF-8: no ccsid.
+        'db2_luw' => [
+            'driver' => 'db2_expressc_odbc',
+            'driverName' => env('DB2_LUW_ODBC_DRIVER', ''),
+            'host' => env('DB_HOST', ''),
+            'port' => env('DB_PORT', '50000'),
+            'database' => env('DB_DATABASE', ''),
+            'username' => env('DB_USERNAME', ''),
+            'password' => env('DB_PASSWORD', ''),
+            'prefix' => env('DB_PREFIX', ''),
+            'schema' => env('DB_SCHEMA', ''),
+            'quote_reserved_words' => true,
+            'schema_transactions' => true,
+            'date_format' => 'Y-m-d H:i:s',
+            'options' => [
+                PDO::ATTR_CASE => PDO::CASE_LOWER,
+            ],
+        ],
     ],
 
     /*
