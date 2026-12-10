@@ -284,10 +284,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - `middleware()` returns `[]` when the job is a no-op: add `private function isNoOp(): bool` that loads the model and compares the stored `content_hash` for the target key and locale with the current one, reusing the hash computation `handle()` already does (extract it into `private function contentHash(Model $model, string $locale): string` if it is inline).
 - `retryUntil()` returns `now()->addMinutes(max($configured, (int) ceil(Queue::size(self::QUEUE) / max(1, $perMinute)) + 60))` where `$perMinute = (int) config('core.queue_rate_limits.embeddings', 10)`.
 
-- [ ] **Step 1: Write the failing tests**: (a) a model whose embedding for the target key already matches returns `[]` from `middleware()`; (b) with `Queue::size` faked to 30,000 and 10/min, `retryUntil()` is at least 3,060 minutes ahead.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the test and `Modules/AI/tests/Feature/Jobs`, expect PASS. Pint, commit in `Modules/AI`.**
+- [x] **Step 1: Write the failing tests**: (a) a model whose embedding for the target key already matches returns `[]` from `middleware()`; (b) with `Queue::size` faked to 30,000 and 10/min, `retryUntil()` is at least 3,060 minutes ahead.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the test and `Modules/AI/tests/Feature/Jobs`, expect PASS. Pint, commit in `Modules/AI`.**
 
 ### Task 11: reindex fans out in key ranges
 
@@ -300,10 +300,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - `ReindexSearchRangeJob::__construct(string $modelClass, int|string $fromKey, int|string $toKey)` extends `CommonSearchJob`, `handle()` runs `$modelClass::makeAllSearchableQuery()->whereBetween($keyName, [$fromKey, $toKey])->get()` through `queueMakeSearchable()`.
 - `ReindexSearchJob::reindex()` dispatches a `Bus::batch()` of range jobs sized by `config('scout.chunk.searchable', 500)`, named `reindex:{modelClass}`, instead of walking the table.
 
-- [ ] **Step 1: Write the failing test**: 1,250 searchable fixture rows (`Modules/Core/tests/Stubs` searchable model) -> `Bus::fake()`; running `ReindexSearchJob` pushes one batch with 3 range jobs whose ranges cover every key once; running one range job indexes only its rows (query log: one select with `between`).
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** Keep the `DeferredSearchIndexing` path (`Searchable.php:95`) untouched.
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Search`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: 1,250 searchable fixture rows (`Modules/Core/tests/Stubs` searchable model) -> `Bus::fake()`; running `ReindexSearchJob` pushes one batch with 3 range jobs whose ranges cover every key once; running one range job indexes only its rows (query log: one select with `between`).
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** Keep the `DeferredSearchIndexing` path (`Searchable.php:95`) untouched.
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Search`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 12: import job resumable and supervised
 
@@ -313,10 +313,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/Core/config/config.php` (new `import.job_timeout_seconds`), `Modules/Core/README.md`
 - Test: `Modules/Core/tests/Feature/Import/ImportRunnerResumeTest.php`
 
-- [ ] **Step 1: Write the failing test**: a session with `processed_rows = 3` and a 5-row source processes rows 4 and 5 only and ends with `processed_rows = 5`; the job's queue is `imports` and `timeout` 3600.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** JSON streaming (`JsonSourceReader.php:68`) stays as is: mark `- [-]` here with "deferred, see spec Deferred".
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Import`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: a session with `processed_rows = 3` and a 5-row source processes rows 4 and 5 only and ends with `processed_rows = 5`; the job's queue is `imports` and `timeout` 3600.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** JSON streaming (`JsonSourceReader.php:68`) stays as is: mark `- [-]` here with "deferred, see spec Deferred".
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Import`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 13: maintenance schedule and shared failover cache
 
@@ -326,10 +326,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `config/cache.php:97-103` (`failover` -> `['redis', 'database']`), `Modules/Core/config/config.php` (`notifications.retention_days`), `Modules/Core/README.md`
 - Test: `Modules/Core/tests/Feature/Console/MaintenanceScheduleTest.php`, `Modules/Core/tests/Feature/Console/PruneNotificationsCommandTest.php`
 
-- [ ] **Step 1: Write the failing tests**: the resolved `Schedule` contains each command with `onOneServer`; the prune command deletes a 100-day-old read notification and keeps an unread one and a 10-day-old read one; `config('cache.stores.failover.stores')` is `['redis', 'database']`.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit (`Modules/Core`, then the application for `config/cache.php`).**
+- [x] **Step 1: Write the failing tests**: the resolved `Schedule` contains each command with `onOneServer`; the prune command deletes a 100-day-old read notification and keeps an unread one and a 10-day-old read one; `config('cache.stores.failover.stores')` is `['redis', 'database']`.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit (`Modules/Core`, then the application for `config/cache.php`).**
 
 ## Phase 2: shared request cost (T3, T4, T5)
 
@@ -344,10 +344,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - `final class IndexExistenceMemo { public static function known(string $index): bool; public static function remember(string $index): void; public static function flush(): void; }` backed by a static array and a cache entry `CacheManager::key('search', 'index_exists', $index)` with TTL `config('scout.index_exists_ttl_seconds', 3600)`. `flush()` runs on `Queue::before` through the existing job listener and when an engine `createIndex`/`deleteIndex` runs.
 - `queueMakeSearchable()` skips `ensureIndexesForModels()` for models whose `searchableAs()` is `known()`.
 
-- [ ] **Step 1: Write the failing test**: save two instances of a searchable stub; a Mockery spy on the resolved engine's `checkIndex` is called once; after `IndexExistenceMemo::flush()` a third save calls it again.
-- [ ] **Step 2: Run, expect FAIL** (called twice)
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Search`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: save two instances of a searchable stub; a Mockery spy on the resolved engine's `checkIndex` is called once; after `IndexExistenceMemo::flush()` a third save calls it again.
+- [x] **Step 2: Run, expect FAIL** (called twice)
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Search`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 15: extender and sync saves index a content once
 
@@ -356,10 +356,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/SAO/app/Services/IssueSyncService.php:160` (`if ($ticket->isDirty()) { $ticket->save(); }`)
 - Test: `Modules/Shop/tests/Feature/Products/ProductSaveIndexesOnceTest.php`, `Modules/SAO/tests/Feature/Services/IssueSyncUnchangedTicketTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `Event::fake([ModelRequiresIndexing::class])`; saving a product with a changed content title dispatches the event once for that content; syncing an issue whose title and status match the ticket dispatches nothing and leaves `updated_at` unchanged.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run both module suites' touched folders, expect PASS. Pint, commit in `Modules/CMS`, `Modules/SAO` (tests in `Modules/Shop`, `Modules/SAO`).**
+- [x] **Step 1: Write the failing tests**: `Event::fake([ModelRequiresIndexing::class])`; saving a product with a changed content title dispatches the event once for that content; syncing an issue whose title and status match the ticket dispatches nothing and leaves `updated_at` unchanged.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run both module suites' touched folders, expect PASS. Pint, commit in `Modules/CMS`, `Modules/SAO` (tests in `Modules/Shop`, `Modules/SAO`).**
 
 ### Task 16: settings overlay as one flat cache entry
 
@@ -369,10 +369,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: the overlay class the middleware calls (`applyFromDatabase`) to accept the flat array; `collection()` and `group()` stay for the admin pages
 - Test: `Modules/Core/tests/Feature/Settings/SettingsOverlayCacheTest.php`
 
-- [ ] **Step 1: Write the failing test**: with 50 settings in 5 groups and a warm cache, a request to a `web` probe route runs 0 `core_settings` queries and the overlay cache key is read once (`Cache::spy()` or the array store's hit counter through `measured_call`); a setting saved invalidates the overlay (label flush) and the next request sees the new value in `config()`.
-- [ ] **Step 2: Run, expect FAIL** (6 cache reads, models hydrated)
-- [ ] **Step 3: Implement.** Record before/after in the evidence table (cache reads, queries, peak memory).
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Settings`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: with 50 settings in 5 groups and a warm cache, a request to a `web` probe route runs 0 `core_settings` queries and the overlay cache key is read once (`Cache::spy()` or the array store's hit counter through `measured_call`); a setting saved invalidates the overlay (label flush) and the next request sees the new value in `config()`.
+- [x] **Step 2: Run, expect FAIL** (6 cache reads, models hydrated)
+- [x] **Step 3: Implement.** Record before/after in the evidence table (cache reads, queries, peak memory).
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Settings`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 17: boot without database and filesystem scans
 
@@ -382,10 +382,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/Core/app/Providers/CoreServiceProvider.php:415-450` (schedule registration only `if ($this->app->runningInConsole())`), `Modules/Core/app/Overrides/ModuleServiceProvider.php:24,155` (command class list cached under `CacheManager::key('modules', 'commands', $module)` for an hour, console only)
 - Test: `Modules/Core/tests/Feature/BootCostTest.php`
 
-- [ ] **Step 1: Write the failing test**: with the module cache warm, a `web` probe request runs 0 queries against `core_modules` and 0 against the cron table; `translations()` called twice returns the same array, and after creating a new `lang/xx` directory between the calls the second call still returns the first array (the memo holds for the process).
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** Document `modules.cache` in `Modules/Core/README.md` (modules section) since `Module` save already flushes it.
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Helpers`, expect PASS. Pint, commit (`Modules/Core`, then the application for `config/modules.php`).**
+- [x] **Step 1: Write the failing test**: with the module cache warm, a `web` probe request runs 0 queries against `core_modules` and 0 against the cron table; `translations()` called twice returns the same array, and after creating a new `lang/xx` directory between the calls the second call still returns the first array (the memo holds for the process).
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** Document `modules.cache` in `Modules/Core/README.md` (modules section) since `Module` save already flushes it.
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Helpers`, expect PASS. Pint, commit (`Modules/Core`, then the application for `config/modules.php`).**
 
 ### Task 18: per-row permission check without `once()`
 
@@ -395,10 +395,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: the Core permission observer or `Permission` model events to call `PermissionExistenceMemo::flush()` on saved/deleted; `Queue::before` flushes both maps
 - Test: `Modules/Core/tests/Feature/Authorization/RetrievedPermissionMemoTest.php`
 
-- [ ] **Step 1: Write the failing test**: hydrating 100 rows of a guarded stub as a non-superadmin runs 1 permission `exists` query and 1 user permission check (query log on `permissions` and the user permission tables); creating a new permission then hydrating again runs them once more.
-- [ ] **Step 2: Run, expect FAIL** (100 or more)
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the test and `Modules/Core/tests/Feature/Authorization`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: hydrating 100 rows of a guarded stub as a non-superadmin runs 1 permission `exists` query and 1 user permission check (query log on `permissions` and the user permission tables); creating a new permission then hydrating again runs them once more.
+- [x] **Step 2: Run, expect FAIL** (100 or more)
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the test and `Modules/Core/tests/Feature/Authorization`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 19: notification poll and CORS preflight cache
 
@@ -408,10 +408,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `config/cors.php:31` (`'max_age' => 7200`)
 - Test: `Modules/Core/tests/Feature/Database/NotificationsIndexTest.php`, `tests/Feature/CorsConfigTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `Schema::hasIndex('notifications', 'notifications_unread_idx')`; `config('cors.max_age')` is 7200; the admin panel's polling interval is `60s`.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit (`Modules/Core`, then the application).**
+- [x] **Step 1: Write the failing tests**: `Schema::hasIndex('notifications', 'notifications_unread_idx')`; `config('cors.max_age')` is 7200; the admin panel's polling interval is `60s`.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit (`Modules/Core`, then the application).**
 
 ## Phase 3: bounded reads (T6, T7)
 
@@ -428,10 +428,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 **Interfaces:**
 - `final class CounterpartyOptions { public static function search(string $search): array /* id => name, max 50, ordered by name */; public static function labels(array $ids): array; public static function label(int|string $id): ?string; }` modeled on `Modules/ERP/app/Filament/Support/PartySelect.php`. The contact select uses `->getSearchResultsUsing([CounterpartyOptions::class, 'search'])->getOptionLabelsUsing([CounterpartyOptions::class, 'labels'])` with no `->options()` and no `->preload()`; the lead conversion select uses `search` and `label` and drops `limit(200)`.
 
-- [ ] **Step 1: Write the failing tests**: with 60 counterparties, `search('')` returns 50 and `search('zz')` returns the matching ones only, `label` resolves one; `ProductForm::itemLabels([...3 ids])` runs 1 query; the `Select` components named `content_id`, `user_id` (comment form), `user_id` (contributor form), `reporter_id`, `assignee_id` (ticket form) report `isSearchable()` true when read from the schema built by `CommentForm::configure(Schema::make())`, `ContributorForm::configure(...)`, `TicketForm::configure(...)` and walked with `getComponents(withHidden: true)` through the nested containers.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run each module's `tests/Feature/Filament`, expect PASS. Pint, commit in each module.**
+- [x] **Step 1: Write the failing tests**: with 60 counterparties, `search('')` returns 50 and `search('zz')` returns the matching ones only, `label` resolves one; `ProductForm::itemLabels([...3 ids])` runs 1 query; the `Select` components named `content_id`, `user_id` (comment form), `user_id` (contributor form), `reporter_id`, `assignee_id` (ticket form) report `isSearchable()` true when read from the schema built by `CommentForm::configure(Schema::make())`, `ContributorForm::configure(...)`, `TicketForm::configure(...)` and walked with `getComponents(withHidden: true)` through the nested containers.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run each module's `tests/Feature/Filament`, expect PASS. Pint, commit in each module.**
 
 ### Task 21: bounded selects in ERP document forms
 
@@ -440,10 +440,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/ERP/app/Filament/Resources/DeliveryNotes/Schemas/DeliveryNoteForm.php:57-80`, `Modules/ERP/app/Filament/Resources/GoodsReceipts/Schemas/GoodsReceiptForm.php:48-72`
 - Test: `Modules/ERP/tests/Feature/Filament/DocumentFormOptionsTest.php`
 
-- [ ] **Step 1: Write the failing test**: with 60 items and 60 order lines across two orders, `ItemOptions::search('')` returns 50; `OrderLineOptions::search('', $orderA->id)` returns only order A's lines; `label` resolves one.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement**, following `CounterpartyOptions` from Task 20.
-- [ ] **Step 4: Run `Modules/ERP/tests/Feature/Filament`, expect PASS. Pint, commit in `Modules/ERP`.**
+- [x] **Step 1: Write the failing test**: with 60 items and 60 order lines across two orders, `ItemOptions::search('')` returns 50; `OrderLineOptions::search('', $orderA->id)` returns only order A's lines; `label` resolves one.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement**, following `CounterpartyOptions` from Task 20.
+- [x] **Step 4: Run `Modules/ERP/tests/Feature/Filament`, expect PASS. Pint, commit in `Modules/ERP`.**
 
 ### Task 22: CRUD read caps
 
@@ -453,10 +453,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/Core/config/config.php` (`crud.max_page_size`, `crud.max_history`, `crud.max_facet_rows`), `Modules/Core/README.md`, `Modules/Core/docs/` API page describing list parameters, `docs/rag/` developer entry for the CRUD API
 - Test: `Modules/Core/tests/Feature/Crud/ListRequestBoundsTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `pagination=100000` -> 422; `from=1` without `to` -> 422; `from=1&to=1000` -> 422; `from=1&to=500` -> 200 with 500 rows; history without `limit` on a record with 300 versions returns 200 versions; a computed facet over 6,000 rows -> 422, over 100 -> 200.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement and document.**
-- [ ] **Step 4: Run `Modules/Core/tests/Feature/Crud Modules/Core/tests/Feature/Api`, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing tests**: `pagination=100000` -> 422; `from=1` without `to` -> 422; `from=1&to=1000` -> 422; `from=1&to=500` -> 200 with 500 rows; history without `limit` on a record with 300 versions returns 200 versions; a computed facet over 6,000 rows -> 422, over 100 -> 200.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement and document.**
+- [x] **Step 4: Run `Modules/Core/tests/Feature/Crud Modules/Core/tests/Feature/Api`, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 23: vector candidates as a subquery
 
@@ -464,10 +464,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/Core/app/Search/Engines/DatabaseEngine.php:509,607,663` (`whereIn('model_id', $this->constrainedVectorCandidateQuery($builder)->select($keyColumn))`)
 - Test: extend `Modules/Core/tests/Feature/Search/DatabaseEngineSQLiteVectorSearchTest.php`
 
-- [ ] **Step 1: Write the failing test**: with 2,000 candidates the search query log contains no statement with more than 50 bind placeholders, and the result set equals the one of the previous implementation on the fixture (snapshot the ids before the change in the test's first run; keep as the expected list).
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the test file, expect PASS. Pint, commit in `Modules/Core`.**
+- [x] **Step 1: Write the failing test**: with 2,000 candidates the search query log contains no statement with more than 50 bind placeholders, and the result set equals the one of the previous implementation on the fixture (snapshot the ids before the change in the test's first run; keep as the expected list).
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the test file, expect PASS. Pint, commit in `Modules/Core`.**
 
 ### Task 24: reports aggregate in SQL
 
@@ -476,10 +476,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/MES/app/Services/OeeCalculatorService.php:164-190` (`whereIn('production_order_id', fn (Builder $q) => $q->select('production_order_id')->from(...)->where('work_center_id', ...))` plus the `checked_at` range)
 - Test: `Modules/CRM/tests/Feature/Services/SalesPipelineAggregatesTest.php`, `Modules/MES/tests/Feature/Services/OeeQualitySubqueryTest.php`
 
-- [ ] **Step 1: Write the failing tests**: golden output: build 40 opportunities across statuses and dates, capture the current `SalesPipelineService` report array in the test as the expected value, assert the new implementation returns it with `query_count <= 2` (via `measured_call`); OEE quality for a work center with 3,000 historical operations runs no query with more than 50 placeholders and returns the same ratio.
-- [ ] **Step 2: Run, expect FAIL** (query count)
-- [ ] **Step 3: Implement.** Money sums: keep the string formatting the report returns today; sum in SQL, format once.
-- [ ] **Step 4: Run both test files and the two services' existing tests, expect PASS. Pint, commit in `Modules/CRM`, `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: golden output: build 40 opportunities across statuses and dates, capture the current `SalesPipelineService` report array in the test as the expected value, assert the new implementation returns it with `query_count <= 2` (via `measured_call`); OEE quality for a work center with 3,000 historical operations runs no query with more than 50 placeholders and returns the same ratio.
+- [x] **Step 2: Run, expect FAIL** (query count)
+- [x] **Step 3: Implement.** Money sums: keep the string formatting the report returns today; sum in SQL, format once.
+- [x] **Step 4: Run both test files and the two services' existing tests, expect PASS. Pint, commit in `Modules/CRM`, `Modules/MES`.**
 
 ### Task 25: ERP pages and Core media gallery bounded
 
@@ -490,10 +490,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/ERP/config/config.php` (`reports.page_size`), `Modules/ERP/README.md`
 - Test: `Modules/ERP/tests/Feature/Reporting/StockValuationPaginationTest.php`, `Modules/ERP/tests/Feature/Banking/ReconciliationSuggestionsBatchTest.php`, `Modules/Core/tests/Feature/Filament/MediaTableOptionsCacheTest.php`
 
-- [ ] **Step 1: Write the failing tests**: 250 stock levels -> page has 100 rows and the CSV has 250 lines with the same totals as before; 25 unmatched lines -> `suggestionsFor` runs at most 3 queries and returns the same suggestions as 25 calls of the current per-line method; two renders of the media table options run 1 `distinct` query set.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/ERP`, `Modules/Core`.**
+- [x] **Step 1: Write the failing tests**: 250 stock levels -> page has 100 rows and the CSV has 250 lines with the same totals as before; 25 unmatched lines -> `suggestionsFor` runs at most 3 queries and returns the same suggestions as 25 calls of the current per-line method; two renders of the media table options run 1 `distinct` query set.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/ERP`, `Modules/Core`.**
 
 ### Task 26: SAO board, CMS tag graph, AI conversation bounded
 
@@ -504,10 +504,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: configs and READMEs of SAO and CMS for the new keys; `Modules/AI/docs/` API page for the conversation payload
 - Test: `Modules/SAO/tests/Feature/Services/TicketBoardBoundedTest.php`, `Modules/CMS/tests/Feature/Graph/TagGraphCacheTest.php`, `Modules/AI/tests/Feature/Http/ConversationDetailWithoutMessagesTest.php`
 
-- [ ] **Step 1: Write the failing tests**: 150 open tickets in one status -> the column has 100 cards and `total` 150; rendering the page runs under 15 queries (`measured_call`); two graph requests with the same parameters run the aggregation once; `maxNodes=1000` -> 422; conversation detail of a 300-message conversation returns no `messages` key and runs no `ai_messages` query.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/SAO`, `Modules/CMS`, `Modules/AI`.**
+- [x] **Step 1: Write the failing tests**: 150 open tickets in one status -> the column has 100 cards and `total` 150; rendering the page runs under 15 queries (`measured_call`); two graph requests with the same parameters run the aggregation once; `maxNodes=1000` -> 422; conversation detail of a 300-message conversation returns no `messages` key and runs no `ai_messages` query.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/SAO`, `Modules/CMS`, `Modules/AI`.**
 
 ## Phase 4: indexes (T8)
 
@@ -522,12 +522,12 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/CMS/app/Filament/Resources/Tags/Tables/TagsTable.php:45-55` (default sort on the indexed translation join)
 - Test: `Modules/Core/tests/Feature/Database/VersionHistoryIndexesTest.php`, `Modules/CMS/tests/Feature/Database/ContentsListIndexesTest.php`, `Modules/CRM/tests/Feature/Database/CrmNameIndexesTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `Schema::hasIndex` for each named index.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Write the migrations; adjust the tag list sort.**
-- [ ] **Step 4: Run, expect PASS.**
-- [ ] **Step 5: `EXPLAIN` on PostgreSQL for the content list and the tag list; drop `cms_contents_validity_idx`, `cms_contents_translations_locale_idx`, the reversed `core_versions` morph index and `crm_counterparty_bank_accounts (counterparty_id)` only when the plans say so.**
-- [ ] **Step 6: Pint, commit in each module.**
+- [x] **Step 1: Write the failing tests**: `Schema::hasIndex` for each named index.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Write the migrations; adjust the tag list sort.**
+- [x] **Step 4: Run, expect PASS.**
+- [x] **Step 5: `EXPLAIN` on PostgreSQL for the content list and the tag list; drop `cms_contents_validity_idx`, `cms_contents_translations_locale_idx`, the reversed `core_versions` morph index and `crm_counterparty_bank_accounts (counterparty_id)` only when the plans say so.**
+- [x] **Step 6: Pint, commit in each module.**
 
 ### Task 28: ERP and MES indexes
 
@@ -536,8 +536,8 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Create: `Modules/MES/database/migrations/2026_12_10_000300_add_mes_time_window_indexes.php` (`mes_production_order_operations (work_center_id, actual_end_at)`, `(work_center_id, planned_start_at)`, `mes_machine_state_intervals (ended_at, work_center_id)`, `mes_machine_messages (received_at)`, `mes_unattributed_measurements (ts)`, `mes_machine_incidents (occurred_at)`, `mes_quality_checks (checked_at)`, `mes_lot_numbers (company_id, created_at)`)
 - Test: `Modules/ERP/tests/Feature/Database/ErpReportingIndexesTest.php`, `Modules/MES/tests/Feature/Database/MesTimeWindowIndexesTest.php`
 
-- [ ] **Step 1-4** as Task 27.
-- [ ] **Step 5: Pint, commit in `Modules/ERP`, `Modules/MES`.**
+- [x] **Step 1-4** as Task 27.
+- [x] **Step 5: Pint, commit in `Modules/ERP`, `Modules/MES`.**
 
 ### Task 29: AI, SAO indexes
 
@@ -547,9 +547,9 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Create: `Modules/SAO/database/migrations/2026_12_10_000300_add_sao_sweep_indexes.php` (`sao_signal_occurrences (occurred_at)`, `sao_signals (state, ticket_id)`)
 - Test: `Modules/Core/tests/Feature/Database/EmbeddingAndMediaIndexesTest.php`, `Modules/AI/tests/Feature/Media/MediaContentHashColumnTest.php`, `Modules/SAO/tests/Feature/Database/SaoSweepIndexesTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `hasIndex` assertions; a media row with `custom_properties.content_hash` set before the migration has the column filled after it; the refcount observer finds it by column (query log has no `->>`/`json_extract`).
-- [ ] **Step 2-4** as Task 27.
-- [ ] **Step 5: Pint, commit in `Modules/Core`, `Modules/AI`, `Modules/SAO`.**
+- [x] **Step 1: Write the failing tests**: `hasIndex` assertions; a media row with `custom_properties.content_hash` set before the migration has the column filled after it; the refcount observer finds it by column (query log has no `->>`/`json_extract`).
+- [x] **Step 2-4** as Task 27.
+- [x] **Step 5: Pint, commit in `Modules/Core`, `Modules/AI`, `Modules/SAO`.**
 
 ## Phase 5: asynchronous work and concurrency (T9, T10)
 
@@ -562,10 +562,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/SAO/docs/` ingest page and `docs/rag/` SAO operator entry (202 contract, retry meaning)
 - Test: `Modules/SAO/tests/Feature/Http/WebhookIngestQueuedTest.php`
 
-- [ ] **Step 1: Write the failing tests**: a POST returns 202 and leaves one `Received` event with no occurrence; `Queue::assertPushed` once; a redelivery with the same delivery id returns 202 and creates no second event or job; running the job yields the same signals and occurrences the synchronous path produced (reuse an existing ingest fixture and assert equal counts and group keys).
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/SAO/tests/Feature/Http Modules/SAO/tests/Feature/Ingest`, expect PASS. Pint, commit in `Modules/SAO`.**
+- [x] **Step 1: Write the failing tests**: a POST returns 202 and leaves one `Received` event with no occurrence; `Queue::assertPushed` once; a redelivery with the same delivery id returns 202 and creates no second event or job; running the job yields the same signals and occurrences the synchronous path produced (reuse an existing ingest fixture and assert equal counts and group keys).
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/SAO/tests/Feature/Http Modules/SAO/tests/Feature/Ingest`, expect PASS. Pint, commit in `Modules/SAO`.**
 
 ### Task 31: ERP e-invoice submission and bank import queued
 
@@ -575,10 +575,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `EInvoiceSubmissionStatus` enum (add `Queued`), `Modules/ERP/config/config.php`, `Modules/ERP/README.md`, `Modules/ERP/docs/` e-invoice page
 - Test: `Modules/ERP/tests/Feature/EInvoice/SubmissionQueuedTest.php`, `Modules/ERP/tests/Feature/Banking/BankStatementImportJobTest.php`
 
-- [ ] **Step 1: Write the failing tests**: submitting creates a `Queued` row and pushes one job while the provider double is not called; running the job marks `Submitted` and stores `external_id`; a provider failure in the job leaves `Error` with the row intact; a 2,000-line statement imports with at most 5 insert statements and the same line totals.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/ERP/tests/Feature/EInvoice Modules/ERP/tests/Feature/Banking`, expect PASS. Pint, commit in `Modules/ERP`.**
+- [x] **Step 1: Write the failing tests**: submitting creates a `Queued` row and pushes one job while the provider double is not called; running the job marks `Submitted` and stores `external_id`; a provider failure in the job leaves `Error` with the row intact; a 2,000-line statement imports with at most 5 insert statements and the same line totals.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/ERP/tests/Feature/EInvoice Modules/ERP/tests/Feature/Banking`, expect PASS. Pint, commit in `Modules/ERP`.**
 
 ### Task 32: CMS preset migration and MES reprocessing queued
 
@@ -587,10 +587,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/CMS/app/Filament/Resources/Presets/Tables/PresetsTable.php:48-51` (dispatch; visibility flag computed once per page through a `Collection` keyed by preset id), `Modules/Core/app/Models/Preset.php:155` (keep the method for the job), `Modules/MES/app/Machine/MachineMessageReprocessor.php:33-49` (dispatches the job), its callers at `EditMachineSource.php:47` and `MesDomainActionRegistrar.php:77`
 - Test: `Modules/CMS/tests/Feature/Jobs/MigratePresetContentsJobTest.php`, `Modules/MES/tests/Feature/Jobs/ReprocessMachineMessagesJobTest.php`
 
-- [ ] **Step 1: Write the failing tests**: the table action pushes one job and runs no `update` in the request; the job migrates 2,500 contents with 3 update statements; rendering the presets table with 20 presets runs 1 `exists`-style query for visibility; reprocessing 1,200 messages pushes 1,200 `ProcessMachineMessageJob` in `received_at` order with 3 selects and 3 updates.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/CMS`, `Modules/Core`, `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: the table action pushes one job and runs no `update` in the request; the job migrates 2,500 contents with 3 update statements; rendering the presets table with 20 presets runs 1 `exists`-style query for visibility; reprocessing 1,200 messages pushes 1,200 `ProcessMachineMessageJob` in `received_at` order with 3 selects and 3 updates.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/CMS`, `Modules/Core`, `Modules/MES`.**
 
 ### Task 33: assistant throttles and export by reference
 
@@ -601,10 +601,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/AI/config/config.php`, `Modules/AI/README.md`, `Modules/AI/docs/` assistant page
 - Test: `Modules/AI/tests/Feature/Http/AssistantThrottleTest.php`, `Modules/AI/tests/Feature/Tools/CrudExportByReferenceTest.php`
 
-- [ ] **Step 1: Write the failing tests**: the 21st agent call in a minute returns 429; a second call while the lock is held returns 429; a failing suggestion provider is called once in the cooldown window; the export tool result has no `contents` key, the stored file has the row count, and the result payload is under 2 KB.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/AI/tests/Feature/Http Modules/AI/tests/Feature/Tools`, expect PASS. Pint, commit in `Modules/AI`.**
+- [x] **Step 1: Write the failing tests**: the 21st agent call in a minute returns 429; a second call while the lock is held returns 429; a failing suggestion provider is called once in the cooldown window; the export tool result has no `contents` key, the stored file has the row count, and the result payload is under 2 KB.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/AI/tests/Feature/Http Modules/AI/tests/Feature/Tools`, expect PASS. Pint, commit in `Modules/AI`.**
 
 ### Task 34: ERP and MES write ordering and counters
 
@@ -615,10 +615,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Create: `Modules/MES/database/migrations/2026_12_10_000400_create_mes_lot_sequences_table.php`, `Modules/MES/app/Models/LotSequence.php`; modify `Modules/MES/app/Services/LotTracingService.php:28-43` to allocate from the locked row (`company_id`, `day`, `last_number`) as Task 1 does
 - Test: `Modules/ERP/tests/Feature/Accounting/DocumentNumberAllocationOrderTest.php`, `Modules/ERP/tests/Feature/Inventory/StockLockOrderTest.php`, `Modules/MES/tests/Feature/Jobs/BackflushAtomicityTest.php`, `Modules/MES/tests/Feature/Services/LotCodeSequenceTest.php`
 
-- [ ] **Step 1: Write the failing tests**: the sequence row update is the last write before commit (query log order); two delivery notes with items `[A,B]` and `[B,A]` lock `A` then `B` in both (query log of `for update` statements, `->skip()` on SQLite since it emits no lock); a stock exception in backflush leaves no `MaterialConsumption` row; two lot codes allocated in one day are `0001`, `0002` and the sequence table has `last_number` 2.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the ERP accounting and inventory suites and the MES jobs and services suites, expect PASS. Pint, commit in `Modules/ERP`, `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: the sequence row update is the last write before commit (query log order); two delivery notes with items `[A,B]` and `[B,A]` lock `A` then `B` in both (query log of `for update` statements, `->skip()` on SQLite since it emits no lock); a stock exception in backflush leaves no `MaterialConsumption` row; two lot codes allocated in one day are `0001`, `0002` and the sequence table has `last_number` 2.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the ERP accounting and inventory suites and the MES jobs and services suites, expect PASS. Pint, commit in `Modules/ERP`, `Modules/MES`.**
 
 ### Task 35: CRM check-then-act paths and SAO rate limit before the lock
 
@@ -629,10 +629,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/SAO/docs/` ingest page (capped outcome), `Modules/CRM/docs/` where lead conversion is described
 - Test: `Modules/CRM/tests/Feature/Models/CounterpartyFindOrCreateLockTest.php`, `Modules/CRM/tests/Feature/Services/LeadConversionLockedTest.php`, `Modules/SAO/tests/Feature/Ingest/SignalRateLimitBeforeLockTest.php`
 
-- [ ] **Step 1: Write the failing tests**: `attachOrCreate` twice for the same identity creates one counterparty even when the first lookup is stubbed to miss; converting a lead whose row was set to `converted` by a direct update between the guard and the transaction throws and creates no opportunity; the 1,001st occurrence of a signal in the window runs no `for update` and stores no payload, and `IngestEvent` outcome is `Capped`.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/CRM`, `Modules/ERP`, `Modules/SAO`.**
+- [x] **Step 1: Write the failing tests**: `attachOrCreate` twice for the same identity creates one counterparty even when the first lookup is stubbed to miss; converting a lead whose row was set to `converted` by a direct update between the guard and the transaction throws and creates no opportunity; the 1,001st occurrence of a signal in the window runs no `for update` and stores no payload, and `IngestEvent` outcome is `Capped`.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/CRM`, `Modules/ERP`, `Modules/SAO`.**
 
 ## Phase 6: module pipelines (T11, T12, T13, T14)
 
@@ -644,10 +644,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/MES/app/Services/OperationCountTally.php:21-73` (`increment` by the written deltas; keep `recount()` as the repair path called by the existing repair command)
 - Test: `Modules/MES/tests/Feature/Machine/BatchRecordersTest.php`, `Modules/MES/tests/Feature/Services/OperationCountTallyIncrementalTest.php`
 
-- [ ] **Step 1: Write the failing tests**: a 500-sample count batch for one device runs at most 8 queries and yields the same rows, deltas and attribution as the current implementation (golden fixture captured before the change); a probe batch likewise; the tally after 3 batches equals a fresh `recount()`.
-- [ ] **Step 2: Run, expect FAIL** (about 1,500 queries)
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/MES/tests/Feature/Machine Modules/MES/tests/Feature/Services`, expect PASS. Pint, commit in `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: a 500-sample count batch for one device runs at most 8 queries and yields the same rows, deltas and attribution as the current implementation (golden fixture captured before the change); a probe batch likewise; the tally after 3 batches equals a fresh `recount()`.
+- [x] **Step 2: Run, expect FAIL** (about 1,500 queries)
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/MES/tests/Feature/Machine Modules/MES/tests/Feature/Services`, expect PASS. Pint, commit in `Modules/MES`.**
 
 ### Task 37: MES rollup, sweeps, notifications and KPI N+1
 
@@ -659,10 +659,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/MES/config/config.php`, `Modules/MES/README.md`
 - Test: `Modules/MES/tests/Feature/Machine/ProcessRollupBatchesTest.php`, `Modules/MES/tests/Feature/Machine/WatchdogPreloadTest.php`, `Modules/MES/tests/Feature/Listeners/OutOfToleranceThrottleTest.php`, `Modules/MES/tests/Feature/Services/KpiMaterializerQueriesTest.php`
 
-- [ ] **Step 1: Write the failing tests**: 500 dirty buckets -> at least 10 commits (count `DB::listen` transaction boundaries) and the same rollup values; 200 devices, 5 silent -> the watchdog runs under 15 queries and updates 5; 50 out-of-tolerance samples of one signal -> 1 notification; materialising a work center with 100 downtimes runs under 20 queries and the same KPI values.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: 500 dirty buckets -> at least 10 commits (count `DB::listen` transaction boundaries) and the same rollup values; 200 devices, 5 silent -> the watchdog runs under 15 queries and updates 5; 50 out-of-tolerance samples of one signal -> 1 notification; materialising a work center with 100 downtimes runs under 20 queries and the same KPI values.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/MES`.**
 
 ### Task 38: embedding model switch at corpus scale
 
@@ -672,10 +672,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/AI/README.md` (the new key), `Modules/AI/docs/` switch page
 - Test: `Modules/AI/tests/Feature/Embeddings/SwitchProgressAggregatesTest.php`, `Modules/AI/tests/Feature/Embeddings/SwitchActivationChunkedDeleteTest.php`
 
-- [ ] **Step 1: Write the failing tests**: 3,000 fixture records with 1,000 embedded for the target -> `progress()` returns `total` 3,000, `done` 1,000, `pending` 2,000 ids, under 10 queries and with no model hydrated (count `retrieved` events); the orchestrator with a non-empty queue runs no progress query; activation over 12,000 previous rows runs at least 3 delete statements.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** The verifier that counts through hydration (`searchableCount`) uses the same aggregate.
-- [ ] **Step 4: Run `Modules/AI/tests/Feature/Embeddings`, expect PASS. Pint, commit in `Modules/AI`, `Modules/Core`.**
+- [x] **Step 1: Write the failing tests**: 3,000 fixture records with 1,000 embedded for the target -> `progress()` returns `total` 3,000, `done` 1,000, `pending` 2,000 ids, under 10 queries and with no model hydrated (count `retrieved` events); the orchestrator with a non-empty queue runs no progress query; activation over 12,000 previous rows runs at least 3 delete statements.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** The verifier that counts through hydration (`searchableCount`) uses the same aggregate.
+- [x] **Step 4: Run `Modules/AI/tests/Feature/Embeddings`, expect PASS. Pint, commit in `Modules/AI`, `Modules/Core`.**
 
 ### Task 39: AI media size cap, batched translation, vector availability cache
 
@@ -701,10 +701,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/SAO/config/config.php`, `Modules/SAO/README.md`, `Modules/SAO/docs/` sync and import pages
 - Test: `Modules/SAO/tests/Feature/Services/IssueSyncWatermarkTest.php`, `Modules/SAO/tests/Feature/Jobs/ImportTrackerHistoryPagedTest.php`, `Modules/SAO/tests/Feature/Services/FixPresenceBoundedTest.php`
 
-- [ ] **Step 1: Write the failing tests**: the second poll passes the first poll's end time to `list()` (fake driver records the argument) and runs 2 queries per page; killing the import after page 1 and re-dispatching resumes at page 2 with no duplicate ticket; a ticket closed 400 days ago is not checked, and 120 refs produce 3 jobs.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** The drivers' conformance suites (`Modules/SAO/tests/...Conformance`) gain the `updatedSince` case.
-- [ ] **Step 4: Run `Modules/SAO/tests`, expect PASS. Pint, commit in `Modules/SAO`.**
+- [x] **Step 1: Write the failing tests**: the second poll passes the first poll's end time to `list()` (fake driver records the argument) and runs 2 queries per page; killing the import after page 1 and re-dispatching resumes at page 2 with no duplicate ticket; a ticket closed 400 days ago is not checked, and 120 refs produce 3 jobs.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** The drivers' conformance suites (`Modules/SAO/tests/...Conformance`) gain the `updatedSince` case.
+- [x] **Step 4: Run `Modules/SAO/tests`, expect PASS. Pint, commit in `Modules/SAO`.**
 
 ### Task 41: SAO maintenance and reads
 
@@ -717,10 +717,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/SAO/app/ApplicationContent/SaoApplicationContentRetrievalProvider.php:64,110` (lexical fallback only when the engine reports failure or degradation, never on an empty result)
 - Test: `Modules/SAO/tests/Feature/Services/RetentionChunkedTest.php`, `Modules/SAO/tests/Feature/Console/RunClosureBoundedTest.php`, `Modules/SAO/tests/Feature/Console/AutoOpenChunkedTest.php`, `Modules/SAO/tests/Feature/Attribution/ReleaseAttributionTagsCachedTest.php`, `Modules/SAO/tests/Feature/Services/RecurrenceCommentAggregatesTest.php`, `Modules/SAO/tests/Feature/ApplicationContent/LexicalFallbackOnlyOnFailureTest.php`
 
-- [ ] **Step 1: Write the failing tests**: 12,000 aged occurrences -> at least 3 delete statements and 0 left; 300 open tickets with 2 policies -> under 40 queries and no duplicate audit on a second run; auto-open over 500 signals -> under 20 queries; 3 fixing commits -> 1 tags request; the recurrence comment runs 3 queries and loads no occurrence model; an empty engine result returns empty without a `like` query.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/SAO/tests`, expect PASS. Pint, commit in `Modules/SAO`.**
+- [x] **Step 1: Write the failing tests**: 12,000 aged occurrences -> at least 3 delete statements and 0 left; 300 open tickets with 2 policies -> under 40 queries and no duplicate audit on a second run; auto-open over 500 signals -> under 20 queries; 3 fixing commits -> 1 tags request; the recurrence comment runs 3 queries and loads no occurrence model; an empty engine result returns empty without a `like` query.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/SAO/tests`, expect PASS. Pint, commit in `Modules/SAO`.**
 
 ### Task 42: CMS geocoding, comments and lists
 
@@ -731,10 +731,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/CMS/app/Jobs/ReindexTaggedContentsJob.php:45`, `Modules/CMS/app/Observers/TagTranslationObserver.php:47` (one `ShouldBeUnique` job per tag that dispatches range jobs sized `config('scout.chunk.searchable', 500)`, reusing `ReindexSearchRangeJob` from Task 11 with a tag constraint: add `?Closure $constraint` or a dedicated `ReindexTaggedContentsRangeJob`)
 - Test: `Modules/CMS/tests/Feature/Jobs/GeocodeLocationJobRateLimitTest.php`, `Modules/CMS/tests/Feature/Models/CommentBodyUsesLoadedTranslationTest.php`, `Modules/CMS/tests/Feature/Filament/ContentsTableEagerLoadsTest.php`, `Modules/CMS/tests/Feature/Jobs/ReindexTaggedContentsFanOutTest.php`
 
-- [ ] **Step 1: Write the failing tests**: two geocode jobs in one second -> the second is released, not run; `NominatimService::httpOptions(): array` (new, public, used by every request the service builds through `Http::withOptions()`) returns `['timeout' => 10, 'connect_timeout' => 3]`; listing 25 comments runs 0 `cms_comments_translations` queries beyond the eager load; the contents table query log has no `cms_categories` or contributors query; renaming a tag in 3 locales pushes 1 parent job and the parent pushes `ceil(n / 500)` range jobs.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run `Modules/CMS/tests/Feature`, expect PASS. Pint, commit in `Modules/CMS`.**
+- [x] **Step 1: Write the failing tests**: two geocode jobs in one second -> the second is released, not run; `NominatimService::httpOptions(): array` (new, public, used by every request the service builds through `Http::withOptions()`) returns `['timeout' => 10, 'connect_timeout' => 3]`; listing 25 comments runs 0 `cms_comments_translations` queries beyond the eager load; the contents table query log has no `cms_categories` or contributors query; renaming a tag in 3 locales pushes 1 parent job and the parent pushes `ceil(n / 500)` range jobs.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run `Modules/CMS/tests/Feature`, expect PASS. Pint, commit in `Modules/CMS`.**
 
 ### Task 43: measurements the spec deferred to evidence
 
