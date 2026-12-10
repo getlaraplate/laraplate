@@ -14774,12 +14774,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/swolley/laravel-oci8.git",
-                "reference": "daa9d2766e1a988f82cea655df764592369a7b69"
+                "reference": "30f06ef0cd271b778e8e5bc6ec575c5230643c4f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/laravel-oci8/zipball/daa9d2766e1a988f82cea655df764592369a7b69",
-                "reference": "daa9d2766e1a988f82cea655df764592369a7b69",
+                "url": "https://api.github.com/repos/swolley/laravel-oci8/zipball/30f06ef0cd271b778e8e5bc6ec575c5230643c4f",
+                "reference": "30f06ef0cd271b778e8e5bc6ec575c5230643c4f",
                 "shasum": ""
             },
             "require": {
@@ -14862,7 +14862,7 @@
                 "pdo_oci",
                 "yajra"
             ],
-            "time": "2026-12-10T07:58:28+00:00"
+            "time": "2026-12-10T10:59:17+00:00"
         },
         {
             "name": "yajra/laravel-pdo-via-oci8",
