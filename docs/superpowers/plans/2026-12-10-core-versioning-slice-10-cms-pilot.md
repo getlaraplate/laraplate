@@ -137,7 +137,7 @@ module: cms
 - [x] **Step 2:** Add the INDEX line: file name and what it covers, no status (`.ai/rules/plans.md`).
 - [x] **Step 3:** Link the parent Slice 10 item to this plan and tick it.
 - [x] **Step 4:** Run `vendor/bin/pint` on the touched files with explicit paths (`--dirty` does not see the files of a submodule from the root), then the test files of Tasks 2 to 5 together. Expected: all PASS. Observed: 54 passed on the CMS versioning and content suites, Pint clean on the touched files.
-- [-] **Step 5:** Run the type-coverage gate on the touched CMS files: expected 100%. Reason: the project gate (`composer test:type-coverage`, `--min=100`) runs the whole test suite, and a run restricted to the CMS versioning tests did not finish within 15 minutes, so no result was obtained. The gate must be run before the PR is merged; see **Delivery status**.
+- [x] **Step 5:** Run the type-coverage gate. Result: the touched CMS files are at 100% (`Content.php` and the four pivots). The project gate reads 99.9%, below `--min=100`, because of seven files outside this slice's diff: `Core` `MakeModelTranslatableCommand.php`, `ISoftDeletableModel.php`, `CoreServiceProvider.php`, `CrudService.php`; `SAO` `FixStatusResolver.php`; `Shop` `Product.php`. Whether they are below 100% on `master` was not checked. The gate is not green.
 - [x] **Step 6:** Tick the boxes of the finished tasks, add `status: completed` and a `## Delivery status` section, add the `**Documented in:**` line. The release question is left to the user, with no version bumped: `scripts/version.sh cms --dry-run` has not been run.
 
 ## Delivery status (2026-12-10): delivered, not merged
@@ -156,6 +156,6 @@ Divergences from the plan:
 
 Regression: `Modules/CMS/tests/Integration/Versioning`, `ContentTest`, `ContentTranslationHistoryTest`: 54 passed, 108 assertions.
 
-Type coverage: not measured. The project gate runs the whole suite, which did not finish here; a restricted run timed out at 15 minutes. Run `php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100` in `laraplate/` before the merge, and treat any uncovered line of the touched CMS files as a blocker.
+Type coverage: the touched CMS files are at 100%. The project gate (`php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100`, whole suite) reads 99.9%: seven files outside this slice are below 100% (listed in Task 6, Step 5). The gate is not green on this branch; the seven files need a decision before the merge.
 
 **Documented in:** `Modules/CMS/docs/rag/MODULE.md`. Its section "Versioned taxonomy of a content" lives on `feat/cms-versioning-taxonomy`, so the pointer resolves on `master` only after that branch is merged.
