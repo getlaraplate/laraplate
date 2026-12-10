@@ -70,10 +70,10 @@ final class AppServiceProvider extends ServiceProvider
             ...array_values(array_map(array_values(...), (array) config('horizon.environments'))),
         );
 
-        return (int) max(0, ...array_map(
+        return (int) max([0, ...array_map(
             static fn (mixed $supervisor): int => is_array($supervisor) && is_numeric($supervisor['timeout'] ?? null) ? (int) $supervisor['timeout'] : 0,
             $supervisors,
-        ));
+        )]);
     }
 
     /**
