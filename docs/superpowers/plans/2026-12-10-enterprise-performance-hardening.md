@@ -687,10 +687,10 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `Modules/AI/config/config.php`, `Modules/AI/README.md`
 - Test: `Modules/AI/tests/Feature/Media/MediaSizeCapTest.php`, `Modules/AI/tests/Feature/Jobs/TranslateModelJobBatchesTest.php`, `Modules/AI/tests/Feature/Console/TranslateMissingStreamsTest.php`, `Modules/AI/tests/Feature/Search/VectorAvailabilityCacheTest.php`
 
-- [ ] **Step 1: Write the failing tests**: a 60 MB fake video is skipped with the outcome recorded and the provider double not called; a model with 12 fields and 3 locales makes 3 provider calls and stores the same translations as the per-field path (fake provider echoing input); `translate-missing` over 5,000 models dispatches 5,000 jobs with peak memory delta under 32 MB; two availability checks run one query.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/AI`.**
+- [x] **Step 1: Write the failing tests**: a 60 MB fake video is skipped with the outcome recorded and the provider double not called; a model with 12 fields and 3 locales makes 3 provider calls and stores the same translations as the per-field path (fake provider echoing input); `translate-missing` over 5,000 models dispatches 5,000 jobs with peak memory delta under 32 MB; two availability checks run one query.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/AI`.**
 
 ### Task 40: SAO sync jobs bounded and resumable
 
