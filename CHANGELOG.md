@@ -2,6 +2,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.21.2] - 2026-12-10
+
+### 🐛 Bug Fixes
+
+- *(http)* Run Sanctum's stateful middleware once per request
+- *(queue)* Keep redis retry_after above the longest job timeout
+- *(queue)* Warn on a low redis retry_after, raise database and beanstalkd defaults, listen to every queue in dev
+- *(queue)* Keep the retry_after warning working when no Horizon supervisor is configured
+
+### 📚 Documentation
+
+- *(perf)* Enterprise performance audit spec, hardening plan and perf-auditor agent
+- *(env)* Document MES_MACHINE_RETRY_UNTIL_MINUTES
+- *(plans)* Close the enterprise performance hardening plan and bump Core and MES
+
+### ⚡ Performance
+
+- *(horizon)* Supervise every queue a job uses and add a staging environment
+- *(cache)* Fail over to the database store instead of array
+- *(modules)* Enable the module statuses cache
+- Poll notifications every 60s and cache CORS preflight for 2h
+
+### 🧪 Testing
+
+- *(queue)* Guard shipped retry_after defaults instead of the local env
+- Pin the MES queue connection for tests and assert the shipped default
+
+### ⚙️ Miscellaneous Tasks
+
+- *(env)* Document the indexing queue rate limits
+- *(perf)* Bump MES and tick completed plan tasks
+- *(env)* Document ERP_EINVOICE_HTTP_TIMEOUT_SECONDS
+- *(env)* Document ERP_BANKING_IMPORT_CHUNK_SIZE
+- *(modules)* Drop the inert cache key and lifetime
+- *(env)* Document CMS_GEOCODING_RETRY_UNTIL_MINUTES
+- *(env)* Document SAO_INGEST_STALE_DELIVERY_MINUTES
+- *(env)* Document ERP_REPORTS_PAGE_SIZE
+- *(env)* Document CMS graph, SAO board and fix presence keys
+- *(env)* Document AI_EMBEDDINGS_SWITCH_DISPATCH_BATCH
+- *(env)* Document SAO issue sync watermark overlap and per-call VCS budget
+- *(modules)* Bump modules to the hardened concurrency, maintenance and sync work; tick tasks 32-41
+- *(modules)* Bump AI to the bounded embedding switch, media cap and batched translations; tick tasks 38-39
+- *(env)* Document ERP_EINVOICE_REQUEUE_QUEUED_AFTER_MINUTES
+- *(modules)* Bump modules to the final review fix wave
+- *(modules)* Bump Core v2.9.0, CMS v1.53.1, AI v4.0.0, CRM v1.1.3, ERP v3.0.0, MES v1.5.1, SAO v1.7.1, Shop v0.2.1
+
 ## [1.21.1] - 2026-12-09
 
 ### 🐛 Bug Fixes
