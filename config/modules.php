@@ -267,6 +267,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Module statuses cache
+    |--------------------------------------------------------------------------
+    |
+    | The database activator reads the active modules through this cache, so a
+    | web request does not query the modules table at boot. Saving or deleting
+    | a Module record flushes it. A null driver uses the default cache store.
+    */
+    'cache' => [
+        'enabled' => true,
+        'driver' => null,
+        'key' => 'laravel-modules',
+        'lifetime' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Activators
     |--------------------------------------------------------------------------
     |
