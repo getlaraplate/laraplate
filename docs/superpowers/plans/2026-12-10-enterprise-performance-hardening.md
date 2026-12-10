@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 created_on: 2026-12-10
 module: core, cms, ai, crm, erp, mes, sao, shop
 ---
@@ -14,6 +14,32 @@ module: core, cms, ai, crm, erp, mes, sao, shop
 **Tech Stack:** PHP 8.5, Laravel 13, Filament 5, Livewire 4, Horizon 5, Scout, Pest, SQLite test database, PostgreSQL in development.
 
 **Spec:** `docs/superpowers/specs/2026-12-10-enterprise-performance-audit-design.md` (findings, verification status, themes T1-T14, priorities, discards).
+
+## Delivery status (2026-12-10): shipped, Task 43 deferred
+
+**Documented in:** `Modules/Core/README.md`, `Modules/Core/docs/CRUD_SYSTEM.md`, `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/docs/rag/API_ACCESS_CONTROL.md`, `Modules/Core/docs/rag/PERFORMANCE_TOOLKIT.md`, `Modules/CMS/README.md`, `Modules/CMS/docs/rag/MODULE.md`, `Modules/AI/README.md`, `Modules/AI/docs/ARCHITECTURE.md`, `Modules/AI/docs/SEARCH_AND_TRANSLATION.md`, `Modules/AI/docs/rag/MODULE.md`, `Modules/AI/docs/rag/ASSISTANT_DATA_TOOLS_USER.md`, `Modules/AI/docs/rag/ASSISTANT_WIDGETS_DEVELOPER.md`, `Modules/CRM/docs/rag/MODULE.md`, `Modules/CRM/docs/rag/GLOSSARY.md`, `Modules/ERP/README.md`, `Modules/ERP/docs/ERP_GUIDA_SEMPLICE.md`, `Modules/ERP/docs/rag/MODULE.md`, `Modules/MES/README.md`, `Modules/MES/docs/MACHINE_CONNECTIVITY.md`, `Modules/MES/docs/rag/MODULE.md`, `Modules/SAO/README.md`, `Modules/SAO/docs/rag/MODULE.md`, `Modules/SAO/docs/rag/DRIVERS_USER.md`, `Modules/SAO/docs/rag/GLOSSARY.md`, root `.env.example`.
+
+Tests: every task ran its focused test files and touched folders, each new test seen failing first; the full suite is left to CI by the user's instruction. Pint passes on every PHP file the branch adds or modifies. The type-coverage gate could not run: `pest-plugin-type-coverage` calls PHPStan's `RuleErrorTransformer::transform()` with four arguments and the installed PHPStan 2.4.0 needs five (`ArgumentCountError`), on master too; fixing it is a dependency change. New closures and signatures are typed by hand, no `mixed` added. Known failures not caused by the branch: AI `RefreshAiModelsCommandTest`, Core `CrudResponseCache*` (needs memcached).
+
+Upgrade notes: an existing `.env` keeps its old `REDIS_QUEUE_RETRY_AFTER`; set it to `1000` (a worker now logs a warning when it is not above the longest Horizon timeout). AI: the conversation detail returns `messages_url` instead of `messages`, the CRUD export tool returns `file.path`/`download_url` with no base64 `contents`, the assistant routes can answer 429. ERP: `import_file` returns `{"queued": true}`, `submitEInvoice` returns a `Queued` row with no `external_id`. `sanctum.stateful` is no longer an allow-list for the session stack.
+
+Divergences from the plan:
+- Task 1 Step 5 and Task 43 were not run: both need writes to the PostgreSQL developer database (a posted invoice, 900k seeded rows). Task 1 is covered by the query-log assertion; the three Task 43 plans (CRM counterparty search, ERP `PartyResource` sort, anonymous product list) stay open for a throwaway database.
+- Task 3: tests run MES on the `database` queue connection (`phpunit.xml`), since the shipped `redis` default needs a live Redis.
+- Task 6: `ProcessMachineMessageJob` keeps a finite `retryUntil` (`mes.machine.retry_until_minutes`, 1440) instead of none, because releases with `tries = 0` were unbounded.
+- Task 10: the freshness check runs on the first attempt only.
+- Task 14: the index existence memo forgets one shared key on create, delete and alias swap; the per-job flush stays process-local.
+- Task 15: a content create always reindexes; a change to both an extender and its content indexes twice.
+- Task 17: the inert `modules.cache` keys were dropped; a cached command class that no longer exists triggers a rescan. The final review added a directory-mtime fingerprint so a new command shows without a flush.
+- Task 27: the tags table sorts through a join with `COALESCE`, and `HasTable` qualifies its date filters for it.
+- Task 31: a bank statement imports in one transaction (chunked inserts inside) and is re-checked under lock; deleting the stored file after import is deferred.
+- Task 37: a minute whose last value is missing is skipped and logged.
+- Task 38: the verifier counts distinct locales, workers take a try-lock, the stale cursor is cleared on phase exit, and the retired delete is bounded by an id ceiling captured at start.
+- Task 39: only a positive vector-availability answer is cached.
+- Task 40: a failed import run is recorded in nullable `failed_at`/`failure` columns, not a new status case.
+- Task 41: closure proposals dedupe by outcome; the query bound is measured with unsatisfied policies; `threshold` evidence is left out of the outcome comparison.
+- Task 42: the tag reindex has its own `ReindexTaggedContentsRangeJob`; geocoding is bounded by `retryUntil` and a real backoff.
+- Final review: `SubmitEInvoiceJob` uniqueness expires after `erp.einvoice.requeue_queued_after_minutes`, so `erp:einvoice:refresh-statuses` can re-dispatch a lost job; the VAT protocol counter is taken after the journal post; the MES lot sequence re-reads a lost creation race with a locking read. New lock queries inside existing `ConnectionScopedModels` transactions use that helper.
 
 ## Global Constraints
 
@@ -741,9 +767,9 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-10-enterprise-performance-audit-design.md` ("Discarded" section gains the measured plans)
 
-- [ ] **Step 1: On a PostgreSQL development database seeded with at least 200k `crm_counterparties`, 200k `shop_products` and 500k `cms_contents` (use the factories through a one-off tinker loop, not committed), run `EXPLAIN (ANALYZE, BUFFERS)` for: the CRM counterparties table search (`lower(name) like '%x%'`), the ERP `PartyResource` default sort, the anonymous `/api/v1` product list with the seeded guest ACL.**
-- [ ] **Step 2: Record the plans and timings in the spec; open a follow-up plan only when a plan shows a sequential scan above 200 ms, naming the approach (search engine routing per `2026-07-14-portable-search-matching.md`, or one `EXISTS` per relation in `QueryBuilder.php:1128`).**
-- [ ] **Step 3: Commit the spec in the application repository.**
+- [-] **Step 1: On a PostgreSQL development database seeded with at least 200k `crm_counterparties`, 200k `shop_products` and 500k `cms_contents` (use the factories through a one-off tinker loop, not committed), run `EXPLAIN (ANALYZE, BUFFERS)` for: the CRM counterparties table search (`lower(name) like '%x%'`), the ERP `PartyResource` default sort, the anonymous `/api/v1` product list with the seeded guest ACL.** — not run: it needs a PostgreSQL database seeded with 900k rows, and the developer database must not be written to; no disposable PostgreSQL instance exists in this workspace. The three plans stay open for a run on a throwaway database.
+- [-] **Step 2: Record the plans and timings in the spec; open a follow-up plan only when a plan shows a sequential scan above 200 ms, naming the approach (search engine routing per `2026-07-14-portable-search-matching.md`, or one `EXISTS` per relation in `QueryBuilder.php:1128`).** — not run: it needs a PostgreSQL database seeded with 900k rows, and the developer database must not be written to; no disposable PostgreSQL instance exists in this workspace. The three plans stay open for a run on a throwaway database.
+- [-] **Step 3: Commit the spec in the application repository.** — not run: it needs a PostgreSQL database seeded with 900k rows, and the developer database must not be written to; no disposable PostgreSQL instance exists in this workspace. The three plans stay open for a run on a throwaway database.
 
 ### Task 44: documentation, delivery status and release proposal
 
@@ -752,7 +778,7 @@ Each task: one migration per module, guarded with `Schema::hasIndex` so a re-run
 - Modify: `docs/superpowers/plans/INDEX.md`, `docs/superpowers/specs/INDEX.md` (one line each, name and what it covers, no status)
 - Modify: this plan (`status: completed`, `## Delivery status (date): ...` with `**Documented in:**` naming the module docs; every `- [-]` with its reason)
 
-- [ ] **Step 1: `php artisan test --compact`, `composer test:type-coverage`, `vendor/bin/pint --test --format agent` on the touched files; fix what fails.**
-- [ ] **Step 2: Run `php scripts/plan-status.php --open` and confirm this plan reads as complete.**
-- [ ] **Step 3: Write the delivery status and tick the front matter; commit module submodule bumps in the application repository.**
-- [ ] **Step 4: Ask the user whether to cut a release, with the level per affected target from `scripts/version.sh <target> --dry-run` at the stack root (Core, CMS, AI, CRM, ERP, MES, SAO, Shop and the application each have a version). Do not bump anything by hand.**
+- [-] **Step 1: `php artisan test --compact`, `composer test:type-coverage`, `vendor/bin/pint --test --format agent` on the touched files; fix what fails.** — partly run: Pint on every PHP file the branch adds or modifies; the full suite is left to CI by the user's instruction (each task ran its focused files and folders); the type-coverage gate cannot start (see Delivery status).
+- [x] **Step 2: Run `php scripts/plan-status.php --open` and confirm this plan reads as complete.**
+- [x] **Step 3: Write the delivery status and tick the front matter; commit module submodule bumps in the application repository.**
+- [x] **Step 4: Ask the user whether to cut a release, with the level per affected target from `scripts/version.sh <target> --dry-run` at the stack root (Core, CMS, AI, CRM, ERP, MES, SAO, Shop and the application each have a version). Do not bump anything by hand.**
