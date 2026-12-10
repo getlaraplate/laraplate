@@ -189,14 +189,14 @@ Laraplate work goes in a worktree per repository off `master`, one pull request 
 **Interfaces:**
 - Produces: every Db2 `BEFORE INSERT OR UPDATE` trigger becomes two, named `<table>_<column>_insert_trigger` and `<table>_<column>_update_trigger` (permission name parsing: `<permissions>_name_parts_insert_trigger` / `_update_trigger`), same body; drops remove both and tolerate a missing one as today (`isDb2UndefinedObject`). `liveUniqueIndex` on Db2: column `live_key BIGINT NOT NULL DEFAULT 0` with comment `0 on a live row, the row id on a deleted one, for unique keys over live rows`, kept by the two triggers with `CASE WHEN N.deleted_at IS NULL THEN 0 ELSE N.id END` (identifiers wrapped), and `CREATE UNIQUE INDEX <name> ON <table> (<columns>, live_key)`. `is_live` disappears from Db2.
 
-- [ ] **Step 1: Update the tests first**
+- [x] **Step 1: Update the tests first**
   - The pinned `INSERT OR UPDATE` strings become pairs: `NO CASCADE BEFORE INSERT ON widgets` and `NO CASCADE BEFORE UPDATE ON widgets`, each `REFERENCING NEW AS N FOR EACH ROW SET N.is_deleted = ...`; no statement contains `INSERT OR UPDATE`.
   - `liveUniqueIndex` on both drivers: `CREATE UNIQUE INDEX widgets_live_unique ON widgets (code, tenant_id, live_key)`; no `WHERE NOT NULL`, no `EXCLUDE NULL KEYS`; the trigger body contains `THEN 0 ELSE N.id END`.
   - Permission migration: two triggers, each with `BEGIN ATOMIC ... SIGNAL SQLSTATE '75001'`.
-- [ ] **Step 2: Run and see them fail** (`vendor/bin/pest Modules/Core/tests/Integration/Helpers/MigrateUtilsDb2Test.php Modules/Core/tests/Integration/Migrations/CoreMigrationsDb2Test.php`).
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run** the Core and CMS suites touched (`vendor/bin/pest Modules/Core/tests Modules/CMS/tests --parallel`), `composer test:type-coverage`, `vendor/bin/pint --dirty`.
-- [ ] **Step 5: Commit** (Core and CMS branches).
+- [x] **Step 2: Run and see them fail** (`vendor/bin/pest Modules/Core/tests/Integration/Helpers/MigrateUtilsDb2Test.php Modules/Core/tests/Integration/Migrations/CoreMigrationsDb2Test.php`).
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run** the Core and CMS suites touched (`vendor/bin/pest Modules/Core/tests Modules/CMS/tests --parallel`), `composer test:type-coverage`, `vendor/bin/pint --dirty`.
+- [x] **Step 5: Commit** (Core and CMS branches).
 
 ### Task 7: Run against the container and fix what it finds
 
