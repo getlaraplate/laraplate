@@ -137,14 +137,18 @@ module: cms
 - [x] **Step 2:** Add the INDEX line: file name and what it covers, no status (`.ai/rules/plans.md`).
 - [x] **Step 3:** Link the parent Slice 10 item to this plan and tick it.
 - [x] **Step 4:** Run `vendor/bin/pint` on the touched files with explicit paths (`--dirty` does not see the files of a submodule from the root), then the test files of Tasks 2 to 5 together. Expected: all PASS. Observed: 54 passed on the CMS versioning and content suites, Pint clean on the touched files.
-- [x] **Step 5:** Run the type-coverage gate. Result: the touched CMS files are at 100% (`Content.php` and the four pivots). The project gate reads 99.9%, below `--min=100`, because of seven files outside this slice's diff: `Core` `MakeModelTranslatableCommand.php`, `ISoftDeletableModel.php`, `CoreServiceProvider.php`, `CrudService.php`; `SAO` `FixStatusResolver.php`; `Shop` `Product.php`. Whether they are below 100% on `master` was not checked. The gate is not green.
+- [x] **Step 5:** Run the type-coverage gate. Result: the touched CMS files are at 100% (`Content.php` and the four pivots). The project gate reads 99.9%, below `--min=100`, because of seven files outside this slice's diff: `Core` `MakeModelTranslatableCommand.php`, `ISoftDeletableModel.php`, `CoreServiceProvider.php`, `CrudService.php`; `SAO` `FixStatusResolver.php`; `Shop` `Product.php`. Whether they are below 100% on `master` was not checked. The gate was then fixed: see Delivery status.
 - [x] **Step 6:** Tick the boxes of the finished tasks, add `status: completed` and a `## Delivery status` section, add the `**Documented in:**` line. The release question is left to the user, with no version bumped: `scripts/version.sh cms --dry-run` has not been run.
 
-## Delivery status (2026-12-10): delivered, not merged
+## Delivery status (2026-12-10): delivered and merged
 
-The code and the docs are committed on branches and not pushed yet:
-- `Modules/CMS`, branch `feat/cms-versioning-taxonomy`: `a171a5e` (pivots, declarations, membership tests), `8a5ef1b` (revert and epoch tests), `f4fc557` (baseline tests), `e99b48b` (README), `4e5ef87` (module doc).
-- `laraplate`, branch `docs/cms-versioning-slice-10-plan`: the plan and its progress commits (`f1f2e666`, `d3f68621`, `3a0d00d6`, `34f2df4a`), plus the closing commit.
+The code is merged in `laracms`:
+- [#45](https://github.com/getlaraplate/laracms/pull/45), branch `feat/cms-versioning-taxonomy`, merge `9c989be`: pivots, declarations, membership tests, revert and epoch tests, baseline tests, README and module doc.
+- [#46](https://github.com/getlaraplate/laracms/pull/46), branch `fix/cms-taxonomy-review`, merge `7164a39`: a test pinning the membership of a tag linked through `tagsAcrossLocales()`, and the `versionedRelations()` docblock naming the raw-write limit.
+
+The type-coverage fixes for the seven files outside this slice are merged too: [laracore #107](https://github.com/getlaraplate/laracore/pull/107) (merge `0d985bf1`), [larasao #23](https://github.com/getlaraplate/larasao/pull/23) (merge `3d792867`), [larashop #18](https://github.com/getlaraplate/larashop/pull/18) (merge `70fb0190`).
+
+The plan itself lands on `master` with the PR of `docs/cms-versioning-slice-10-plan`. The `Modules/CMS` pointer in `laraplate` master is bumped by the user.
 
 Divergences from the plan:
 - Task 2 and Task 3 were committed together in `a171a5e`: membership rows need the descriptors, so they could not be tested apart.
@@ -156,6 +160,6 @@ Divergences from the plan:
 
 Regression: `Modules/CMS/tests/Integration/Versioning`, `ContentTest`, `ContentTranslationHistoryTest`: 54 passed, 108 assertions.
 
-Type coverage: the touched CMS files are at 100%. The project gate (`php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100`, whole suite) read 99.9% because of seven files outside this slice. Those seven were typed on fix branches, one per repository, off `master`: `fix/type-coverage-gate` in `Modules/Core` (`4567b739`), `fix/type-coverage-fix-status-resolver` in `Modules/SAO` (`3a4f8a5`), `fix/type-coverage-product-set-attribute` in `Modules/Shop` (`2a89f44`). With them the gate reads 100.0% and exits 0. Not merged: the gate must be run again on the merged `master` before the release.
+Type coverage: the touched CMS files are at 100%. The project gate (`php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100`, whole suite) read 99.9% because of seven files outside this slice. Those seven were typed in the fix PRs listed above. On the merged `master` the gate reads 100.0% and exits 0. The gate was not rerun after [laracms #46](https://github.com/getlaraplate/laracms/pull/46), which changes a test and a docblock only.
 
-**Documented in:** `Modules/CMS/docs/rag/MODULE.md`. Its section "Versioned taxonomy of a content" lives on `feat/cms-versioning-taxonomy`, so the pointer resolves on `master` only after that branch is merged.
+**Documented in:** `Modules/CMS/docs/rag/MODULE.md`. Its section "Versioned taxonomy of a content" is on `master` of `laracms` since [#45](https://github.com/getlaraplate/laracms/pull/45); in `laraplate` it resolves once the `Modules/CMS` pointer is bumped on `master`.
