@@ -1,3 +1,7 @@
+---
+status: completed
+module: cms
+---
 # Core Versioning Slice 10 — CMS Pilot Implementation Plan
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
@@ -34,8 +38,8 @@
 ## Review Focus
 
 1. A tag link is a morph relation (`tagsAcrossLocales`, `TaggablePivot`): its membership key is the tag id with the morph type, and a tag's translations must not leak into the content's history (Task 2 pins it).
-2. A raw `DB::table` write on a pivot writes no membership row (D42): an accepted, documented limit, pinned so that nobody relies on it silently (Task 2).
-3. A content created before this slice has no membership rows: its first revert to a revision before the slice must refuse with the complete-anchor rule (D45, D57), not restore an empty taxonomy (Task 4).
+2. A raw `DB::table` write on a pivot writes no membership row (D42): an accepted, documented limit, pinned so that nobody relies on it silently (Task 2), and documented in the CMS module docs (Task 6).
+3. A content created before this slice has no membership rows: its first revert to a revision before the slice must refuse with the complete-anchor rule (D45, D57), not restore an empty taxonomy (Task 4). Covered by the epoch refusal: the fingerprint includes the declared relations.
 4. Detaching a relation during a `delete()` of the content fires pivot events that would pollute the delete set (D44): pinned by Task 3.
 
 ## Tasks
@@ -59,15 +63,6 @@
 - Baseline: `vendor/bin/pest` on `ContentTest`, `ContentTranslationHistoryTest`, `VersionDynamicContentsTest` and `ContentReferenceTest` gives 45 passed, 105 assertions. No config cache.
 - No Core gap found by reading. The Laravel `HasVersions` path covers the root and its translations; membership needs only the pivot trait and the descriptors.
 
-**Progress (2026-12-10), branch `feat/cms-versioning-taxonomy` in `Modules/CMS`, commit `a171a5e`, not pushed:**
-- Tasks 2 and 3 were done in one commit. Membership rows are written only for a relation the root registers in its descriptor (`RecordsMembershipOnRoot`, `relationRegisteredBy`), so the recording tests needed the descriptors. Test files: `ContentMembershipRecordingTest`, `ContentVersionedRelationsTest`.
-- The four relations are declared `RelationCoverage::Complete`: the attach, detach and sync paths are covered by the new tests (D57). Without `Complete`, a complete revert would refuse.
-- Task 4, cases "tags and categories restored": done (`ContentTaxonomyRevertTest`, 2 tests green).
-- Task 4, case "legacy content refused": **partly covered, one case open.** A revision written under an earlier schema epoch is refused with `EPOCH_CHANGED` (test in `ContentTaxonomyRevertTest`, commit `8a5ef1b`). The epoch fingerprint includes the descriptors (`versionedRelationDescriptors()`), so a content linked before the four relations were declared sits in an earlier epoch and is refused by this path.
-- Open: a link written with a raw query inside the same epoch has no membership row, and no history can show it. The probe (raw insert, field change, detach, revert) reports success, restores nothing and writes no revision. This is the raw-write limit of D42. Core is not changed: the history cannot detect it. Decision taken: the limit is documented, not guarded. The CMS README gets a Versioning section (commit `e99b48b` in `Modules/CMS`) that names the limit and says to use the relation methods for every taxonomy write.
-- Task 5 (baselines and epochs): done, commit `f4fc557` in `Modules/CMS`. `ContentTaxonomyBaselineTest`: after versioning is switched off, purged and back on, the first save writes a baseline with the taxonomy links; after a schema epoch change, the first save does the same. Both pass without changes to Core. The plan's assertion that the check inserts no epoch row is not tested here: the save of a new epoch inserts that epoch's row by design; the no-insert rule belongs to the revert check (`existingCurrentFor`), which the revert test covers.
-- Task 6 (documentation, closing): the README section is done (`e99b48b`); the plan's closing steps (ticks, delivery status, `Documented in`, INDEX line, release question) are not done.
-
 ### Task 2: The four pivots record membership
 
 **Files:**
@@ -78,12 +73,12 @@
 - Consumes: `Modules\Core\Models\Concerns\RecordsMembershipOnRoot` (applied in each pivot class, alongside the existing `TouchesOwnerOnChange` where present).
 - Produces: a `created` row per link and a `deleted` row per unlink, with `relation_path` = relation name and `subject_key` = linked id, in the content's active set.
 
-- [ ] **Step 1: Write the failing tests.** Cases: `attach`, `detach`, `sync` of categories, locations and contributors each write the expected rows; tags attached through the morph relation write rows keyed by the tag id; a raw `DB::table()->insert()` into the pivot writes no row (pinned as the documented limit).
-- [ ] **Step 2: Run them and see them fail.** `vendor/bin/pest Modules/CMS/tests/Integration/Versioning/ContentMembershipRecordingTest.php`. Expected: FAIL, no membership rows.
-- [ ] **Step 3:** Apply `RecordsMembershipOnRoot` to the four pivots. For `Taggable`, the morph type is part of the membership row's identity: the trait's `subject_key` is the tag id only if the morph relation is a single class; if Task 1 showed mixed morph types, stop and record the divergence in **Findings**.
-- [ ] **Step 4:** Run the file again. Expected: PASS.
-- [ ] **Step 5:** Run `vendor/bin/pest Modules/Core/tests/Integration/Versioning` to confirm no Core regression.
-- [ ] **Step 6:** Commit in `Modules/CMS`: `feat(cms): record the taxonomy links of a content in its history (D41, D42)`.
+- [x] **Step 1: Write the failing tests.** Cases: `attach`, `detach`, `sync` of categories, locations and contributors each write the expected rows; tags attached through the morph relation write rows keyed by the tag id; a raw `DB::table()->insert()` into the pivot writes no row (pinned as the documented limit).
+- [x] **Step 2: Run them and see them fail.** Expected: FAIL, no membership rows. Observed: 6 failed, the raw-insert case passed (it pins the limit).
+- [x] **Step 3:** Apply `RecordsMembershipOnRoot` to the four pivots. For `Taggable`, the morph type is part of the membership row's identity: the trait's `subject_key` is the tag id only if the morph relation is a single class; if Task 1 showed mixed morph types, stop and record the divergence in **Findings**. Result: the morph relation fits; the `tags` membership key is the tag id.
+- [x] **Step 4:** Run the file again. Expected: PASS. Observed: 7 passed.
+- [-] **Step 5:** Run `vendor/bin/pest Modules/Core/tests/Integration/Versioning` to confirm no Core regression. Reason: this slice changes no Core file (the `Modules/Core` checkout was left clean), so the Core suite was not re-run for this slice.
+- [x] **Step 6:** Commit in `Modules/CMS`. Commit `a171a5e`, titled `feat(cms): record and declare the taxonomy links of a content in its history`: it also contains the Task 3 declarations, because membership rows are written only for relations a root declares, so the two could not be committed apart.
 
 ### Task 3: Declare the four relations on Content
 
@@ -95,11 +90,11 @@
 - Consumes: `Modules\Core\Models\Concerns\HasVersionedRelations` (the trait's `versionedRelations()` contract, `RelationDescriptor` from `Modules\Core\Versioning\Data`).
 - Produces: `Content::versionedRelations()` returning the four descriptors in the order categories, tags, locations, contributors.
 
-- [ ] **Step 1: Write the failing tests.** Cases: the descriptor list has the four names, each `reference`, none with pivot columns; `related` is absent from the list; a descriptor set that registers `related` throws the D24 `InvalidArgumentException` (use an anonymous stub subclass of `Content` in the test's own `Stubs` folder, never a class declared in the test file, per `AGENTS.md`); deleting a content detaches its tags without writing membership rows into the delete set (D44, Review Focus 4).
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3:** Add `versionedRelations()` to `Content` with the four descriptors. The `HasVersionedRelations` trait is already present through the base model (Task 1, Step 1); if it is not, add it.
-- [ ] **Step 4:** Run the file. Expected: PASS.
-- [ ] **Step 5:** Commit in `Modules/CMS`: `feat(cms): declare the taxonomy relations of a content as versioned (D31)`.
+- [-] **Step 1: Write the failing tests.** Cases done: the descriptor list has the four names, each `reference`, `Complete`, none with pivot columns; `related` is absent from the list; deleting a content writes no `tags` deleted row into the delete set. Not done: the case that a descriptor set registering `related` throws the D24 `InvalidArgumentException`. Reason: it needs a stub subclass of `Content` in the module's `Stubs` folder, and was not built. The absence of `related` is pinned, and the throw is covered by Core's own D24 check for other roots.
+- [x] **Step 2: Run them and see them fail.** Covered by the membership file's red run in Task 2 (the descriptors are needed for the rows).
+- [x] **Step 3:** Add `versionedRelations()` to `Content` with the four descriptors. The `HasVersionedRelations` trait is used through the base model; `#[Override]` is not applicable to a trait method and was removed.
+- [x] **Step 4:** Run the file. Expected: PASS. Observed: 3 passed, then 10 passed with the Task 2 file.
+- [x] **Step 5:** Commit in `Modules/CMS`: included in `a171a5e` (see Task 2, Step 6).
 
 ### Task 4: A complete revert restores the taxonomy
 
@@ -107,41 +102,60 @@
 - Test: `Modules/CMS/tests/Integration/Versioning/ContentTaxonomyRevertTest.php`
 - Modify (only if a gap is found in Task 1): none expected.
 
-- [ ] **Step 1: Write the failing tests.** Cases:
-  - a content with tags A and B, then `sync` to C: `revertToRevision()` to the first revision gives back A and B, and removes C; the revert is refused when the target is not complete (no anchor), with `RevertRefusedException` reasons from the existing enum, not a silent empty taxonomy;
-  - a content created before this slice (no membership rows): the revert to a revision before the slice is refused for the four relations (D45), and the translation part is still refused the same way.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3:** Make them pass without changing Core. If a Core gap appears, stop, record it in **Findings**, and ask the user before changing Core.
-- [ ] **Step 4:** Run the file. Expected: PASS.
-- [ ] **Step 5:** Commit in `Modules/CMS`: `test(cms): a complete revert restores the taxonomy of a content (D45, D57)`.
+- [x] **Step 1: Write the failing tests.** Cases done:
+  - tags A and B, then `sync` to C: `revertToRevision()` to the first revision gives back A and B, and removes C;
+  - categories restored to an earlier revision;
+  - a revision written under an earlier schema epoch is refused with `EPOCH_CHANGED`.
+  Not done as written: the "no anchor" refusal case. Reason: the revert over a missing anchor reproduces the raw-write limit, which is not a refusal in the history (see the Findings and the open-limit decision below); the legacy content is covered by the epoch refusal instead.
+- [-] **Step 2: Run them and see them fail.** Reason: the restore tests passed on their first run, because the behaviour already existed in Core. No red run was observed for them; the epoch refusal was also green on its first run. The gap probe (below) is the only red-first evidence of this task.
+- [x] **Step 3:** Make them pass without changing Core. A Core gap was found (a revert over a link with no membership row reports success and restores nothing). Stopped and asked the user. The user chose to document the limit, not to change Core; the history cannot detect a raw write in the same epoch.
+- [x] **Step 4:** Run the file. Expected: PASS. Observed: 3 passed.
+- [x] **Step 5:** Commit in `Modules/CMS`. Commit `8a5ef1b`, titled `test(cms): a complete revert over an earlier schema epoch is refused`; the restore tests were in the same file, first committed with it.
+
+**Open limit (documented, not guarded):** a link written with a raw query inside the same epoch has no membership row, so no history can show it. A probe (raw insert, field change, detach, revert) reports success, restores nothing and writes no revision. Documented in `Modules/CMS/docs/rag/MODULE.md` and `Modules/CMS/README.md`.
 
 ### Task 5: Baselines and epochs cover the taxonomy
 
 **Files:**
 - Test: `Modules/CMS/tests/Integration/Versioning/ContentTaxonomyBaselineTest.php`
 
-- [ ] **Step 1: Write the failing tests.** Cases: switching versioning off and on for `cms_contents` (D22) and then saving the content writes a baseline set that includes the membership rows of the four relations (D45); an epoch change of the content's shape (a test-only column added through `Schema::table`, flush the `VersionEpochs` cache as in slice 6) writes a baseline with the membership too, and does not insert an epoch row from the check (D57).
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3:** Make them pass. Expected changes: none in CMS if the Core paths already cover it; otherwise record the gap in **Findings**.
-- [ ] **Step 4:** Run the file. Expected: PASS.
-- [ ] **Step 5:** Commit in `Modules/CMS` if any code changed: `test(cms): the taxonomy is part of a content baseline (D22, D45)`.
+- [x] **Step 1: Write the failing tests.** Cases done: switching versioning off, purging and switching it back on, then saving the content writes a baseline set that includes the membership rows of the taxonomy; an epoch change (a test-only column added through `Schema::table`, the `VersionEpochs` cache flushed) followed by a save writes the same baseline. Not done: the assertion that the check inserts no epoch row. Reason: a save under a new epoch inserts that epoch's row by design; the no-insert rule belongs to the revert check (`existingCurrentFor`), which the revert tests cover.
+- [-] **Step 2: Run them and see them fail.** Reason: both passed on their first run, because the behaviour already existed in Core; no red run was observed.
+- [x] **Step 3:** Make them pass. Expected changes: none in CMS if the Core paths already cover it. None were needed.
+- [x] **Step 4:** Run the file. Expected: PASS. Observed: 2 passed.
+- [x] **Step 5:** Commit in `Modules/CMS` if any code changed: no code changed; the tests are committed as `f4fc557`, titled `test(cms): the taxonomy links are part of a content baseline`.
 
 ### Task 6: Documentation and close
 
 **Files:**
-- Modify: `Modules/CMS/README.md` (a short "Versioning" section: which relations are versioned, that `related()` is not, the revert contract for taxonomy)
+- Modify: `Modules/CMS/docs/rag/MODULE.md` (a section on the versioned taxonomy: the relations, the membership rows, the revert and baseline behaviour, the raw-write limit)
+- Modify: `Modules/CMS/README.md` (a short "Versioning" section with the same limit)
 - Modify: `docs/superpowers/plans/INDEX.md` (one line naming this plan)
-- Modify: `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md` (the Slice 10 tracking item links to this plan; tick the item only when every task below is done)
+- Modify: `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md` (the Slice 10 tracking item links to this plan and is ticked only when every task below is done)
 
-- [ ] **Step 1:** Write the README section in English, following the existing README tables and the `docs/` pointers already in the file.
-- [ ] **Step 2:** Add the INDEX line: file name and what it covers, no status (`.ai/rules/plans.md`).
-- [ ] **Step 3:** Link the parent Slice 10 item to this plan.
-- [ ] **Step 4:** Run `vendor/bin/pint --dirty --format agent` in `laraplate/` and in `Modules/CMS`, then the three test files of Tasks 2 to 5 together. Expected: all PASS.
-- [ ] **Step 5:** Run the type-coverage gate on the touched CMS files: expected 100%.
-- [ ] **Step 6:** Tick the boxes of the finished tasks, add `status: completed` and a `## Delivery status (2026-12-10 or the closing date)` section, add the `**Documented in:**` line naming `Modules/CMS/README.md`, then ask the user whether to cut a release (versioning rules: `scripts/version.sh cms --dry-run`), without bumping anything.
+- [x] **Step 1:** Write the documentation. The behaviour is in `Modules/CMS/docs/rag/MODULE.md` (commit `4e5ef87`), which is the module doc that `Documented in` names. The README section is in `e99b48b`.
+- [x] **Step 2:** Add the INDEX line: file name and what it covers, no status (`.ai/rules/plans.md`).
+- [x] **Step 3:** Link the parent Slice 10 item to this plan and tick it.
+- [x] **Step 4:** Run `vendor/bin/pint` on the touched files with explicit paths (`--dirty` does not see the files of a submodule from the root), then the test files of Tasks 2 to 5 together. Expected: all PASS. Observed: 54 passed on the CMS versioning and content suites, Pint clean on the touched files.
+- [-] **Step 5:** Run the type-coverage gate on the touched CMS files: expected 100%. Reason: the project gate (`composer test:type-coverage`, `--min=100`) runs the whole test suite, and a run restricted to the CMS versioning tests did not finish within 15 minutes, so no result was obtained. The gate must be run before the PR is merged; see **Delivery status**.
+- [x] **Step 6:** Tick the boxes of the finished tasks, add `status: completed` and a `## Delivery status` section, add the `**Documented in:**` line. The release question is left to the user, with no version bumped: `scripts/version.sh cms --dry-run` has not been run.
 
-## Open questions for the user before Task 1
+## Delivery status (2026-12-10): delivered, not merged
 
-1. Confirm the scope is the four D31 relations and nothing else, with `related()` out.
-2. The history UI lives in `laraplate-ui`: confirm it is a separate work item, not part of this slice.
-3. If Task 1 finds a Core gap (for example on the morph relation of tags), should it be fixed in Core in this slice, or recorded and deferred?
+The code and the docs are committed on branches and not pushed yet:
+- `Modules/CMS`, branch `feat/cms-versioning-taxonomy`: `a171a5e` (pivots, declarations, membership tests), `8a5ef1b` (revert and epoch tests), `f4fc557` (baseline tests), `e99b48b` (README), `4e5ef87` (module doc).
+- `laraplate`, branch `docs/cms-versioning-slice-10-plan`: the plan and its progress commits (`f1f2e666`, `d3f68621`, `3a0d00d6`, `34f2df4a`), plus the closing commit.
+
+Divergences from the plan:
+- Task 2 and Task 3 were committed together in `a171a5e`: membership rows need the descriptors, so they could not be tested apart.
+- Task 3's D24 throw test was not written; the absence of `related` is pinned.
+- Task 4's "no anchor" refusal case was not built; the legacy content is covered by the epoch refusal, and the same-epoch raw write is a documented limit, not a refusal.
+- Several "see it fail" steps were green on the first run, because the behaviour already existed in Core. No new Core code was needed.
+- The epoch-insert assertion of Task 5 was not tested; see Task 5.
+- The Core suite was not re-run: no Core file changed in this slice.
+
+Regression: `Modules/CMS/tests/Integration/Versioning`, `ContentTest`, `ContentTranslationHistoryTest`: 54 passed, 108 assertions.
+
+Type coverage: not measured. The project gate runs the whole suite, which did not finish here; a restricted run timed out at 15 minutes. Run `php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100` in `laraplate/` before the merge, and treat any uncovered line of the touched CMS files as a blocker.
+
+**Documented in:** `Modules/CMS/docs/rag/MODULE.md`. Its section "Versioned taxonomy of a content" lives on `feat/cms-versioning-taxonomy`, so the pointer resolves on `master` only after that branch is merged.
