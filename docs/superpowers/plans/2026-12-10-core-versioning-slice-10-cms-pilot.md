@@ -156,6 +156,6 @@ Divergences from the plan:
 
 Regression: `Modules/CMS/tests/Integration/Versioning`, `ContentTest`, `ContentTranslationHistoryTest`: 54 passed, 108 assertions.
 
-Type coverage: the touched CMS files are at 100%. The project gate (`php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100`, whole suite) reads 99.9%: seven files outside this slice are below 100% (listed in Task 6, Step 5). The gate is not green on this branch; the seven files need a decision before the merge.
+Type coverage: the touched CMS files are at 100%. The project gate (`php -d memory_limit=4G vendor/bin/pest --type-coverage --min=100`, whole suite) read 99.9% because of seven files outside this slice. Those seven were typed on fix branches, one per repository, off `master`: `fix/type-coverage-gate` in `Modules/Core` (`4567b739`), `fix/type-coverage-fix-status-resolver` in `Modules/SAO` (`3a4f8a5`), `fix/type-coverage-product-set-attribute` in `Modules/Shop` (`2a89f44`). With them the gate reads 100.0% and exits 0. Not merged: the gate must be run again on the merged `master` before the release.
 
 **Documented in:** `Modules/CMS/docs/rag/MODULE.md`. Its section "Versioned taxonomy of a content" lives on `feat/cms-versioning-taxonomy`, so the pointer resolves on `master` only after that branch is merged.
