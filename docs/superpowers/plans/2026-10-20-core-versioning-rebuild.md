@@ -44,7 +44,7 @@ Each slice is delivered, reviewed and closed before the next starts.
 - [x] **Slice 7 — Purge and recovery** (D35 `versions:purge-deleted` and `hard_deletes.expiration_days`, D29 `recover()` writing a `baseline` set, D60): `docs/superpowers/plans/2026-11-30-core-versioning-slice-7-purge-recovery.md`, in three parts (expiry, recovery, the backoffice page for superadmins).
 - [x] **Slice 8 — Compaction** (D18, D46, D59, the anchor check; replaces the D38 stub): `docs/superpowers/plans/2026-11-30-core-versioning-slice-8-compaction.md`, in four parts (anchors and preflight, merged diff, snapshot rewrite, commands).
 - [x] **Slice 9 — SAO ticket timeline** (`TicketTimelineService` after D18 and D20; it shows the sets before `compacted_before` as one compacted entry, D46): `docs/superpowers/plans/2026-12-04-sao-ticket-timeline.md`.
-- [ ] **Slice 10 — CMS pilot** (`Content::versionedRelations()` for categories, tags, locations, contributors, D31): CMS-scoped plan, after Slice 6 passes review.
+- [x] **Slice 10 — CMS pilot** (`Content::versionedRelations()` for categories, tags, locations, contributors, D31): `docs/superpowers/plans/2026-12-10-core-versioning-slice-10-cms-pilot.md`, in six tasks (pivots, declarations, revert, baselines, documentation). Delivered on `feat/cms-versioning-taxonomy` in `Modules/CMS` and not merged yet; the type-coverage gate still has to run before the merge.
 
 ---
 
