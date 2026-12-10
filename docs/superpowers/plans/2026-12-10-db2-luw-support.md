@@ -126,15 +126,15 @@ On LUW `Builder::getAllTables()` uses `compileGetAllTables()`, which reads `info
 - Produces on `DB2ExpressCGrammar`: `compileGetAllTables(): string` override (`SYSCAT.TABLES`, `TYPE = 'T'`, one `?` for the schema, same `schema.table` first column as today); `compileGetAllLuwViews(): string`; `compileGetAllLuwForeignKeys(): string` returning `table_schema`, `table_name`, `constraint_name` like `compileGetAllIbmiForeignKeys()`; `compileGetAllLuwTriggers(): string` returning `trigger_schema`, `trigger_name`; `compileDropTrigger(string $schema, string $trigger): string`.
 - `Builder::dropAllTables()` on `db2_expressc_odbc`: foreign keys, then triggers, then tables. `dropAllViews()` on LUW reads `compileGetAllLuwViews()`. The schema bound to `?` is upper-cased.
 
-- [ ] **Step 1: Write the failing tests** with `FakePDO`, as the existing drop tests do:
+- [x] **Step 1: Write the failing tests** with `FakePDO`, as the existing drop tests do:
   - `it('drops LUW foreign keys, then triggers, then tables')`: catalog rows for one foreign key on `order_lines`, one trigger on `orders`, tables `orders` and `order_lines`; assert the statement order `alter table ... drop constraint`, `drop trigger`, `drop table`, `drop table`.
   - `it('drops a trigger left inoperative by an earlier drop')`: a trigger row whose table no longer exists is still dropped.
   - `it('reads LUW views from SYSCAT')`.
   - `it('binds the schema upper-cased')`: configured `shop` binds `SHOP`.
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement** the grammar methods and the LUW arm of the builder, next to the IBM i arm (`isIbmi()` stays; add a private `isLuw()`).
-- [ ] **Step 4: Run the whole fork suite.**
-- [ ] **Step 5: Commit** `fix(schema): drop LUW foreign keys and triggers before tables`.
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement** the grammar methods and the LUW arm of the builder, next to the IBM i arm (`isIbmi()` stays; add a private `isLuw()`).
+- [x] **Step 4: Run the whole fork suite.**
+- [x] **Step 5: Commit** `fix(schema): drop LUW foreign keys and triggers before tables`.
 
 ### Task 4: `truncate ... immediate` and stored generated columns on LUW (branch `feat/luw-sql`, from `master`)
 
@@ -145,18 +145,18 @@ On LUW `Builder::getAllTables()` uses `compileGetAllTables()`, which reads `info
 **Interfaces:**
 - Produces: query `compileTruncate(Builder $query): array` returns `['truncate table <table> immediate' => []]` when the connection driver is `db2_expressc_odbc`, the inherited form otherwise. `DB2ExpressCGrammar` adds `StoredAs` and `VirtualAs` to its modifiers: `modifyStoredAs` gives ` generated always as (<expression>)`; `modifyVirtualAs` throws `LogicException` with `Db2 LUW has no virtual generated columns, use storedAs()`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `it('truncates LUW tables with immediate')` on `products`, and `it('keeps the plain truncate on IBM i')`.
   - `it('compiles a stored generated column on LUW')`: `$table->integer('total')->storedAs('price * quantity')` on `order_lines` contains `generated always as (price * quantity)`.
   - `it('refuses a virtual generated column on LUW')`.
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement**, and write the README section, stating that `truncate` must be the first statement of a unit of work on LUW (`SQL0428N`).
-- [ ] **Step 4: Run the whole fork suite.**
-- [ ] **Step 5: Commit** `feat(grammar): truncate immediate and stored generated columns on Db2 LUW`.
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement**, and write the README section, stating that `truncate` must be the first statement of a unit of work on LUW (`SQL0428N`).
+- [x] **Step 4: Run the whole fork suite.**
+- [x] **Step 5: Commit** `feat(grammar): truncate immediate and stored generated columns on Db2 LUW`.
 
 ### Task 4b: Integrate the LUW branches
 
-- [ ] **Step 1:** On the fork's `laraplate` branch, merge `feat/luw-odbc-connector`, `feat/luw-introspection`, `feat/luw-drop-all`, `feat/luw-sql` (each `--no-ff`), run the whole suite, push `laraplate` and the four topic branches.
+- [x] **Step 1:** On the fork's `laraplate` branch, merge `feat/luw-odbc-connector`, `feat/luw-introspection`, `feat/luw-drop-all`, `feat/luw-sql` (each `--no-ff`), run the whole suite, push `laraplate` and the four topic branches.
 
 ## Stage B. Laraplate
 
