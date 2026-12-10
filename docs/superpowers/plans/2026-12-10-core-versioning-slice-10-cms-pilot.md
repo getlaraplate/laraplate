@@ -64,9 +64,9 @@
 - The four relations are declared `RelationCoverage::Complete`: the attach, detach and sync paths are covered by the new tests (D57). Without `Complete`, a complete revert would refuse.
 - Task 4, cases "tags and categories restored": done (`ContentTaxonomyRevertTest`, 2 tests green).
 - Task 4, case "legacy content refused": **partly covered, one case open.** A revision written under an earlier schema epoch is refused with `EPOCH_CHANGED` (test in `ContentTaxonomyRevertTest`, commit `8a5ef1b`). The epoch fingerprint includes the descriptors (`versionedRelationDescriptors()`), so a content linked before the four relations were declared sits in an earlier epoch and is refused by this path.
-- Open: a link written with a raw query inside the same epoch has no membership row, and no history can show it. The probe (raw insert, field change, detach, revert) reports success, restores nothing and writes no revision. This is the raw-write limit of D42. Core is not changed: the history cannot detect it. Options for the user: document it as unsupported, or forbid raw writes to these pivots (for example through a CMS guard or review rule).
+- Open: a link written with a raw query inside the same epoch has no membership row, and no history can show it. The probe (raw insert, field change, detach, revert) reports success, restores nothing and writes no revision. This is the raw-write limit of D42. Core is not changed: the history cannot detect it. Decision taken: the limit is documented, not guarded. The CMS README gets a Versioning section (commit `e99b48b` in `Modules/CMS`) that names the limit and says to use the relation methods for every taxonomy write.
 - Task 5 (baselines and epochs): not started.
-- Task 6 (documentation, closing): not started.
+- Task 6 (documentation, closing): the README section is done (`e99b48b`); the plan's closing steps (ticks, delivery status, `Documented in`, INDEX line, release question) are not done.
 
 ### Task 2: The four pivots record membership
 
