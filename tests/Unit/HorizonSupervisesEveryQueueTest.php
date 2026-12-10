@@ -30,7 +30,10 @@ it('supervises every queue a job is dispatched to', function (): void {
 
     expect($literal->merge($configured)->unique()->diff($supervised)->values()->all())->toBe([]);
     expect(collect(config('horizon.defaults'))->pluck('connection')->unique()->values()->all())->toBe(['redis']);
-    expect(config('mes.queue.connection'))->toBe('redis');
+
+    $mesConfig = file_get_contents(base_path('Modules/MES/config/config.php'));
+    expect(preg_match("/env\\(\\s*'MES_QUEUE_CONNECTION'\\s*,\\s*'([^']*)'\\s*\\)/", (string) $mesConfig, $matches))->toBe(1);
+    expect($matches[1])->toBe('redis');
 
     foreach (['production', 'staging', 'local'] as $environment) {
         expect(array_keys(config("horizon.environments.{$environment}")))
