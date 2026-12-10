@@ -18,12 +18,12 @@ final class ModelColumnTags
 {
     /**
      * Columns that exist only on some database drivers, and so are absent from the SQLite schema of the tests while
-     * their tags are true on MySQL: `is_live` is the stored column MigrateUtils adds on MySQL and MariaDB only, for
-     * unique keys over live rows.
+     * their tags are true on MySQL: `is_live` is the stored column MigrateUtils adds on MySQL and MariaDB only and
+     * `live_key` the one it adds on Db2 only, for unique keys over live rows.
      *
      * @var list<string>
      */
-    private const array DRIVER_SPECIFIC_COLUMNS = ['is_live'];
+    private const array DRIVER_SPECIFIC_COLUMNS = ['is_live', 'live_key'];
 
     /**
      * The columns of the model's table that no tag declares, as `table.column`.
