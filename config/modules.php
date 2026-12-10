@@ -277,8 +277,6 @@ return [
     'cache' => [
         'enabled' => true,
         'driver' => null,
-        'key' => 'laravel-modules',
-        'lifetime' => 60,
     ],
 
     /*
