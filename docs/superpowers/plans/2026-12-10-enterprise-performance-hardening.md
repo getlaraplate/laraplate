@@ -39,6 +39,7 @@ Divergences from the plan:
 - Task 40: a failed import run is recorded in nullable `failed_at`/`failure` columns, not a new status case.
 - Task 41: closure proposals dedupe by outcome; the query bound is measured with unsatisfied policies; `threshold` evidence is left out of the outcome comparison.
 - Task 42: the tag reindex has its own `ReindexTaggedContentsRangeJob`; geocoding is bounded by `retryUntil` and a real backoff.
+- After delivery (2026-12-10): the index and column migrations this plan created (`add_notifications_read_index`, `add_version_history_indexes`, `add_model_embeddings_model_key_index`, `add_media_content_hash_column`, `add_contents_list_indexes`, `add_crm_name_indexes`, `add_erp_reporting_indexes`, `add_mes_time_window_indexes`, `add_sao_sweep_indexes`, `add_issues_synced_until_to_sao_project_bindings`, `add_failure_to_sao_import_runs`) were folded into the create migrations of their tables, per the pre-stable rule; the media `content_hash` backfill went with them. The VAT protocol and MES lot sequence tables keep their own create migrations.
 - Final review: `SubmitEInvoiceJob` uniqueness expires after `erp.einvoice.requeue_queued_after_minutes`, so `erp:einvoice:refresh-statuses` can re-dispatch a lost job; the VAT protocol counter is taken after the journal post; the MES lot sequence re-reads a lost creation race with a locking read. New lock queries inside existing `ConnectionScopedModels` transactions use that helper.
 
 ## Global Constraints
