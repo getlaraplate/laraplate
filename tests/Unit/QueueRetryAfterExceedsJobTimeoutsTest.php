@@ -59,3 +59,10 @@ it('ships a .env.example REDIS_QUEUE_RETRY_AFTER above every job and supervisor 
     expect(preg_match('/^REDIS_QUEUE_RETRY_AFTER=(\\d+)/m', $source, $match))->toBe(1);
     expect((int) $match[1])->toBeGreaterThan($longestTimeout());
 });
+
+it('ships a config/queue.php retry_after default above every job and supervisor timeout for the database and beanstalkd connections', function (string $variable) use ($longestTimeout): void {
+    $source = (string) file_get_contents(config_path('queue.php'));
+
+    expect(preg_match("/'retry_after' => \\(int\\) env\\('" . $variable . "', (\\d+)\\)/", $source, $match))->toBe(1);
+    expect((int) $match[1])->toBeGreaterThan($longestTimeout());
+})->with(['DB_QUEUE_RETRY_AFTER', 'BEANSTALKD_QUEUE_RETRY_AFTER']);
