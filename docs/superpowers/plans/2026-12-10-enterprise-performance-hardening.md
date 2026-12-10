@@ -70,7 +70,7 @@ Inputs the spec implies but no audit measured; each line's test is pinned to the
 **Interfaces:**
 - Produces: `VatProtocolSequence` (`company_id`, `register_type`, `fiscal_year_id`, `last_number`; unique on the first three) and `VatRegisterService::nextProtocolNumber(ConnectionScopedModels $models, int $company_id, string $register_type, int $fiscal_year_id): int` keeping its signature, implemented as `DocumentNumberAllocator::allocate()` does (`Modules/ERP/app/Services/Accounting/DocumentNumberAllocator.php:51-99`): lock the row with `lockForUpdate()->first()`, create it when missing and re-lock, increment, return.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```php
 it('allocates consecutive protocol numbers without a locking aggregate', function (): void {
@@ -83,19 +83,19 @@ it('allocates consecutive protocol numbers without a locking aggregate', functio
 it('seeds the counter from existing entries', function (): void { /* insert a VatRegisterEntry with protocol 7, run the migration seed step, expect last_number 7 and the next allocation 8 */ });
 ```
 
-- [ ] **Step 2: Run the test, expect FAIL** (`max(protocol_number)` query present)
+- [x] **Step 2: Run the test, expect FAIL** (`max(protocol_number)` query present)
 
 Run: `php artisan test --compact Modules/ERP/tests/Feature/Accounting/VatRegisterProtocolNumberTest.php`
 
-- [ ] **Step 3: Write the migration** (table, unique index, seed `last_number` from `MAX(protocol_number)` grouped by the triple), the model (`$fillable`, `casts()`), and rewrite `nextProtocolNumber()`.
+- [x] **Step 3: Write the migration** (table, unique index, seed `last_number` from `MAX(protocol_number)` grouped by the triple), the model (`$fillable`, `casts()`), and rewrite `nextProtocolNumber()`.
 
-- [ ] **Step 4: Run the test and the ERP accounting suite, expect PASS**
+- [x] **Step 4: Run the test and the ERP accounting suite, expect PASS**
 
 Run: `php artisan test --compact Modules/ERP/tests/Feature/Accounting`
 
-- [ ] **Step 5: On a PostgreSQL development database, post one taxed invoice from the backoffice and confirm no `0A000`**; record it in the task summary.
+- [-] **Step 5: On a PostgreSQL development database, post one taxed invoice from the backoffice and confirm no `0A000`** — not run: the developer database is not migrated or written by the agent; covered by the query-log assertion (no aggregate lock) and the savepoint race test; needs a PostgreSQL run before release.
 
-- [ ] **Step 6: Pint and commit in `Modules/ERP`**
+- [x] **Step 6: Pint and commit in `Modules/ERP`**
 
 ```bash
 vendor/bin/pint --format agent Modules/ERP/app/Services/Accounting/VatRegisterService.php Modules/ERP/app/Models/VatProtocolSequence.php Modules/ERP/database/migrations/2026_12_10_000100_create_erp_vat_protocol_sequences_table.php Modules/ERP/tests/Feature/Accounting/VatRegisterProtocolNumberTest.php
@@ -108,7 +108,7 @@ git -C Modules/ERP add -A && git -C Modules/ERP commit -m "fix(accounting): allo
 - Modify: `bootstrap/app.php:57-62` (remove `EnsureFrontendRequestsAreStateful::class` from the `web` append), `bootstrap/app.php:76-85` (remove it from the `auth` group)
 - Test: `tests/Feature/Http/StatefulRequestKeepsSessionTest.php`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```php
 it('keeps the session id and one stored session on a stateful request', function (): void {
@@ -125,13 +125,13 @@ it('keeps the session id and one stored session on a stateful request', function
 });
 ```
 
-- [ ] **Step 2: Run the test, expect FAIL** (second id differs)
+- [x] **Step 2: Run the test, expect FAIL** (second id differs)
 
-- [ ] **Step 3: Remove the middleware from both groups.** Then run `php artisan test --compact tests/Feature Modules/Core/tests/Feature/Auth Modules/Core/tests/Feature/Http`: if a test authenticates an `api/*` route by session cookie, add `$middleware->statefulApi();` in `bootstrap/app.php` instead of restoring the removed lines.
+- [x] **Step 3: Remove the middleware from both groups.** Then run `php artisan test --compact tests/Feature Modules/Core/tests/Feature/Auth Modules/Core/tests/Feature/Http`: if a test authenticates an `api/*` route by session cookie, add `$middleware->statefulApi();` in `bootstrap/app.php` instead of restoring the removed lines.
 
-- [ ] **Step 4: Run the test, expect PASS**
+- [x] **Step 4: Run the test, expect PASS**
 
-- [ ] **Step 5: Pint and commit in the application repository**
+- [x] **Step 5: Pint and commit in the application repository**
 
 ```bash
 vendor/bin/pint --format agent bootstrap/app.php tests/Feature/Http/StatefulRequestKeepsSessionTest.php
@@ -148,7 +148,7 @@ git add bootstrap/app.php tests/Feature/Http/StatefulRequestKeepsSessionTest.php
 **Interfaces:**
 - Produces supervisors in `horizon.defaults`: `supervisor-default` (`default`, `outbox`), `supervisor-ai-long` (`translations`, `media_analysis`, timeout 330), `supervisor-geocoding` (`geocoding`, 1 process), `supervisor-mes` (`mes`, `mes-machine`), `supervisor-imports` (`imports`, used by Task 12). Environments `production`, `staging`, `local`, each naming every default supervisor.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```php
 it('supervises every queue a job is dispatched to', function (): void {
@@ -165,13 +165,13 @@ it('supervises every queue a job is dispatched to', function (): void {
 });
 ```
 
-- [ ] **Step 2: Run the test, expect FAIL** listing `default`, `outbox`, `translations`, `media_analysis`, `geocoding`, `mes`, `mes-machine`
+- [x] **Step 2: Run the test, expect FAIL** listing `default`, `outbox`, `translations`, `media_analysis`, `geocoding`, `mes`, `mes-machine`
 
-- [ ] **Step 3: Add the supervisors and the `staging` environment; change the MES default connection; update MES README (`MES_QUEUE_CONNECTION` now defaults to `redis`, the `database` value needs a `queue:work database` process outside Horizon) and `.env.example`.**
+- [x] **Step 3: Add the supervisors and the `staging` environment; change the MES default connection; update MES README (`MES_QUEUE_CONNECTION` now defaults to `redis`, the `database` value needs a `queue:work database` process outside Horizon) and `.env.example`.**
 
-- [ ] **Step 4: Run the test and `tests/Unit/EnvExampleCoversConfigTest.php`, expect PASS**
+- [x] **Step 4: Run the test and `tests/Unit/EnvExampleCoversConfigTest.php`, expect PASS**
 
-- [ ] **Step 5: Pint and commit** (MES in `Modules/MES`, the rest in the application)
+- [x] **Step 5: Pint and commit** (MES in `Modules/MES`, the rest in the application)
 
 ### Task 4: `retry_after` above the longest job timeout
 
@@ -179,13 +179,13 @@ it('supervises every queue a job is dispatched to', function (): void {
 - Modify: `config/queue.php:70` (default `1000`), `.env.example:75` (`REDIS_QUEUE_RETRY_AFTER=1000`)
 - Test: `tests/Unit/QueueRetryAfterExceedsJobTimeoutsTest.php`
 
-- [ ] **Step 1: Write the failing test**: reflect every class under `Modules/*/app/Jobs` and `app/Jobs` implementing `ShouldQueue`, read its `timeout` property default (null means `config('scout.queue.timeout')` for `CommonSearchJob` subclasses, else 60), take the max with every `horizon.defaults.*.timeout` and `horizon.environments.*.*.timeout`, and assert `config('queue.connections.redis.retry_after') > $max`.
+- [x] **Step 1: Write the failing test**: reflect every class under `Modules/*/app/Jobs` and `app/Jobs` implementing `ShouldQueue`, read its `timeout` property default (null means `config('scout.queue.timeout')` for `CommonSearchJob` subclasses, else 60), take the max with every `horizon.defaults.*.timeout` and `horizon.environments.*.*.timeout`, and assert `config('queue.connections.redis.retry_after') > $max`.
 
-- [ ] **Step 2: Run, expect FAIL** (90 or 180 against 960)
+- [x] **Step 2: Run, expect FAIL** (90 or 180 against 960)
 
-- [ ] **Step 3: Set the defaults.** Mention the rule in `README.md` next to the queue section if one exists; otherwise in `Modules/Core/README.md` under queues.
+- [x] **Step 3: Set the defaults.** Mention the rule in `README.md` next to the queue section if one exists; otherwise in `Modules/Core/README.md` under queues.
 
-- [ ] **Step 4: Run, expect PASS. Commit in the application repository.**
+- [x] **Step 4: Run, expect PASS. Commit in the application repository.**
 
 ### Task 5: one `MqttMessageRouter` for the bridge and the ingest
 
@@ -193,7 +193,7 @@ it('supervises every queue a job is dispatched to', function (): void {
 - Modify: `Modules/MES/app/Providers/MESServiceProvider.php:116-117` (add `$this->app->singleton(MqttMessageRouter::class);`)
 - Test: `Modules/MES/tests/Feature/Machine/Mqtt/MqttRouterReloadReachesIngestTest.php`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```php
 it('routes a source created after startup once the bridge reloads', function (): void {
@@ -207,9 +207,9 @@ it('routes a source created after startup once the bridge reloads', function ():
 });
 ```
 
-- [ ] **Step 2: Run, expect FAIL** (`null`)
-- [ ] **Step 3: Register the singleton.**
-- [ ] **Step 4: Run the test and `Modules/MES/tests/Feature/Machine`, expect PASS. Pint, commit in `Modules/MES`.**
+- [x] **Step 2: Run, expect FAIL** (`null`)
+- [x] **Step 3: Register the singleton.**
+- [x] **Step 4: Run the test and `Modules/MES/tests/Feature/Machine`, expect PASS. Pint, commit in `Modules/MES`.**
 
 ### Task 6: `ProcessMachineMessageJob` unique, idempotent, not expiring
 
@@ -218,10 +218,10 @@ it('routes a source created after startup once the bridge reloads', function ():
 - Modify: `Modules/MES/app/Machine/MachineWatchdog.php:174-179` (`->select(['id', 'source_id'])` before `each`)
 - Test: `Modules/MES/tests/Feature/Jobs/ProcessMachineMessageJobDedupTest.php`
 
-- [ ] **Step 1: Write the failing tests**: (a) `Queue::fake()`, dispatch twice for one pending message, `Queue::assertPushed(ProcessMachineMessageJob::class, 1)`; (b) a `Processed` message handled again calls `MachineMessageProcessor::process` zero times (Mockery spy); (c) `retryUntil` method no longer exists (`method_exists` false); (d) the watchdog sweep's query selects only `id, source_id` (query log).
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement.** Keep `$tries = 0` and `$maxExceptions = 3` (`ProcessMachineMessageJob.php:41-43`).
-- [ ] **Step 4: Run the test and `Modules/MES/tests/Feature/Jobs`, expect PASS. Pint, commit in `Modules/MES`.**
+- [x] **Step 1: Write the failing tests**: (a) `Queue::fake()`, dispatch twice for one pending message, `Queue::assertPushed(ProcessMachineMessageJob::class, 1)`; (b) a `Processed` message handled again calls `MachineMessageProcessor::process` zero times (Mockery spy); (c) `retryUntil` method no longer exists (`method_exists` false); (d) the watchdog sweep's query selects only `id, source_id` (query log).
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement.** Keep `$tries = 0` and `$maxExceptions = 3` (`ProcessMachineMessageJob.php:41-43`).
+- [x] **Step 4: Run the test and `Modules/MES/tests/Feature/Jobs`, expect PASS. Pint, commit in `Modules/MES`.**
 
 ### Task 7: `TranslateModelJob` survives throttling
 
@@ -230,10 +230,10 @@ it('routes a source created after startup once the bridge reloads', function ():
 - Modify: `Modules/AI/config/config.php` (new key next to `features.embeddings.retry_until_minutes:55`), `Modules/AI/README.md`
 - Test: `Modules/AI/tests/Feature/Jobs/TranslateModelJobRetryTest.php`
 
-- [ ] **Step 1: Write the failing test**: `retryUntil()` is at least 1439 minutes ahead; `(new ReflectionClass(TranslateModelJob::class))->hasProperty('tries')` is false; `maxExceptions` is 3; with `RateLimiter::for('translations', fn () => Limit::perMinute(0))`, calling the `RateLimited` instance from `middleware()` directly with a Mockery spy for `$next` and a `Mockery::mock(Job::class)` expecting `release()` once leaves the model untranslated and the spy uncalled.
-- [ ] **Step 2: Run, expect FAIL**
-- [ ] **Step 3: Implement, document the key in the AI README (same style as the embeddings entry).**
-- [ ] **Step 4: Run, expect PASS. Pint, commit in `Modules/AI`.**
+- [x] **Step 1: Write the failing test**: `retryUntil()` is at least 1439 minutes ahead; `(new ReflectionClass(TranslateModelJob::class))->hasProperty('tries')` is false; `maxExceptions` is 3; with `RateLimiter::for('translations', fn () => Limit::perMinute(0))`, calling the `RateLimited` instance from `middleware()` directly with a Mockery spy for `$next` and a `Mockery::mock(Job::class)` expecting `release()` once leaves the model untranslated and the spy uncalled.
+- [x] **Step 2: Run, expect FAIL**
+- [x] **Step 3: Implement, document the key in the AI README (same style as the embeddings entry).**
+- [x] **Step 4: Run, expect PASS. Pint, commit in `Modules/AI`.**
 
 ### Task 8: posting markers written inside the posting transaction
 
@@ -242,7 +242,7 @@ it('routes a source created after startup once the bridge reloads', function ():
 - Modify: `Modules/ERP/app/Services/Inventory/DeliveryNoteInventoryService.php:114` (same for `inventory_posted_at`)
 - Test: `Modules/ERP/tests/Feature/Accounting/InvoicePostingIdempotencyTest.php`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```php
 it('posts once even when the caller never saves the marker', function (): void {
@@ -256,9 +256,9 @@ it('posts once even when the caller never saves the marker', function (): void {
 ```
 Same shape for the delivery note (`StockMovement` count 1).
 
-- [ ] **Step 2: Run, expect FAIL** (2 journal entries)
-- [ ] **Step 3: Implement both updates.**
-- [ ] **Step 4: Run the test and `Modules/ERP/tests/Feature/Accounting Modules/ERP/tests/Feature/Inventory`, expect PASS. Pint, commit in `Modules/ERP`.**
+- [x] **Step 2: Run, expect FAIL** (2 journal entries)
+- [x] **Step 3: Implement both updates.**
+- [x] **Step 4: Run the test and `Modules/ERP/tests/Feature/Accounting Modules/ERP/tests/Feature/Inventory`, expect PASS. Pint, commit in `Modules/ERP`.**
 
 ## Phase 1: queue platform and limiters (T1, T2)
 
@@ -269,10 +269,10 @@ Same shape for the delivery note (`StockMovement` count 1).
 - Modify: `Modules/Core/config/config.php:25-28` (add `indexing_per_worker` from `INDEXING_QUEUE_RATE_PER_MINUTE` default 300, `indexing_global` from `INDEXING_QUEUE_GLOBAL_RATE_PER_MINUTE` default 1200), `Modules/Core/README.md`, `.env.example`
 - Test: `Modules/Core/tests/Feature/Search/IndexingRateLimiterTest.php`
 
-- [ ] **Step 1: Write the failing test**: with `app()->detectEnvironment(fn () => 'production')`, `RateLimiter::limiter('indexing')()` returns two `Limit`s; the first key starts with `indexing.worker.` and contains `(string) getmypid()`; the maxAttempts are the configured values.
-- [ ] **Step 2: Run, expect FAIL** (key `indexing.worker`)
-- [ ] **Step 3: Implement**: `->by('indexing.worker.' . gethostname() . '.' . getmypid())`.
-- [ ] **Step 4: Run the test and `EnvExampleCoversConfigTest`, expect PASS. Pint, commit in `Modules/Core`; `.env.example` in the application.**
+- [x] **Step 1: Write the failing test**: with `app()->detectEnvironment(fn () => 'production')`, `RateLimiter::limiter('indexing')()` returns two `Limit`s; the first key starts with `indexing.worker.` and contains `(string) getmypid()`; the maxAttempts are the configured values.
+- [x] **Step 2: Run, expect FAIL** (key `indexing.worker`)
+- [x] **Step 3: Implement**: `->by('indexing.worker.' . gethostname() . '.' . getmypid())`.
+- [x] **Step 4: Run the test and `EnvExampleCoversConfigTest`, expect PASS. Pint, commit in `Modules/Core`; `.env.example` in the application.**
 
 ### Task 10: embeddings backfill drains instead of expiring
 
