@@ -172,13 +172,13 @@ Laraplate work goes in a worktree per repository off `master`, one pull request 
 - Produces: `Db2Drivers::isLuw(string $driver): bool`, true only for `db2_expressc_odbc`; class doc no longer says every arm emits IBM i SQL. Connection `db2_luw`: `driver` `db2_expressc_odbc`, `driverName` `env('DB2_LUW_ODBC_DRIVER', '')` (empty is valid with the `ibm-db2` build), `host`/`port` (default `50000`)/`database`/`username`/`password`/`prefix`/`schema` from the same `DB_*` keys as `db2`, `quote_reserved_words` and `schema_transactions` `true`, `date_format` `Y-m-d H:i:s`, `options` `PDO::ATTR_CASE => PDO::CASE_LOWER`, no `odbc_keywords`, no `ccsid` (the database codeset is UTF-8).
 - `phpunit.db2.xml`: `DB_CONNECTION` `db2` stays the default but is no longer forced, so `DB_CONNECTION=db2_luw` selects LUW; a new forced `DB2_TEST_RUN=1`. `TestEnvironmentGuard` refuses a run with `DB2_TEST_RUN=1` whose default connection is not a Db2 driver, with a message naming the connection: without force, a shell `DB_CONNECTION=mysql` would otherwise send `RefreshDatabase` to that database.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - `isLuw` true for `db2_expressc_odbc`, false for both IBM i drivers and for `oracle`.
   - `it('refuses a db2 test run on a non-Db2 connection')`: `DB2_TEST_RUN=1` with default connection driver `mysql` throws; with `db2_expressc_odbc` passes; without `DB2_TEST_RUN` nothing changes.
-- [ ] **Step 2: Run and see them fail.**
-- [ ] **Step 3: Implement**; `composer update easi-power/laravel-db2` picks the new `laraplate` head; document `DB2_LUW_ODBC_DRIVER` in `.env.example` (commented, existing style) and in the Core README env table: optional, ignored by the `ibm-db2` `pdo_odbc` build, needed only through unixODBC with an `ODBC64` `libdb2o.so`.
-- [ ] **Step 4: Run** the two test files and `composer test:type-coverage`.
-- [ ] **Step 5: Commit** (Core and root, separate branches and pull requests).
+- [x] **Step 2: Run and see them fail.**
+- [x] **Step 3: Implement**; `composer update easi-power/laravel-db2` picks the new `laraplate` head; document `DB2_LUW_ODBC_DRIVER` in `.env.example` (commented, existing style) and in the Core README env table: optional, ignored by the `ibm-db2` `pdo_odbc` build, needed only through unixODBC with an `ODBC64` `libdb2o.so`.
+- [x] **Step 4: Run** the two test files and `composer test:type-coverage`.
+- [x] **Step 5: Commit** (Core and root, separate branches and pull requests).
 
 ### Task 6: Single-event triggers and `live_key` unique indexes on Db2
 
