@@ -139,7 +139,7 @@ final class AdminPanelProvider extends PanelProvider
             // Native bell reading the shared `notifications` table (same store the SPA
             // tray uses), so import-finished notifications surface in the backoffice too.
             ->databaseNotifications()
-            ->databaseNotificationsPolling('30s')
+            ->databaseNotificationsPolling('60s')
             // MIDDLEWARES
             ->middleware([
                 EncryptCookies::class,
