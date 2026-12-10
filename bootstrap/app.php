@@ -16,7 +16,6 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Modules\Core\Helpers\ValidationExceptionDescriber;
 use Modules\Core\Overrides\ContextualValidationException;
 
@@ -56,7 +55,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(
             append: [
-                EnsureFrontendRequestsAreStateful::class,
                 'auth.session',
             ],
             remove: [],
@@ -77,7 +75,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
             AddQueuedCookiesToResponse::class,
             StartSession::class,
             ShareErrorsFromSession::class,
-            EnsureFrontendRequestsAreStateful::class,
             PreventRequestForgery::class,
             SubstituteBindings::class,
             'auth.session',

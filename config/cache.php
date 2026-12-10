@@ -98,7 +98,7 @@ return [
             'driver' => 'failover',
             'stores' => [
                 'redis',
-                'array',
+                'database',
             ],
         ],
     ],
