@@ -1,7 +1,7 @@
 # Core: who a version is attributed to
 
 **Date:** 2026-10-22  
-**Status:** Draft. Implementation is blocked until `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md` is complete.  
+**Status:** Approved 2026-12-14, delivered. See the plan's delivery status for the divergences.  
 **Module:** `Modules/Core`  
 **First consumer:** Shop auctions, where support stops a customer's auto-bid from Filament and the version must name the person who did it.
 
