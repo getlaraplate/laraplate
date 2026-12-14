@@ -53,14 +53,14 @@
 ### Task 2: Write the failing tests
 
 **Files:**
-- Create: `Modules/Core/tests/Unit/Versioning/VersionActorResolverTest.php`
+- Create: `Modules/Core/tests/Integration/Versioning/VersionActorResolverTest.php`
 - Create: `Modules/Core/tests/Integration/Versioning/VersionActorAttributionTest.php`
 - Create, if the audit needs it: a model in `Modules/Core/tests/Stubs/` with a `user_id` of another meaning
 
-- [ ] **Step 1: Resolver cases.** Explicit actor beats session; session beats system; system when nobody is signed in; `null` without the service account.
-- [ ] **Step 2: End-to-end cases.** A system actor declared on the set is kept inside a request with a signed-in user. Membership rows follow the same resolver. The set's `actor` and the version rows' user agree.
-- [ ] **Step 3: Foreign `user_id`.** A model whose `user_id` has another meaning is not attributed to that user, as the audit decided.
-- [ ] **Step 4: Run them and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning/VersionActorResolverTest.php Modules/Core/tests/Integration/Versioning/VersionActorAttributionTest.php`. Expected: FAIL.
+- [x] **Step 1: Resolver cases.** Explicit actor beats session; session beats system; system when nobody is signed in; `null` without the service account.
+- [x] **Step 2: End-to-end cases.** A system actor declared on the set is kept inside a request with a signed-in user. Membership rows follow the same resolver. The set's `actor` and the version rows' user agree.
+- [x] **Step 3: Foreign `user_id`.** A model whose `user_id` has another meaning is not attributed to that user, as the audit decided.
+- [x] **Step 4: Run them and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning/VersionActorResolverTest.php Modules/Core/tests/Integration/Versioning/VersionActorAttributionTest.php`. Expected: FAIL.
 
 ### Task 3: The resolver
 
@@ -68,11 +68,11 @@
 - Create: the resolver class in `Modules/Core/app/Versioning/`
 - Modify: `VersionChange`, `HasVersions`, `HasVersionedRelations`, `VersionWriter`, as Task 1 found them
 
-- [ ] **Step 1: Create the resolver** with the order of the spec: explicit set actor, signed-in user, system service account, `null`.
-- [ ] **Step 2: Resolve the system account** from `config('permission.users.system')`, cached for the request. A missing account gives `null` and never throws.
-- [ ] **Step 3: Wire it** into `VersionChange` and `HasVersionedRelations` in place of the direct read of the model attribute. Split the two jobs of `getUserForeignKeyName()` if the audit asked for it.
-- [ ] **Step 4: Run the tests of Task 2 and the versioning suites.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning Modules/Core/tests/Integration/Versioning`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(core): resolve the author of a version from the set, the session or the system`.
+- [x] **Step 1: Create the resolver** with the order of the spec: explicit set actor, signed-in user, system service account, `null`.
+- [x] **Step 2: Resolve the system account** from `config('permission.users.system')`, cached for the request. A missing account gives `null` and never throws.
+- [x] **Step 3: Wire it** into `VersionChange` and `HasVersionedRelations` in place of the direct read of the model attribute. Split the two jobs of `getUserForeignKeyName()` if the audit asked for it.
+- [x] **Step 4: Run the tests of Task 2 and the versioning suites.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning Modules/Core/tests/Integration/Versioning`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(core): resolve the author of a version from the set, the session or the system`.
 
 ### Task 4: Models the audit flagged
 
