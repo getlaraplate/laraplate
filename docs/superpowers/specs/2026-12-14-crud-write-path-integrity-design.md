@@ -47,7 +47,7 @@ The lock and pending-deletion guards from `laracore#108` stay as they are: they 
 
 ### D3. `publish` is enforced on the validity columns
 
-A write that changes `valid_from` or `valid_to` of a model with `HasValidity` requires the permission `publish` on that model, through the CRUD (once the columns have rules) and through the Filament `publish` / `unpublish` table actions. The approval still decides whether the change is live; the permission decides who may ask. Superadmin and the wildcard follow the existing permission rules.
+A write that changes `valid_from` or `valid_to` of a model with `HasValidity` requires the permission `publish` on that model, through the CRUD (`Content` carries the columns in its rules) and through the Filament `publish` / `unpublish` table actions. The approval still decides whether the change is live; the permission decides who may ask. Superadmin and the wildcard follow the existing permission rules.
 
 ### D4. The `relation` filter node targets the same related record
 
@@ -59,7 +59,7 @@ A write that changes `valid_from` or `valid_to` of a model with `HasValidity` re
 
 ### D6. `Taxonomy` follows `Content`
 
-`Taxonomy` takes the same live-protection logic as `Content` (`wasPublishedOrScheduled`, the stored state counts): clearing a date of a live taxonomy is captured.
+`Taxonomy` (an abstract model of Core; `Category` is its concrete subclass in CMS) takes the same live-protection logic as `Content` (`wasPublishedOrScheduled`, the stored state counts): clearing a date of a live taxonomy is captured.
 
 ### D7. `DynamicEntity` reads the signedness from the schema
 
@@ -85,3 +85,5 @@ Not taken: saved queries (covered by `#[FilterScope]`), per-field review (possib
 - D1 and D2 change the shape of a `Modification` (`translations` and `relations` keys). Existing modifications keep their shape and still apply.
 - D1 makes translation writes reachable over HTTP and through the AI tools. The approval staging and the `lock_version` rule ship in the same change, never apart.
 - D3 changes who may call a route: it is announced in the module docs and the release notes.
+
+**Built as:** D3 covers `Content` in the CRUD; the dates of a `Taxonomy` stay writable through the model and Filament only.

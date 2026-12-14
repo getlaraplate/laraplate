@@ -379,6 +379,16 @@ account.
 - The keyed hash matches under every key of the keyring and does not depend on `APP_KEY`.
 - No erased value in item reports, exclusions, notes or logs.
 
+## Addendum 2026-12-14: personal data export per subject
+
+Source: the Koineo comparison (2026-12-11), where a privacy service follows the foreign-key graph from a subject and exports or anonymizes it. Not built; to be settled **before Task 2** of the erasure plan, because the classification the export needs is the one erasure needs.
+
+- Each model declares its personal columns, the strategy for each (clear, replace, keep for a legal duty) and the explicit Eloquent path from a subject to its rows. Modules register with Core the way they register hierarchy cascades (`OwnerCascadeRegistry`); paths are declared, never guessed from the schema.
+- A subject is a user or a CRM contact. Two commands: `privacy:export {subject}` (a JSON archive of the classified columns and their files) and the erasure command of this spec, which reads the same declarations.
+- An architecture test on the model of `PolymorphicColumnsAreClassifiedTest` fails the build when a candidate column (name, email, phone, address, birth date, tax code, IP) is not classified.
+- The export honours the permissions of the person who runs it, writes nothing but the archive, and records who exported whom and when.
+- Size: M for live data; L once history and search indexes are included.
+
 ## Open points
 
 Verified in the code on 2026-10-13. The proposed solutions were confirmed by the owner on 2026-10-13 and are
