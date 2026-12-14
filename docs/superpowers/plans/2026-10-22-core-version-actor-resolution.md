@@ -1,8 +1,13 @@
+---
+status: completed
+created_on: 2026-10-22
+module: core
+---
 # Core Version Actor Resolution Implementation Plan
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
 
-**Status:** Open. The versioning rebuild (`docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md`) is complete (61 of 61 steps), so the plan is unblocked and Task 1 re-baselines it against the rebuilt code. Task 5 is the impersonator addendum of 2026-12-14 and needs Task 3.
+**Status:** Completed 2026-12-14. See the delivery status at the end.
 
 **Goal:** A version row is attributed to the explicit actor of its version set, else the signed-in user, else the system service account, else nobody.
 
@@ -76,9 +81,9 @@
 
 ### Task 4: Models the audit flagged
 
-- [ ] **Step 1: One change per flagged model,** each with its own test, in its own module repository. Skip the task and say so here if the audit flagged none.
-- [ ] **Step 2: Run the suites of every touched module.**
-- [ ] **Step 3: Commit** in each touched module repository.
+- [-] **Step 1: One change per flagged model,** each with its own test, in its own module repository. Skip the task and say so here if the audit flagged none. Skipped: no model needed a change, removing the attribute fixed `Contributor`, `ImportSession` and `MediaDraft` by itself.
+- [-] **Step 2: Run the suites of every touched module.** Skipped with Step 1: no module besides Core was touched.
+- [-] **Step 3: Commit** in each touched module repository. Skipped with Step 1.
 
 ### Task 5: The impersonator in the history entry (addendum 2026-12-14)
 
@@ -91,21 +96,37 @@
 - Consumes: the resolver of Task 3 and the finding of Task 1 Step 4.
 - Produces: `VersionSetOptions::$impersonator` as `public Model|int|null $impersonator = null` and `VersionSetOptions::impersonatorId(): ?int` (included in `semanticallyEquals()`); the resolver method `impersonatorId(): ?int`, which reads the real user only when the session is impersonating and is `null` otherwise; a nullable `impersonator_id` on a version set and on its version rows; a `impersonator_id` key in each entry of the history payload.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `it('stores the impersonator next to the effective user on a write under impersonation')`.
   - `it('stores a null impersonator on a write without impersonation')`.
   - `it('keeps the reverting user and impersonator of a revert as its own pair')`.
   - `it('carries both ids in the history payload')`.
   - `it('keeps nested sets in one request on the same pair')` (a set opened inside another inherits both).
-- [ ] **Step 2: Run them and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning/ImpersonatorResolutionTest.php Modules/Core/tests/Integration/Versioning/ImpersonatorAttributionTest.php Modules/Core/tests/Feature/Crud/HistoryImpersonatorTest.php`. Expected: FAIL.
-- [ ] **Step 3: Add the column** to both create migrations and the model casts; version rows take the set's value the way they take its actor (read `ActiveVersionSet` and `VersionWriter` to see where the version row's `user_id` is filled and fill `impersonator_id` in the same place).
-- [ ] **Step 4: Add `impersonatorId()` to the resolver** and pass it into `VersionSetOptions` wherever Task 3 passes the actor, nested and reverting sets included.
-- [ ] **Step 5: Expose it:** the `history()` payload gets `impersonator_id` per entry; the Filament history list shows "by X (as Y)" when it is set (the label in the language files, as the siblings are).
-- [ ] **Step 6: Run the tests of this task, the Versioning suites and `composer test:type-coverage`.** Expected: PASS, 100%. Run `php artisan migrate:fresh` on a scratch SQLite database to prove the create migrations. Pint on the touched files.
-- [ ] **Step 7: Commit** `feat(core): record the impersonator behind a version`.
+- [x] **Step 2: Run them and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning/ImpersonatorResolutionTest.php Modules/Core/tests/Integration/Versioning/ImpersonatorAttributionTest.php Modules/Core/tests/Feature/Crud/HistoryImpersonatorTest.php`. Expected: FAIL.
+- [x] **Step 3: Add the column** to both create migrations and the model casts; version rows take the set's value the way they take its actor (read `ActiveVersionSet` and `VersionWriter` to see where the version row's `user_id` is filled and fill `impersonator_id` in the same place).
+- [x] **Step 4: Add `impersonatorId()` to the resolver** and pass it into `VersionSetOptions` wherever Task 3 passes the actor, nested and reverting sets included.
+- [x] **Step 5: Expose it** (payload only, no Filament list exists): the `history()` payload gets `impersonator_id` per entry; the Filament history list shows "by X (as Y)" when it is set (the label in the language files, as the siblings are).
+- [x] **Step 6: Run the tests of this task, the Versioning suites and `composer test:type-coverage`.** Expected: PASS, 100%. Run `php artisan migrate:fresh` on a scratch SQLite database to prove the create migrations. Pint on the touched files.
+- [x] **Step 7: Commit** `feat(core): record the impersonator behind a version`.
 
 ### Task 6: Consumer cleanup and documentation
 
-- [ ] **Step 1: Shop auction.** If the auction configuration model still overrides `getVersionUserId()`, remove the override and keep its test green.
-- [ ] **Step 2: Documentation.** Update the versioning section of `Modules/Core/docs/rag/MODULE.md` with the resolution order and the impersonator column, and the Core README only if it names the old rule.
-- [ ] **Step 3: Close the plan.** Add the delivery status with the divergences from this plan and a `**Documented in:**` line naming the Core docs. Tick the steps above.
+- [-] **Step 1: Shop auction.** Skipped: no Shop auction override of `getVersionUserId()` exists. If the auction configuration model still overrides `getVersionUserId()`, remove the override and keep its test green.
+- [x] **Step 2: Documentation.** Update the versioning section of `Modules/Core/docs/rag/MODULE.md` with the resolution order and the impersonator column, and the Core README only if it names the old rule.
+- [x] **Step 3: Close the plan.** Add the delivery status with the divergences from this plan and a `**Documented in:**` line naming the Core docs. Tick the steps above.
+
+## Delivery status (2026-12-14): delivered
+
+Tasks 1 to 3, 5 and 6 are done; Task 4 and Task 6 Step 1 are `- [-]`: the audit found no model that needed a change and no Shop auction override exists. The code is in `laracore` (branch `feat/version-actor-resolution`); the decisions come from the execution ledger.
+
+**Documented in:** `Modules/Core/docs/rag/VERSIONING_DEVELOPER.md` (section Who a version is attributed to; the history payload), `Modules/Core/docs/rag/MODULE.md` (versioning paragraph).
+
+**Divergences from the plan.**
+- The impersonator is not a `VersionSetOptions` field and not in `semanticallyEquals()`: `ActiveVersionSet::versionSet()` derives it as `impersonatorFor(actorId)`, only when the set's actor is the user the session acts as. It is read from `ImpersonateManager` (session), so queue and console runs have none, and an impersonator equal to the actor is not recorded (another guard acting as the impersonator).
+- No index on `impersonator_id`: nothing filters by it in v1.
+- No Filament history list exists in Core, CMS, SAO or ERP, so only the history payload exposes it; "by X (as Y)" is for the UI consumers. The payload now carries `user_id` as well, hidden everywhere else, still gated by the `history` permission (an additive API change).
+- The system service account stands in only for the console. An anonymous web request has no author; a miss of the lookup is remembered until the seeder calls `forgetSystemAccount()`.
+- A set opened without an actor resolves it once and stores it; its rows copy the set's value, so set and rows always agree.
+- The model attribute `user_id` no longer takes part, with no opt-in.
+
+**Deferred.** `impersonator_id` is visible to every holder of `history` (restricting it to superadmins or `impersonate` is a product choice); the actor of a revert of another root nested in a set with a different actor stays the session user; UUID user keys are not supported by the resolver; a soft-deleted `system` account is still found.
