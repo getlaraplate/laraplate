@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.22.0] - 2026-12-14
+
+### 📚 Documentation
+
+- *(plans)* Record the folded migrations of the enterprise performance hardening plan
+- *(plans)* Record slice 10 CMS pilot progress and the legacy-link gap
+- *(plans)* Split the legacy-link gap of slice 10 into covered and open parts
+- *(plans)* Record the documented raw-write limit of slice 10
+- *(plans)* Record the slice 10 baseline tests as done
+- *(plans)* Close the CMS pilot plan of Core versioning slice 10
+- *(plans)* Record the type-coverage result of slice 10
+- *(plans)* Record the type-coverage fixes of slice 10
+- *(plans)* Record the merge of slice 10 and its fix PRs
+- *(plans)* Plan Db2 LUW support (phase 2) from the connection spike
+- *(plans)* Switch Db2 LUW to pdo_odbc built for ibm-db2
+- *(plans)* Tick Db2 LUW fork tasks 3, 4 and 4b
+- *(plans)* Tick Db2 LUW task 5
+- *(plans)* Spec and plan for the CRUD write path integrity
+- *(plans)* The delete route keeps forceDelete
+- *(plans)* Close the CRUD write path integrity tasks and add the follow-up specs
+
+### ⚙️ Miscellaneous Tasks
+
+- *(modules)* Bump modules and Filament to v5.12.5
+- *(deps)* Bump the laravel-oci8 fork to 30f06ef
+- *(modules)* Bump CMS, Core, SAO and Shop submodules
+- *(composer)* Update laravel-oci8 reference and timestamp in composer.lock
+- *(deps)* Take the Oracle driver from yajra/laravel-oci8 13.16
+- *(deps)* Update composer and npm dependencies, bump CMS and Core submodules
+- *(modules)* Bump CMS and Core submodules
+
 ## [1.21.2] - 2026-12-10
 
 ### 🐛 Bug Fixes
