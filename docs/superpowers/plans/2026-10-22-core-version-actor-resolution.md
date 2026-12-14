@@ -124,9 +124,10 @@ Tasks 1 to 3, 5 and 6 are done; Task 4 and Task 6 Step 1 are `- [-]`: the audit 
 **Divergences from the plan.**
 - The impersonator is not a `VersionSetOptions` field and not in `semanticallyEquals()`: `ActiveVersionSet::versionSet()` derives it as `impersonatorFor(actorId)`, only when the set's actor is the user the session acts as. It is read from `ImpersonateManager` (session), so queue and console runs have none, and an impersonator equal to the actor is not recorded (another guard acting as the impersonator).
 - No index on `impersonator_id`: nothing filters by it in v1.
+- `impersonator_id` is visible to every holder of `history`, like `user_id`: whoever may know who acted may know who stood behind them (maintainer ruling 2026-12-14).
 - No Filament history list exists in Core, CMS, SAO or ERP, so only the history payload exposes it; "by X (as Y)" is for the UI consumers. The payload now carries `user_id` as well, hidden everywhere else, still gated by the `history` permission (an additive API change).
 - The system service account stands in only for the console. An anonymous web request has no author; a miss of the lookup is remembered until the seeder calls `forgetSystemAccount()`.
 - A set opened without an actor resolves it once and stores it; its rows copy the set's value, so set and rows always agree.
 - The model attribute `user_id` no longer takes part, with no opt-in.
 
-**Deferred.** `impersonator_id` is visible to every holder of `history` (restricting it to superadmins or `impersonate` is a product choice); the actor of a revert of another root nested in a set with a different actor stays the session user; UUID user keys are not supported by the resolver; a soft-deleted `system` account is still found.
+**Deferred.** The actor of a revert of another root nested in a set with a different actor stays the session user; UUID user keys are not supported by the resolver; a soft-deleted `system` account is still found.
