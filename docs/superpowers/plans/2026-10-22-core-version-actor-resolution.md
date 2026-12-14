@@ -2,7 +2,7 @@
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
 
-**Status:** Blocked until `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md` is complete, every slice. Do not start before.
+**Status:** Open. The versioning rebuild (`docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md`) is complete (61 of 61 steps), so the plan is unblocked and Task 1 re-baselines it against the rebuilt code. Task 5 is the impersonator addendum of 2026-12-14 and needs Task 3.
 
 **Goal:** A version row is attributed to the explicit actor of its version set, else the signed-in user, else the system service account, else nobody.
 
@@ -10,7 +10,7 @@
 
 **Architecture:** One resolver class in Core's versioning namespace. `VersionChange` and `HasVersionedRelations` call it instead of reading the model attribute directly, and the version row takes the same value as the set's `actor`. Names and signatures are confirmed in Task 1 against the rebuilt code, which this plan cannot see yet.
 
-**Tech Stack:** PHP 8.5, Laravel 12, Pest. Modules: `Core`; `ERP`, `CMS`, `MES`, `SAO` only if the audit of Task 1 finds a model that needs a change.
+**Tech Stack:** PHP 8.5, Laravel 13, Pest. Modules: `Core`; `ERP`, `CMS`, `MES`, `SAO` only if the audit of Task 1 finds a model that needs a change.
 
 ## Global Constraints
 
@@ -30,7 +30,7 @@
 - [ ] **Step 1: Confirm the rebuild is closed.** Every slice of `2026-10-20-core-versioning-rebuild.md` is ticked and the plan carries its delivery status. If not, stop.
 - [ ] **Step 2: Re-read the files above.** Note in this plan where a fact in the spec's "What the code does today" no longer holds.
 - [ ] **Step 3: Audit the models.** List every class that uses `HasVersions`, whether it has a `user_id` attribute and what that attribute means. Record the table here. Decide the first open point of the spec (model attribute as opt-in, or removed) and write the decision here.
-- [ ] **Step 4: Check impersonation.** Find how an impersonating session sets the signed-in user and record whether the author is the impersonator or the impersonated. Settle the fourth open point of the spec.
+- [ ] **Step 4: Check impersonation.** Find how an impersonating session sets the signed-in user and record whether the author is the impersonator or the impersonated. Settle the fourth open point of the spec. Starting points: `Modules/Core/app/Models/User.php` (`isImpersonated()`, `getImpersonator()`, the `Lab404\Impersonate` trait), `ImpersonateUserAction`, `LeaveImpersonationAction`, the events `UserImpersonated` and `UserLeftImpersonation`. Record here which user `auth()->user()` returns during an impersonation and where the real user is read from; Task 5 builds on it.
 
 ### Task 2: Write the failing tests
 
@@ -62,8 +62,32 @@
 - [ ] **Step 2: Run the suites of every touched module.**
 - [ ] **Step 3: Commit** in each touched module repository.
 
-### Task 5: Consumer cleanup and documentation
+### Task 5: The impersonator in the history entry (addendum 2026-12-14)
+
+**Files:**
+- Modify: `Modules/Core/database/migrations/2019_05_31_042933_create_version_sets_table.php`, `Modules/Core/database/migrations/2019_05_31_042934_create_versions_table.php` (create migrations edited in place, pre-stable; a nullable unsigned big integer `impersonator_id` and an index through `MigrateUtils::prefixIndex`, next to `user_id`)
+- Modify: `Modules/Core/app/Versioning/Data/VersionSetOptions.php`, `Modules/Core/app/Versioning/ActiveVersionSet.php`, `Modules/Core/app/Models/VersionSet.php`, `Modules/Core/app/Models/Version.php`, the resolver of Task 3, `Modules/Core/app/Services/Crud/CrudService.php` (`history()`), the Filament history list the audit of Task 1 names
+- Test: `Modules/Core/tests/Unit/Versioning/ImpersonatorResolutionTest.php`, `Modules/Core/tests/Integration/Versioning/ImpersonatorAttributionTest.php`, `Modules/Core/tests/Feature/Crud/HistoryImpersonatorTest.php`
+
+**Interfaces:**
+- Consumes: the resolver of Task 3 and the finding of Task 1 Step 4.
+- Produces: `VersionSetOptions::$impersonator` as `public Model|int|null $impersonator = null` and `VersionSetOptions::impersonatorId(): ?int` (included in `semanticallyEquals()`); the resolver method `impersonatorId(): ?int`, which reads the real user only when the session is impersonating and is `null` otherwise; a nullable `impersonator_id` on a version set and on its version rows; a `impersonator_id` key in each entry of the history payload.
+
+- [ ] **Step 1: Failing tests:**
+  - `it('stores the impersonator next to the effective user on a write under impersonation')`.
+  - `it('stores a null impersonator on a write without impersonation')`.
+  - `it('keeps the reverting user and impersonator of a revert as its own pair')`.
+  - `it('carries both ids in the history payload')`.
+  - `it('keeps nested sets in one request on the same pair')` (a set opened inside another inherits both).
+- [ ] **Step 2: Run them and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Versioning/ImpersonatorResolutionTest.php Modules/Core/tests/Integration/Versioning/ImpersonatorAttributionTest.php Modules/Core/tests/Feature/Crud/HistoryImpersonatorTest.php`. Expected: FAIL.
+- [ ] **Step 3: Add the column** to both create migrations and the model casts; version rows take the set's value the way they take its actor (read `ActiveVersionSet` and `VersionWriter` to see where the version row's `user_id` is filled and fill `impersonator_id` in the same place).
+- [ ] **Step 4: Add `impersonatorId()` to the resolver** and pass it into `VersionSetOptions` wherever Task 3 passes the actor, nested and reverting sets included.
+- [ ] **Step 5: Expose it:** the `history()` payload gets `impersonator_id` per entry; the Filament history list shows "by X (as Y)" when it is set (the label in the language files, as the siblings are).
+- [ ] **Step 6: Run the tests of this task, the Versioning suites and `composer test:type-coverage`.** Expected: PASS, 100%. Run `php artisan migrate:fresh` on a scratch SQLite database to prove the create migrations. Pint on the touched files.
+- [ ] **Step 7: Commit** `feat(core): record the impersonator behind a version`.
+
+### Task 6: Consumer cleanup and documentation
 
 - [ ] **Step 1: Shop auction.** If the auction configuration model still overrides `getVersionUserId()`, remove the override and keep its test green.
-- [ ] **Step 2: Documentation.** Update the versioning section of `Modules/Core/docs/rag/MODULE.md` with the resolution order, and the Core README only if it names the old rule.
+- [ ] **Step 2: Documentation.** Update the versioning section of `Modules/Core/docs/rag/MODULE.md` with the resolution order and the impersonator column, and the Core README only if it names the old rule.
 - [ ] **Step 3: Close the plan.** Add the delivery status with the divergences from this plan and a `**Documented in:**` line naming the Core docs. Tick the steps above.

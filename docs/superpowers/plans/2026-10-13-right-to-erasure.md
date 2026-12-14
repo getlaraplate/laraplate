@@ -40,6 +40,24 @@ created_on: 2026-10-13
 - [ ] **Step 4: `HasApprovals` on `Media`.** `approvalOperations()` returns `Delete` and `ForceDelete`; `pendingDeletionStrategy()` returns `Hide`.
 - [ ] **Step 5: Docs, run the touched tests, Pint, commit.** Core README and `docs/rag`: the setting and its default.
 
+## Task 1A: Personal data classification and export per subject (addendum 2026-12-14)
+
+Done before Task 2, as the addendum asks: the classification the export reads is the one erasure of a user (Task 10 Step 4) reads. The participants of Task 2 remove copies of contents and media; this task does not touch them.
+
+**Files:** new `Modules/Core/app/Privacy/PersonalDataRegistry.php`, `PersonalDataMap.php`, `PersonalDataStrategy.php`, `PersonalDataExporter.php`, `Modules/Core/app/Console/PrivacyExportCommand.php`, a create migration for `core_privacy_exports`; registrations in `Modules/Core` (`User`) and `Modules/CRM` (`Contact`, `Lead`, `Counterparty` as the audit finds them personal); tests in `Modules/Core/tests`.
+
+**Interfaces:**
+- Produces: `enum PersonalDataStrategy: string { Clear = 'clear'; Replace = 'replace'; Keep = 'keep'; }` (`Keep` means a legal duty keeps the value, and the map says why); `final readonly class PersonalDataMap` with `__construct(array $columns, array $paths = [], array $files = [])`, `columns` as `array<string, array{strategy: PersonalDataStrategy, reason?: string}>`, `paths` as `list<string>` of Eloquent relation names from the subject to the rows that hold its data, `files` as `list<string>` of media collection names; `PersonalDataRegistry::register(string $subjectAlias, string $modelClass, PersonalDataMap $map): void` and `::for(string $subjectAlias): array{model: class-string<Model>, map: PersonalDataMap}`, registered by service providers the way `OwnerCascadeRegistry` is; `PersonalDataExporter::export(Model $subject, User $actor): string` returning the path of the archive.
+
+- [ ] **Step 1: Audit.** List every model of Core, CMS, CRM, ERP, Shop, MES and SAO that holds a name, email, phone, address, birth date, tax code or IP, and the explicit relation path from a user or a CRM contact to it. Record the table here with the strategy per column. Paths are declared, never guessed from the schema.
+- [ ] **Step 2: Failing tests.** `it('exports the classified columns of a subject and the rows its paths reach')`; `it('leaves out a column no map classifies')`; `it('includes the files of the declared media collections')`; `it('exports only what the actor may read')` (a path whose model the actor has no `select` on is skipped and named in the archive's `skipped` list); `it('writes nothing but the archive and one audit row')`; `it('records who exported whom and when without copying a personal value')`; `it('refuses an unknown subject alias')`.
+- [ ] **Step 3: Run and see them fail.** Run: `php artisan test --compact Modules/Core/tests/Feature/Privacy`. Expected: FAIL, class not found.
+- [ ] **Step 4: Implement the registry, the map and the exporter.** The archive is one zip holding `data.json` (subject, classified columns, rows by path, `skipped`) and the declared files. The audit row goes in `core_privacy_exports` (`subject_alias`, `subject_id`, `exported_by`, `created_at`; no personal value), a new create migration.
+- [ ] **Step 5: The command.** `privacy:export {subject} {--user=}` where `{subject}` is `<alias>:<key>` (`user:12`, `crm_contact:7`) and the actor is the user named by `--user` (required: the export honours the permissions of whoever runs it). Test: a valid run prints the archive path; a missing `--user` or an unknown alias fails with a clear message.
+- [ ] **Step 6: Register the subjects.** `User` in Core; the CRM contact in `Modules/CRM`'s service provider, with the paths the audit of Step 1 recorded.
+- [ ] **Step 7: Architecture test** `Modules/Core/tests/Unit/Architecture/PersonalColumnsAreClassifiedTest.php`, on the model of `PolymorphicColumnsAreClassifiedTest`: every model column named like a candidate (`name`, `email`, `phone`, `address`, `birth*`, `tax_code`, `ip`) is classified in a map or listed in an explicit not-personal allowlist with a reason, else the build fails. Seen red on a stub with an unclassified `email`.
+- [ ] **Step 8: Run the touched tests, `composer test:type-coverage`, Pint, commit per repository.** Document the command and the archive in the Core README and `docs/rag/MODULE.md`; the history and search indexes are not exported in v1 and the documentation says so (the addendum sizes them as L).
+
 ## Task 2: Participants (D6, open points 2, 3, 4)
 
 **Files:** new `Modules/Core/app/Erasure/Contracts/IErasureParticipant.php`, `Modules/Core/app/Erasure/ErasureParticipantRegistry.php`, value objects `ErasureSubject`, `ErasureTarget`, `ErasureRemedy`, `ErasureReport`; participants in Core, CMS (`Modules/CMS/app/Erasure/`) and AI (`Modules/AI/app/Erasure/`).
