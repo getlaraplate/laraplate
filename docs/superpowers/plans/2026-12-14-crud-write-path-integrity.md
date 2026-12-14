@@ -26,7 +26,7 @@ module: core, cms
 
 ## Scope
 
-**In:** Tasks 1 to 8, the corrections. Task 9 prepares the follow-up ideas with a spec each. Task 10 closes the plan.
+**In:** Tasks 1 to 8, the corrections (Task 1 only documents). Task 9 prepares the follow-up ideas with a spec each. Task 10 closes the plan.
 
 **Out, named:** configurable notifications per entity and event (product decision); per-row capabilities in lists and the label declared on the model (not selected); saved queries, per-field review and per-column permissions (discarded by the audit).
 
@@ -38,15 +38,13 @@ module: core, cms
 
 ---
 
-### Task 1: The delete route asks for `delete` (D8)
+### Task 1: The delete route keeps `forceDelete` (D8)
 
-**Files:** `Modules/Core` route or permission mapping of the CRUD delete (found with `rg forceDelete Modules/Core`), its tests, `Modules/Core/docs/CRUD_SYSTEM.md`, the role seeds if they key on the old name.
+**Files:** `Modules/Core/docs/CRUD_SYSTEM.md`.
 
-- [ ] Find where the delete route maps to `forceDelete` and why (history, comments).
-- [ ] Write a test: a user with `delete` and without `forceDelete` can soft delete; a user with only `forceDelete` cannot; the permanent delete still asks for `forceDelete`. Watch it fail.
-- [ ] Map the soft delete to `delete`; keep the permanent delete on `forceDelete`.
-- [ ] Check seeds and existing tests for the old name and update them.
-- [ ] Document the mapping in `CRUD_SYSTEM.md`.
+- [-] Find where the delete route maps to `forceDelete` and why: `CrudService::delete` runs `forceDelete()`; the soft delete is `inactivate`, which asks for `delete`. The permission is right, so the planned change to `delete` is dropped (it would be a privilege escalation).
+- [-] Test and mapping change: dropped, see above.
+- [ ] Say in `CRUD_SYSTEM.md`, next to the route, that `/delete` is the permanent delete and the soft delete is `inactivate`.
 
 ### Task 2: `Taxonomy` follows `Content` (D6)
 

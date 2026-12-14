@@ -23,7 +23,7 @@ Verified defects still open:
 7. A sort on a translated field (`translation.title`) builds a sub-select without the locale constraint and may return a record once per locale.
 8. `Taxonomy` protects a live record with `valid_from ?? valid_to ?? false`, so clearing a date is not captured.
 9. `DynamicEntity` (off by default): the `min:0` rule is inverted, and `isUnsigned()` is always false because the inspector drops the raw column type.
-10. The CRUD delete route asks for the permission `forceDelete`, the one of a permanent delete, where a soft delete should ask for `delete`.
+10. The CRUD delete route asks for the permission `forceDelete`. Checked on 2026-12-14: it is correct, see D8.
 
 ## Decisions
 
@@ -65,9 +65,9 @@ A write that changes `valid_from` or `valid_to` of a model with `HasValidity` re
 
 The inspector keeps the raw column type and exposes `unsigned`. `DynamicEntity` adds `min:0` for an unsigned column and for nothing else; the inverted condition is fixed. Defaults and lengths from the schema are left to the feature that turns the entities on.
 
-### D8. The delete route asks for `delete`
+### D8. The delete route keeps asking for `forceDelete`
 
-The soft delete route requires `delete`; `forceDelete` stays on the permanent delete. Existing role seeds are checked in the same task.
+The maintainer asked for `delete`, assuming the route soft deletes. It does not: `/delete` runs `forceDelete()` on the record, and the soft delete is the `inactivate` operation, which already requires `delete` (`CrudService::doActivateOperation`, `CRUD_SYSTEM.md`). Moving `/delete` to `delete` would hand the permanent delete to anyone who may only deactivate. No code change; the docs say so in one sentence next to the route.
 
 ## Out of this change, planned
 
@@ -84,4 +84,4 @@ Not taken: saved queries (covered by `#[FilterScope]`), per-field review (possib
 
 - D1 and D2 change the shape of a `Modification` (`translations` and `relations` keys). Existing modifications keep their shape and still apply.
 - D1 makes translation writes reachable over HTTP and through the AI tools. The approval staging and the `lock_version` rule ship in the same change, never apart.
-- D3 and D8 change who may call a route: both are announced in the module docs and the release notes.
+- D3 changes who may call a route: it is announced in the module docs and the release notes.
