@@ -66,3 +66,13 @@ The rebuild rewrites `HasVersions`, `VersionWriter`, `VersionSetManager` and `Ac
 - **Blocked by:** `docs/superpowers/plans/2026-10-20-core-versioning-rebuild.md`, every slice.
 - **Plan:** `docs/superpowers/plans/2026-10-22-core-version-actor-resolution.md`.
 - **Consumer:** the Shop auction design, not written yet. It does not wait for this change: its configuration row carries `closed_by_user_id` itself and the model overrides `getVersionUserId()` until this lands, then drops the override.
+
+## Addendum 2026-12-14: the impersonator in the history entry
+
+Source: the Koineo comparison (2026-12-11), where every write records the effective user and the real one behind an impersonation. Not built; it extends this spec's open point on impersonation.
+
+- A version set stores two actors: `user_id` (the effective one, resolved by this spec) and `impersonator_id` (nullable: the real user when the session impersonates another, null otherwise). Folded into the create migration of the version tables (pre-stable).
+- The impersonator comes from one Core resolver that the impersonation feature sets (a request-scoped context); without impersonation the column stays null and nothing changes for existing readers.
+- The history endpoint and the Filament history list show "by X (as Y)" when the column is set. A revert records the reverting user and impersonator the same way.
+- Lock and unlock stay out of scope until the lock events have a history of their own.
+- Tests: a write under impersonation stores both ids; a write without it stores a null impersonator; a revert keeps its own pair; the history payload carries both.
