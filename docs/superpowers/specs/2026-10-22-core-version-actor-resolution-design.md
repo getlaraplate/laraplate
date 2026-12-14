@@ -69,7 +69,7 @@ The rebuild rewrites `HasVersions`, `VersionWriter`, `VersionSetManager` and `Ac
 
 ## Addendum 2026-12-14: the impersonator in the history entry
 
-Source: the Koineo comparison (2026-12-11), where every write records the effective user and the real one behind an impersonation. Not built; it extends this spec's open point on impersonation.
+Source: the Koineo comparison (2026-12-11), where every write records the effective user and the real one behind an impersonation. Approved 2026-12-14; not built; it extends this spec's open point on impersonation.
 
 - A version set stores two actors: `user_id` (the effective one, resolved by this spec) and `impersonator_id` (nullable: the real user when the session impersonates another, null otherwise). Folded into the create migration of the version tables (pre-stable).
 - The impersonator comes from one Core resolver that the impersonation feature sets (a request-scoped context); without impersonation the column stays null and nothing changes for existing readers.
