@@ -381,7 +381,7 @@ account.
 
 ## Addendum 2026-12-14: personal data export per subject
 
-Source: the Koineo comparison (2026-12-11), where a privacy service follows the foreign-key graph from a subject and exports or anonymizes it. Approved 2026-12-14; not built; to be settled **before Task 2** of the erasure plan, because the classification the export needs is the one erasure needs.
+Source: a comparison with other frameworks (2026-12-11), where a privacy service follows the foreign-key graph from a subject and exports or anonymizes it. Approved 2026-12-14; not built; to be settled **before Task 2** of the erasure plan, because the classification the export needs is the one erasure needs.
 
 - Each model declares its personal columns, the strategy for each (clear, replace, keep for a legal duty) and the explicit Eloquent path from a subject to its rows. Modules register with Core the way they register hierarchy cascades (`OwnerCascadeRegistry`); paths are declared, never guessed from the schema.
 - A subject is a user or a CRM contact. Two commands: `privacy:export {subject}` (a JSON archive of the classified columns and their files) and the erasure command of this spec, which reads the same declarations.

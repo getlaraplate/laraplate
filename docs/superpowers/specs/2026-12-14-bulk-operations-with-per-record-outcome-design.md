@@ -1,6 +1,6 @@
 # Bulk operations with the outcome of each record
 
-**Status:** Approved 2026-12-14 (proposed from the Koineo comparison of 2026-12-11; not built)
+**Status:** Approved 2026-12-14 (proposed from a comparison with other frameworks of 2026-12-11; not built)
 
 **Date:** 2026-12-14
 
