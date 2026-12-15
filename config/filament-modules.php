@@ -15,5 +15,6 @@ return [
         'group-icon' => Filament\Support\Icons\Heroicon::OutlinedRectangleStack,
         'group-sort' => 0, // the sort order of the panels group in the navigation
         'open-in-new-tab' => false, // whether to open the panels in a new tab
+        'launcher' => false, // module panel links stay in the classic navigation group; config/filament-panel-launcher.php keeps the launcher off
     ],
 ];

@@ -20,11 +20,6 @@
   "repositories": [
     {
       "type": "vcs",
-      "url": "https://github.com/swolley/filament-modules.git",
-      "no-api": true
-    },
-    {
-      "type": "vcs",
       "url": "https://github.com/swolley/license-compliance-checker.git",
       "no-api": true
     },
@@ -36,7 +31,7 @@
   ],
   "require": {
     "php": ">=8.5",
-    "coolsam/modules": "dev-fix/filament-511-widget-handle as 5.3.2",
+    "coolsam/modules": "^5.4",
     "filament/filament": "^5.6.3",
     "joshbrw/laravel-module-installer": "^2.0.1",
     "laravel/framework": "^13.39",
