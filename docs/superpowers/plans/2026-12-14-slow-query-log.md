@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core
 created_on: 2026-12-14
 ---
@@ -45,11 +45,11 @@ created_on: 2026-12-14
 **Interfaces:**
 - Produces: `config('core.slow_query_log.enabled'): bool`, `config('core.slow_query_log.threshold_ms'): int`, the log channel `slow_queries`.
 
-- [ ] **Step 1: Failing test** `it('declares the slow query log defaults and its channel')`: `enabled` is `false`, `threshold_ms` is `500`, `config('logging.channels.slow_queries.driver')` is `daily`.
-- [ ] **Step 2: Run it and see it fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Logging/SlowQueryLogConfigTest.php`. Expected: FAIL.
-- [ ] **Step 3: Add the `slow_query_log` block** to `Modules/Core/config/config.php` (`enabled` from `SLOW_QUERY_LOG_ENABLED`, `threshold_ms` from `SLOW_QUERY_LOG_THRESHOLD_MS`, both cast) with a PHPDoc line each, and the `slow_queries` daily channel (`storage_path('logs/slow-queries.log')`, 14 days) in `Modules/Core/config/logging.php`.
-- [ ] **Step 4: Confirm the channel is merged** into the application's logging config the way `gelf` is. If `config('logging.channels.slow_queries')` is empty in the test, register the channel in `CoreServiceProvider::register()` with `config()->set()` and say so here.
-- [ ] **Step 5: Run the test and see it pass.** Same command. Expected: PASS.
+- [x] **Step 1: Failing test** `it('declares the slow query log defaults and its channel')`: `enabled` is `false`, `threshold_ms` is `500`, `config('logging.channels.slow_queries.driver')` is `daily`.
+- [x] **Step 2: Run it and see it fail.** Run: `php artisan test --compact Modules/Core/tests/Unit/Logging/SlowQueryLogConfigTest.php`. Expected: FAIL.
+- [x] **Step 3: Add the `slow_query_log` block** to `Modules/Core/config/config.php` (`enabled` from `SLOW_QUERY_LOG_ENABLED`, `threshold_ms` from `SLOW_QUERY_LOG_THRESHOLD_MS`, both cast) with a PHPDoc line each, and the `slow_queries` daily channel (`storage_path('logs/slow-queries.log')`, 14 days) in `Modules/Core/config/logging.php`.
+- [x] **Step 4: Confirm the channel is merged** into the application's logging config the way `gelf` is. If `config('logging.channels.slow_queries')` is empty in the test, register the channel in `CoreServiceProvider::register()` with `config()->set()` and say so here.
+- [x] **Step 5: Run the test and see it pass.** Same command. Expected: PASS.
 
 ### Task 2: The handler
 
@@ -61,7 +61,7 @@ created_on: 2026-12-14
 - Consumes: Task 1 config and channel.
 - Produces: `SlowQueryLogger::handle(Illuminate\Database\Events\QueryExecuted $event): void`.
 
-- [ ] **Step 1: Failing tests**, against a faked channel (`Log::shouldReceive('channel')->with('slow_queries')`), each fed a real `QueryExecuted` built from a connection:
+- [x] **Step 1: Failing tests**, against a faked channel (`Log::shouldReceive('channel')->with('slow_queries')`), each fed a real `QueryExecuted` built from a connection:
   - `it('logs a query over the threshold with its placeholders and binding count')`: the context holds `connection`, `time_ms`, `sql` with `?`, `fingerprint` and `binding_count`; no key or value holds the binding.
   - `it('never puts a binding value in the log')`: bindings `['secret@example.test', '4111']`; the serialized context and message contain neither.
   - `it('ignores a query at or under the threshold')`: `time` equal to `threshold_ms` logs nothing.
@@ -69,10 +69,10 @@ created_on: 2026-12-14
   - `it('gives one fingerprint to one query shape and another to a different one')`: `select * from users where id in (?, ?) and name = 'a'` and `select * from users where id in (?) and name = 'bb'` share it, whitespace and case included; `select * from posts where id in (?)` does not; the fingerprint is 16 hex characters and never contains a literal of the query.
   - `it('swallows a failing channel and reports it once')`: the channel throws; `handle()` does not; a second failure does not report again.
   - `it('does not log the queries its own write issues')`: a re-entrant call while `handle()` runs returns at once.
-- [ ] **Step 2: Run them and see them fail.** Expected: FAIL, class not found.
-- [ ] **Step 3: Implement `SlowQueryLogger`** as `final` with `handle(QueryExecuted $event): void`: compare `$event->time` (milliseconds) with the threshold, log `warning` to the channel, derive `fingerprint` as the first 16 hex characters of a SHA-256 over the normalised SQL (rules in the spec), keep a re-entrancy guard and a once-per-process failure flag in static properties. The origin comes from `request()->route()?->getName()`, else the console command name when `app()->runningInConsole()`, else `queue`. The issuing model is not in the event and is left out (the spec says "when known").
-- [ ] **Step 4: Run them and see them pass.** Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core`: `feat(core): log the queries slower than a threshold, without their bindings`.
+- [x] **Step 2: Run them and see them fail.** Expected: FAIL, class not found.
+- [x] **Step 3: Implement `SlowQueryLogger`** as `final` with `handle(QueryExecuted $event): void`: compare `$event->time` (milliseconds) with the threshold, log `warning` to the channel, derive `fingerprint` as the first 16 hex characters of a SHA-256 over the normalised SQL (rules in the spec), keep a re-entrancy guard and a once-per-process failure flag in static properties. The origin comes from `request()->route()?->getName()`, else the console command name when `app()->runningInConsole()`, else `queue`. The issuing model is not in the event and is left out (the spec says "when known").
+- [x] **Step 4: Run them and see them pass.** Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core`: `feat(core): log the queries slower than a threshold, without their bindings`.
 
 ### Task 3: Registration
 
@@ -83,17 +83,33 @@ created_on: 2026-12-14
 **Interfaces:**
 - Consumes: `SlowQueryLogger::handle()`.
 
-- [ ] **Step 1: Failing tests:** `it('registers no listener while the log is disabled')` (the dispatcher has no listener for `QueryExecuted` from Core) and `it('logs a real slow query end to end when enabled')` (enable, threshold `0`, run a query through the model connection, the faked channel receives it).
-- [ ] **Step 2: Run and see them fail.** Expected: FAIL.
-- [ ] **Step 3: In `CoreServiceProvider::boot()`** register `SlowQueryLogger::handle` with `Event::listen(QueryExecuted::class, ...)` only when `config('core.slow_query_log.enabled')` is true. A queued or long-lived worker reads the switch once at boot; the Core README says a change needs a restart.
-- [ ] **Step 4: Run Tasks 1 to 3 tests, the Core `Logging` and `Performance` tests and `composer test:type-coverage`.** Expected: PASS, 100%.
-- [ ] **Step 5: Pint on the touched files, commit** `feat(core): register the slow query log when it is enabled`.
+- [x] **Step 1: Failing tests:** `it('registers no listener while the log is disabled')` (the dispatcher has no listener for `QueryExecuted` from Core) and `it('logs a real slow query end to end when enabled')` (enable, threshold `0`, run a query through the model connection, the faked channel receives it).
+- [x] **Step 2: Run and see them fail.** Expected: FAIL.
+- [x] **Step 3: In `CoreServiceProvider::boot()`** register `SlowQueryLogger::handle` with `Event::listen(QueryExecuted::class, ...)` only when `config('core.slow_query_log.enabled')` is true. A queued or long-lived worker reads the switch once at boot; the Core README says a change needs a restart.
+- [x] **Step 4: Run Tasks 1 to 3 tests, the Core `Logging` and `Performance` tests and `composer test:type-coverage`.** Expected: PASS, 100%.
+- [x] **Step 5: Pint on the touched files, commit** `feat(core): register the slow query log when it is enabled`.
 
 ### Task 4: Documentation and close
 
 **Files:**
 - Modify: `Modules/Core/README.md`, `Modules/Core/docs/rag/MODULE.md`, this plan
 
-- [ ] **Step 1: Document** the two env variables in the Core README in the existing style, and the log behaviour (SQL with placeholders, fingerprint, binding count, origin, restart after a change of the switch) in `docs/rag/MODULE.md`.
-- [ ] **Step 2: Close the plan.** Add `## Delivery status (date): ...` with every divergence (the issuing model is not logged), the `**Documented in:**` line, set `status: completed` in the front matter, resolve every box.
-- [ ] **Step 3: Ask the maintainer about a release** after the pull request is merged, reading the last tag and `scripts/version.sh core --dry-run` from the stack root first. Never release without a go-ahead.
+- [x] **Step 1: Document** the two env variables in the Core README in the existing style, and the log behaviour (SQL with placeholders, fingerprint, binding count, origin, restart after a change of the switch) in `docs/rag/MODULE.md`.
+- [x] **Step 2: Close the plan.** Add `## Delivery status (date): ...` with every divergence (the issuing model is not logged), the `**Documented in:**` line, set `status: completed` in the front matter, resolve every box.
+- [-] **Step 3: Ask the maintainer about a release** after the pull request is merged, reading the last tag and `scripts/version.sh core --dry-run` from the stack root first. Never release without a go-ahead. Not done here: the question is put to the maintainer once the pull requests are merged, which this plan cannot know.
+
+## Delivery status (2026-12-15): delivered
+
+All four tasks are done; Task 4 Step 3 is `- [-]`: the release question belongs after the merge. The code is in `laracore` (branch `feat/slow-query-log`).
+
+**Documented in:** `Modules/Core/README.md` (section Slow query log configuration), `Modules/Core/docs/rag/MODULE.md` (section Slow query log).
+
+**Divergences from the plan.**
+- The entry carries a `fingerprint` (16 hex characters of a SHA-256 over the normalised SQL: case folded, strings and numbers replaced by `?`, placeholder lists reduced to one, whitespace collapsed). It was added to the spec on the maintainer's request, so repeated slow queries group in any log reader without a counter or storage. It is a private method of the logger: the existing `Logging/Fingerprint` classes normalise error messages and keep meaningful bare numbers.
+- Config tests are Feature tests, not Unit: Unit does not boot the application.
+- A queued job is named by its worker command (`queue:work`), not by a separate `queue` origin: a query listener has no per-job marker.
+- The logger is a container singleton with per-instance state (re-entrancy guard, once-reported failure), registered by `CoreServiceProvider::registerSlowQueryLog()` only when the switch is on.
+- The two env variables are listed in `.env.example`, which a test (`EnvExampleCoversConfigTest`) requires.
+- The model that issued the query is not logged: the event does not carry it.
+
+**Deferred.** A literal written into the SQL string by a raw expression is logged as the framework reports it; only bindings are withheld.
