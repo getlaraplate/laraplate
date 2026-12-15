@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b676e2ac6565b0a2e9179b8820a59b2f",
+    "content-hash": "7a137bfe0715f778d731e0d20e6b43e7",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1374,20 +1374,96 @@
             "published-time": "2026-10-29T09:14:11+00:00"
         },
         {
-            "name": "coolsam/modules",
-            "version": "dev-fix/filament-511-widget-handle",
+            "name": "coolsam/filament-panel-launcher",
+            "version": "v1.0.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/swolley/filament-modules.git",
-                "reference": "bdad29bfb7821c3e9045a2f268ded18b2484c730"
+                "url": "https://github.com/coolsam726/filament-panel-launcher.git",
+                "reference": "b01c8ea6e1219f3644e3121c72d3434c4220aed1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/filament-modules/zipball/bdad29bfb7821c3e9045a2f268ded18b2484c730",
-                "reference": "bdad29bfb7821c3e9045a2f268ded18b2484c730",
+                "url": "https://api.github.com/repos/coolsam726/filament-panel-launcher/zipball/b01c8ea6e1219f3644e3121c72d3434c4220aed1",
+                "reference": "b01c8ea6e1219f3644e3121c72d3434c4220aed1",
                 "shasum": ""
             },
             "require": {
+                "filament/filament": "^4.5|^5.0",
+                "php": "^8.2",
+                "spatie/laravel-package-tools": "^1.16"
+            },
+            "require-dev": {
+                "larastan/larastan": "^3.1",
+                "laravel/pint": "^1.18",
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "phpunit/phpunit": "^11.5|^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "PanelLauncher": "Coolsam\\PanelLauncher\\Facades\\PanelLauncher"
+                    },
+                    "providers": [
+                        "Coolsam\\PanelLauncher\\PanelLauncherServiceProvider"
+                    ]
+                },
+                "phpstan": {
+                    "includes": [
+                        "extension.neon"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Coolsam\\PanelLauncher\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Sam Maosa",
+                    "email": "maosa.sam@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Odoo-style full-screen panel launcher for multi-panel Filament apps.",
+            "homepage": "https://github.com/coolsam726/filament-panel-launcher",
+            "keywords": [
+                "coolsam",
+                "filament",
+                "filament-plugin",
+                "laravel",
+                "navigation",
+                "panel-launcher",
+                "panels"
+            ],
+            "support": {
+                "issues": "https://github.com/coolsam726/filament-panel-launcher/issues",
+                "source": "https://github.com/coolsam726/filament-panel-launcher"
+            },
+            "time": "2026-12-15T10:26:34+00:00",
+            "published-time": "2026-12-15T10:42:19+00:00"
+        },
+        {
+            "name": "coolsam/modules",
+            "version": "v5.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/coolsam726/filament-modules.git",
+                "reference": "f12e2c1951731623680ac5d1a8fcef89b5f56c9f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/coolsam726/filament-modules/zipball/f12e2c1951731623680ac5d1a8fcef89b5f56c9f",
+                "reference": "f12e2c1951731623680ac5d1a8fcef89b5f56c9f",
+                "shasum": ""
+            },
+            "require": {
+                "coolsam/filament-panel-launcher": "^1.0",
                 "filament/filament": "^4.0|^5.0",
                 "illuminate/contracts": "^11.28|^12.0|^13.0",
                 "nwidart/laravel-modules": "^11.0|^12.0|^13.0",
@@ -1407,12 +1483,12 @@
             "type": "library",
             "extra": {
                 "laravel": {
-                    "providers": [
-                        "Coolsam\\Modules\\ModulesServiceProvider"
-                    ],
                     "aliases": {
                         "FilamentModules": "FilamentModules"
-                    }
+                    },
+                    "providers": [
+                        "Coolsam\\Modules\\ModulesServiceProvider"
+                    ]
                 }
             },
             "autoload": {
@@ -1420,48 +1496,7 @@
                     "Coolsam\\Modules\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Coolsam\\Modules\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "post-autoload-dump": [
-                    "@clear",
-                    "@prepare",
-                    "@php ./vendor/bin/testbench package:discover --ansi"
-                ],
-                "analyse": [
-                    "vendor/bin/phpstan analyse"
-                ],
-                "test": [
-                    "vendor/bin/pest"
-                ],
-                "test-coverage": [
-                    "vendor/bin/pest --ci --coverage --min=98 --coverage-html=build/coverage --coverage-text=build/coverage.txt --coverage-clover=build/logs/clover.xml"
-                ],
-                "format": [
-                    "vendor/bin/pint"
-                ],
-                "clear": [
-                    "@php vendor/bin/testbench package:purge-skeleton --ansi"
-                ],
-                "prepare": [
-                    "@php vendor/bin/testbench package:discover --ansi"
-                ],
-                "build": [
-                    "@php vendor/bin/testbench workbench:build --ansi"
-                ],
-                "serve": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@build",
-                    "@php vendor/bin/testbench serve"
-                ],
-                "lint": [
-                    "@php vendor/bin/pint",
-                    "@php vendor/bin/phpstan analyse"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1472,19 +1507,34 @@
                     "role": "Developer"
                 }
             ],
-            "description": "Organize your Filament Code into modules using nwidart/laravel-modules",
+            "description": "Modular Filament admin for Laravel with nwidart/laravel-modules — panels, resources, pages, and plugins per module, plus a built-in apps launcher",
             "homepage": "https://github.com/coolsam726/filament-modules",
             "keywords": [
-                "FilamentModules",
+                "admin-panel",
                 "coolsam",
                 "filament",
-                "laravel"
+                "filament-plugin",
+                "filamentphp",
+                "laravel",
+                "laravel-modules",
+                "modular",
+                "modules",
+                "multi-panel",
+                "nwidart",
+                "panel-launcher"
             ],
             "support": {
                 "issues": "https://github.com/coolsam726/filament-modules/issues",
                 "source": "https://github.com/coolsam726/filament-modules"
             },
-            "time": "2026-12-02T10:10:46+00:00"
+            "funding": [
+                {
+                    "url": "https://github.com/coolsam",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-12-15T13:22:55+00:00",
+            "published-time": "2026-12-15T13:24:01+00:00"
         },
         {
             "name": "danharrin/date-format-converter",
@@ -19528,17 +19578,9 @@
             "published-time": "2026-10-09T19:09:39+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "coolsam/modules",
-            "version": "dev-fix/filament-511-widget-handle",
-            "alias": "5.3.2",
-            "alias_normalized": "5.3.2.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "coolsam/modules": 20,
         "easi-power/laravel-db2": 20,
         "swolley/license-compliance-checker": 20
     },
