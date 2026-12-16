@@ -182,6 +182,14 @@ parameters:
           message: '#^Parameter \#1 \$(value|sql|expression) of (class Illuminate\\Database\\Query\\Expression constructor|method Illuminate\\Database\\Query\\Builder::(selectRaw|orderByRaw|groupByRaw|whereRaw)\(\)) expects (TValue of float\|int\|literal-string|literal-string|Illuminate\\Contracts\\Database\\Query\\Expression\|literal-string), (non-falsy-string|string) given\.$#'
           paths:
             - Modules/Core/app/Services/Crud/*
+        # db:copy builds two SQL fragments at run time: the text-to-point read from a column name the schema builder
+        # returned (wrapped by the grammar), and the point rebuilt on the target from a value quoted by the PDO of
+        # the target connection. Neither comes from request input; neither is a literal-string. Limited to Database/Copy.
+        -
+          identifier: argument.type
+          message: '#^Parameter \#1 \$value of (class Illuminate\\Database\\Query\\Expression constructor|method Illuminate\\Database\\Connection::raw\(\)) expects (TValue of float\|int\|literal-string|float\|int\|literal-string), (non-falsy-string|string) given\.$#'
+          paths:
+            - Modules/Core/app/Database/Copy/*
         # Carried over from the module phpstan.neon files when the toolchain was centralized
         # (2026-09-15). Their paths were module-relative; they are prefixed here.
         -
