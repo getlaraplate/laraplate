@@ -14,6 +14,7 @@ Laraplate targets compatibility with these drivers (in order of day-to-day atten
 | **MariaDB** | Production alternative (treat like MySQL unless a known divergence applies) |
 | **PostgreSQL** | Primary production target |
 | **Oracle** | Production target where OCI8 / Instant Client is available |
+| **IBM Db2 for LUW** | Connection `db2_luw` (driver `db2_expressc_odbc`): `migrate:fresh --seed` and the `db2` group pass on Db2 12.1 Community Edition in a container, locally and in the CI job `db2-luw.yml`. Setup and limits: `Modules/Core/README.md`, *IBM Db2 for LUW* |
 | **IBM Db2 for i** | Experimental (2026-12-03): connection, introspection and drops verified on IBM i 7.5; the full `db2` test group has not passed on a real system yet. Drivers `db2_ibmi_odbc`, `db2_ibmi_ibm`, `db2_expressc_odbc`, folded by `Db2Drivers::family()` |
 | **SQLite** | **Default for automated tests** (in-memory or file); must not break the suite |
 
@@ -131,8 +132,8 @@ if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
 
 | Concern | MySQL/MariaDB | PostgreSQL | Oracle | SQLite | Db2 |
 |---------|---------------|------------|--------|--------|-----|
-| `is_deleted` from `deleted_at` | `storedAs('IF(...)')` | `storedAs('deleted_at IS NOT NULL')` | `virtualAs(CASE ...)` | `storedAs('deleted_at IS NOT NULL')` | plain column + `BEFORE INSERT OR UPDATE` trigger |
-| `is_live` for `liveUniqueIndex()` | stored column | not needed (partial index) | not needed (function-based index) | not needed (partial index) | plain column + trigger, `UNIQUE WHERE NOT NULL` index |
+| `is_deleted` from `deleted_at` | `storedAs('IF(...)')` | `storedAs('deleted_at IS NOT NULL')` | `virtualAs(CASE ...)` | `storedAs('deleted_at IS NOT NULL')` | plain column + a `BEFORE INSERT` and a `BEFORE UPDATE` trigger (LUW: `BEFORE UPDATE OF deleted_at`) |
+| `is_live` / `live_key` for `liveUniqueIndex()` | stored column | not needed (partial index) | not needed (function-based index) | not needed (partial index) | `live_key` column (0 live, row id deleted) + two triggers, plain unique index over the key and `live_key` |
 | Permission name parsing | `AS (expression) STORED` | `GENERATED ALWAYS AS (...) STORED` | VIRTUAL columns | plain columns + triggers | plain columns + one trigger (`REGEXP_SUBSTR`) |
 
 Always provide a SQLite path for shared Core migrations.
@@ -149,8 +150,9 @@ Always provide a SQLite path for shared Core migrations.
 
 ### Db2 extras
 
-- Db2 for i has no expression-based generated columns: every derived column is a plain column kept by a `NO CASCADE BEFORE INSERT OR UPDATE` trigger, dropped before the columns it reads.
-- Unique keys over live rows: `CREATE UNIQUE WHERE NOT NULL INDEX` over the key and `is_live`.
+- Db2 has no expression-based generated columns: every derived column is a plain column kept by one `NO CASCADE BEFORE INSERT` and one `NO CASCADE BEFORE UPDATE` trigger (Db2 for LUW refuses `BEFORE INSERT OR UPDATE`), dropped before the columns it reads. On LUW the `is_deleted` update trigger is `BEFORE UPDATE OF deleted_at`.
+- Unique keys over live rows: a `live_key` column (0 on a live row, the row id on a deleted one) added to a plain `CREATE UNIQUE INDEX`, on both variants. It replaces `CREATE UNIQUE WHERE NOT NULL INDEX` (refused by LUW) and `is_live`; `EXCLUDE NULL KEYS` does not fit, since a key is excluded only when all its columns are NULL.
+- Db2 for LUW (`db2_luw`): `ON DELETE SET NULL` keys it refuses are emulated by the driver (`NOT ENFORCED` plus triggers, SQLSTATE `7F503` on an orphan); unique keys over nullable columns become unique indexes that treat NULLs as equal; timestamps are `TIMESTAMP(0)`; `date` casts store `Y-m-d`; JSON path keys are bare. Detail: `Modules/Core/README.md`, *IBM Db2 for LUW*.
 - Reserved words used as columns are quoted upper case (`quote_reserved_words` on the connection). Raw SQL wraps every column through the grammar (`$grammar->wrap()`), never writes it bare; no boolean predicates as values, no untyped parameter marker as a function argument (`LOWER(?)`).
 - Omitted, like Oracle and SQLite where they lack it: full-text, fuzzy and vector indexes, spatial columns.
 - Tables must be journaled (`CREATE SCHEMA`, or a `QSQJRN` journal on the library) and the commit mode at least `*CHG`, or transactions and rollbacks do not hold. The user needs `*USE` on `QSYS/ADDPFTRG` to create triggers.
