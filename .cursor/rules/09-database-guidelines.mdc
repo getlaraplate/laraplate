@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Database Guidelines (caveman)
 
-- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**, and **Db2 for i** (experimental) and **Db2 for LUW** (experimental, `db2_luw`; the workflow `db2-luw.yml` runs the `db2` group).
+- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**, and **Db2 for i** (experimental) and **Db2 for LUW** (experimental, `db2_luw`; the workflow `db2-luw.yml` is defined but does not run while GitHub Actions is disabled on the repository).
 - **SQLite is mandatory for tests** — broken SQLite migrations/queries break CI.
 - Spec detail: `docs/superpowers/specs/2026-07-09-database-guidelines-design.md`.
 

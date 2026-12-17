@@ -265,7 +265,7 @@ Counts and times (final code, container DB2 12.1.6):
 - [x] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
 - [x] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
 - [x] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
-- [-] **Step 4: Ask the user** (asked in the session; the outcome is recorded in the pull requests) about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
+- [-] **Step 4: Ask the user** (questions to the user, asked in the session on 2026-12-17; outside the repository) about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
 
 ## Delivery status (2026-12-17): delivered and gated locally; the CI job has never run
 
