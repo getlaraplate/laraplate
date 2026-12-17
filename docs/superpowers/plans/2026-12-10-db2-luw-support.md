@@ -1,6 +1,7 @@
 ---
 created_on: 2026-12-10
 module: core, cms
+status: completed
 ---
 # IBM Db2 LUW as a primary database, tested in CI (phase 2). Implementation Plan
 
@@ -252,7 +253,7 @@ Counts and times (final code, container DB2 12.1.6):
 - Consumes: the `db2_luw` connection (Task 5), `composer test:db2`.
 
 - [x] **Step 1: Write the workflow**: on `pull_request` and `push` to `master`; `ubuntu-latest`; checkout with `submodules: recursive`; `shivammathur/setup-php` pinned by SHA as in `laravel.yml`, PHP `8.5`, extensions without `pdo_odbc` (`:pdo_odbc` if the action enables it by default); download and unpack `https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz` to `$RUNNER_TEMP/clidriver` (confirm the URL answers 200 before committing; if it does not, stop and tell the user); build `pdo_odbc` from the `php-src` tag matching `php -r 'echo PHP_VERSION;'` (sparse checkout of `ext/pdo_odbc`) with `--with-pdo-odbc=ibm-db2,$RUNNER_TEMP/clidriver` and `CFLAGS=-O2 -Wno-int-conversion`, enable it through an ini in the scan directory and assert `php -m` lists `PDO_ODBC`; `docker run` the container as in Task 7 with a password from `openssl rand -hex 16`, masked with `::add-mask::`; wait for `Setup has completed` with a 10-minute ceiling that prints `docker logs` and fails on timeout; `composer install`; `migrate:fresh --seed --database=db2_luw`; `composer test:db2`. Environment as in Task 7 Step 3, no `DB2_LUW_ODBC_DRIVER`.
-- [ ] **Step 2: Push the branch and watch the run**; record its total time and the Db2 setup time under *Run log*. Green is the gate; red goes back to Task 7 Step 4.
+- [-] **Step 2: Push the branch and watch the run** (not done: GitHub Actions is disabled on the getlaraplate/laraplate repository, so the workflow has not run); record its total time and the Db2 setup time under *Run log*. Green is the gate; red goes back to Task 7 Step 4.
 - [x] **Step 3: Commit** `ci: run the db2 group on Db2 LUW in the Community Edition container` (root pull request).
 
 ### Task 9: Documentation and closure
@@ -262,6 +263,23 @@ Counts and times (final code, container DB2 12.1.6):
 - Test: `tests/Unit/ClosedPlansPointToDocumentationTest.php`, `php scripts/plan-status.php`
 
 - [x] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
-- [ ] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
-- [ ] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
-- [ ] **Step 4: Ask the user** about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
+- [x] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
+- [x] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
+- [-] **Step 4: Ask the user** (asked in the session; the outcome is recorded in the pull requests) about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
+
+## Delivery status (2026-12-17): delivered and gated locally; the CI job has never run
+
+The work shipped on branches `feat/db2-luw`: pull requests getlaraplate/laraplate#139, laracore#120, laracms#49, larames#16, laraerp#15 and larashop#19. The modules merge first, then the application's submodule pointers. The fork `swolley/laravel-db2` carries the driver work on its `laraplate` branch at f0335c4.
+
+Gate, run locally on the Db2 12.1.6 Community Edition container: `migrate:fresh --seed` ran 206 migrations (9 min 03 s); `composer test:db2` passed 93 tests with 0 failures (51 min 50 s); `Db2SetNullForeignKeyTest` passed 3 tests.
+
+Divergences from the plan:
+
+1. Task 8 Step 2 was not done. GitHub Actions is disabled on the getlaraplate/laraplate repository, so `db2-luw.yml` exists but has never run. Db2 for LUW stays "Experimental" in the documentation until a CI run is green.
+2. `ON DELETE SET NULL` keys that LUW refuses are emulated in the fork driver (NOT ENFORCED foreign key plus triggers raising SQLSTATE 7F503), by the user's decision of 2026-12-16, instead of the plan's untouched foreign keys. An interim `no action` helper was built and then removed.
+3. The LUW `is_deleted` triggers are `NO CASCADE BEFORE INSERT` and `BEFORE UPDATE OF deleted_at`, not AFTER triggers: AFTER triggers broke `MERGE` (SQL0907N).
+4. ERP and Shop needed integer casts because `pdo_odbc` returns strings, and got their own branches. Core date casts now store `Y-m-d` on every driver.
+5. No upstream pull requests were opened for the fork's LUW branches; that is the user's call and is pending.
+6. Known open limits: `whereJsonContains` and `whereJsonLength` on LUW. The default SQLite suites already had failures on `master`, unrelated to this plan.
+
+**Documented in:** `Modules/Core/README.md` (*IBM Db2 for LUW*), `Modules/Core/docs/rag/MODULE.md` (*IBM Db2 for LUW*), `docs/superpowers/specs/2026-07-09-database-guidelines-design.md`.
