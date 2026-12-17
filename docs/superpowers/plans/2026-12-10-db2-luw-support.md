@@ -261,7 +261,7 @@ Counts and times (final code, container DB2 12.1.6):
 - Modify: `Modules/Core/README.md` (the Db2 section: LUW variant, `db2_luw` connection, driver install from IBM's public CLI tarball and the `ibm-db2` `pdo_odbc` build with its `PHP_INI_SCAN_DIR` setup, why not unixODBC or `pdo_ibm`, Docker one-liner for development, the `truncate` limit, the NULL-equal unique keys), `Modules/Core/docs/rag/MODULE.md` (Db2 section: `live_key`, single-event triggers, LUW introspection), `docs/superpowers/specs/2026-07-09-database-guidelines-design.md` and `.cursor/rules/09-database-guidelines.mdc` (`live_key` replaces `CREATE UNIQUE WHERE NOT NULL INDEX` and `is_live`; LUW column where the tables split by variant), `docs/superpowers/plans/INDEX.md`, this plan
 - Test: `tests/Unit/ClosedPlansPointToDocumentationTest.php`, `php scripts/plan-status.php`
 
-- [ ] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
+- [x] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
 - [ ] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
 - [ ] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
 - [ ] **Step 4: Ask the user** about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
