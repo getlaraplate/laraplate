@@ -1,6 +1,6 @@
 # Bulk operations with the outcome of each record
 
-**Status:** Approved 2026-12-14 (proposed from a comparison with other frameworks of 2026-12-11; not built)
+**Status:** Approved 2026-12-14 (proposed from a comparison with other frameworks of 2026-12-11; not built). Phase 2 (the `POST /crud/bulk` route) superseded on 2026-12-17 by `2026-12-17-crud-write-routes-take-many-records-design.md`: the existing write routes take many records. Phase 1 stands.
 
 **Date:** 2026-12-14
 

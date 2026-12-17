@@ -118,4 +118,5 @@ Navigation aid only. Use this file to find the relevant spec, then open only tha
 - `2026-12-14-slow-query-log-design.md`: a configurable slow query log on the database connection, with the SQL and never the bindings
 - `2026-12-14-bulk-operations-with-per-record-outcome-design.md`: bulk operations in Filament, then in the API, with the outcome of each record and no all-or-nothing mode
 - `2026-12-14-row-abilities-in-lists-design.md`: an opt-in `abilities` option of the list that says, per row of the page, whether the caller may update or delete it, in at most two queries on the page keys and with no promise about locks or approvals
+- `2026-12-17-crud-write-routes-take-many-records-design.md`: the existing CRUD write routes accept many records instead of a separate bulk route: an array body of single-record bodies, or an object whose key is a list with one patch; one outcome per record, each written alone, with the cap and the 422 rules
 - `2026-12-16-database-copy-command-design.md`: a `db:copy` command that rebuilds a target connection with the migrations and copies into it the rows of the default connection, with a per-table count report
