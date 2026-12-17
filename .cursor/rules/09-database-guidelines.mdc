@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Database Guidelines (caveman)
 
-- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**, and **Db2 for i** (experimental).
+- Laraplate must stay compatible with **MySQL, MariaDB, PostgreSQL, Oracle, SQLite**, and **Db2 for i** (experimental) and **Db2 for LUW** (experimental, `db2_luw`; the workflow `db2-luw.yml` is defined but does not run while GitHub Actions is disabled on the repository).
 - **SQLite is mandatory for tests** — broken SQLite migrations/queries break CI.
 - Spec detail: `docs/superpowers/specs/2026-07-09-database-guidelines-design.md`.
 
@@ -15,7 +15,7 @@ alwaysApply: false
 - Default test DB: SQLite (`config/database.php`).
 - Production targets: MySQL, MariaDB, PostgreSQL, Oracle (OCI8 when available).
 - Prefer Schema Builder; branch on `DB::getDriverName()` / `match` for dialect-specific SQL.
-- Db2: match on `Db2Drivers::family($driver)` (`db2`), never the three driver names. No generated columns: derived column = plain column + trigger.
+- Db2: match on `Db2Drivers::family($driver)` (`db2`), never the three driver names. No generated columns: derived column = plain column + one `BEFORE INSERT` and one `BEFORE UPDATE` trigger (LUW refuses `BEFORE INSERT OR UPDATE`; its `is_deleted` update trigger is `BEFORE UPDATE OF deleted_at`). Live unique key = `live_key` column + plain unique index, not `WHERE NOT NULL` or `is_live`. LUW `set null` keys it refuses are emulated by the driver; details in `Modules/Core/README.md`.
 - Every driver-specific migration needs a **SQLite-safe path** unless explicitly documented otherwise.
 - Reuse `MigrateUtils` for timestamps, soft deletes, locks, validity — do not reimplement.
 - Raw `DB::statement()` OK when Blueprint is insufficient — always guard non-portable SQL.

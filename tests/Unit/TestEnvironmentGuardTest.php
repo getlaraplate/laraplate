@@ -164,3 +164,19 @@ it('reads .env.testing instead of .env when APP_ENV names it, as Laravel does', 
 it('returns the process environment alone when there is no .env', function (): void {
     expect(TestEnvironmentGuard::effectiveEnvironment($this->base_path, ['DB_CONNECTION' => 'sqlite']))->toBe(['DB_CONNECTION' => 'sqlite']);
 });
+
+it('refuses a db2 test run on a non-Db2 connection', function (): void {
+    $violations = TestEnvironmentGuard::violations($this->base_path, ['DB2_TEST_RUN' => '1', 'DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1']);
+
+    expect($violations)->toHaveCount(1)
+        ->and($violations[0])->toContain('mysql')
+        ->and($violations[0])->toContain('DB2_TEST_RUN');
+});
+
+it('accepts a db2 test run on a Db2 connection', function (string $connection): void {
+    expect(TestEnvironmentGuard::violations($this->base_path, ['DB2_TEST_RUN' => '1', 'DB_CONNECTION' => $connection, 'DB_HOST' => '127.0.0.1']))->toBe([]);
+})->with(['db2', 'db2_luw', 'db2_expressc_odbc']);
+
+it('does not apply the Db2 rule without DB2_TEST_RUN', function (): void {
+    expect(TestEnvironmentGuard::violations($this->base_path, ['DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1']))->toBe([]);
+});

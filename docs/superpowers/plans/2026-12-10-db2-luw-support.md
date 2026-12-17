@@ -1,6 +1,7 @@
 ---
 created_on: 2026-12-10
 module: core, cms
+status: completed
 ---
 # IBM Db2 LUW as a primary database, tested in CI (phase 2). Implementation Plan
 
@@ -206,18 +207,42 @@ The container run is where LUW-only failures show up; the list cannot be written
 - Create: `tests/Feature/Db2/Db2LuwCatalogTest.php`, `Modules/CMS/tests/Feature/Db2/Db2LiveUniqueKeyTest.php`, `tests/Feature/Db2/Db2TruncateTest.php` (all `->group('db2')`, skipped unless the connection is LUW where they read `SYSCAT`)
 - Modify: whatever the run shows, recorded under *Run log* below
 
-- [ ] **Step 1: Write the Review Focus tests**
+- [x] **Step 1: Write the Review Focus tests**
   - `Db2LuwCatalogTest`: after `migrate:fresh`, `select count(*) from syscat.triggers where trigschema = ? and valid <> 'Y'` is 0, and no table outside the migrations exists.
   - `Db2LiveUniqueKeyTest`: create, soft-delete, create, soft-delete a `TagTranslation` with the same `locale` and `slug`: both deleted rows exist; a second live one throws `UniqueConstraintViolationException`; restoring a deleted one while a live one exists throws too.
   - `Db2TruncateTest`: inside `DB::transaction`, an insert then `truncate()` throws `QueryException` with SQLSTATE `25001`.
-- [ ] **Step 2: Start the container** with a generated password kept outside the repository: `docker run -d --name laraplate-db2 --privileged -p 127.0.0.1:50000:50000 -e LICENSE=accept -e DB2INSTANCE=db2inst1 -e DB2INST1_PASSWORD=... -e DBNAME=LARAPLAT -e ARCHIVE_LOGS=false -e AUTOCONFIG=false icr.io/db2_community/db2:latest`, wait for `Setup has completed` in `docker logs`.
-- [ ] **Step 3: Run** with the `ibm-db2` `pdo_odbc` in place of the system one: build it once outside the repository (PHP source of the running version, `ext/pdo_odbc`, `phpize`, `./configure --with-pdo-odbc=ibm-db2,<clidriver>`, `make CFLAGS="-O2 -Wno-int-conversion"`), point `PHP_INI_SCAN_DIR` at a directory holding the system `conf.d` files except the one that loads `pdo_odbc` plus one `extension=<build>/modules/pdo_odbc.so`. Then `DB_CONNECTION=db2_luw DB_HOST=127.0.0.1 DB_DATABASE=LARAPLAT DB_USERNAME=db2inst1 DB_SCHEMA=LARAPLATE php artisan migrate:fresh --seed --database=db2_luw`, then `composer test:db2` with the same environment. No `ALLOW_REMOTE_TEST_DATABASE`: the host is local. Check that the system `ibm_db2` extension, linked to another `libdb2.so`, loads alongside; if it does not, leave it out of the scan directory.
-- [ ] **Step 4: Fix each failure** in its owning repository (fork topic branch if generic, Laraplate module branch otherwise), add its default-suite test, append one line per fix to *Run log*.
-- [ ] **Step 5: Repeat Step 3** until `migrate:fresh --seed` and `composer test:db2` are green; record the counts and the wall time in *Run log*.
+- [x] **Step 2: Start the container** with a generated password kept outside the repository: `docker run -d --name laraplate-db2 --privileged -p 127.0.0.1:50000:50000 -e LICENSE=accept -e DB2INSTANCE=db2inst1 -e DB2INST1_PASSWORD=... -e DBNAME=LARAPLAT -e ARCHIVE_LOGS=false -e AUTOCONFIG=false icr.io/db2_community/db2:latest`, wait for `Setup has completed` in `docker logs`.
+- [x] **Step 3: Run** with the `ibm-db2` `pdo_odbc` in place of the system one: build it once outside the repository (PHP source of the running version, `ext/pdo_odbc`, `phpize`, `./configure --with-pdo-odbc=ibm-db2,<clidriver>`, `make CFLAGS="-O2 -Wno-int-conversion"`), point `PHP_INI_SCAN_DIR` at a directory holding the system `conf.d` files except the one that loads `pdo_odbc` plus one `extension=<build>/modules/pdo_odbc.so`. Then `DB_CONNECTION=db2_luw DB_HOST=127.0.0.1 DB_DATABASE=LARAPLAT DB_USERNAME=db2inst1 DB_SCHEMA=LARAPLATE php artisan migrate:fresh --seed --database=db2_luw`, then `composer test:db2` with the same environment. No `ALLOW_REMOTE_TEST_DATABASE`: the host is local. Check that the system `ibm_db2` extension, linked to another `libdb2.so`, loads alongside; if it does not, leave it out of the scan directory.
+- [x] **Step 4: Fix each failure** in its owning repository (fork topic branch if generic, Laraplate module branch otherwise), add its default-suite test, append one line per fix to *Run log*.
+- [x] **Step 5: Repeat Step 3** until `migrate:fresh --seed` and `composer test:db2` are green; record the counts and the wall time in *Run log*.
 
 #### Run log
 
-(filled while Task 7 runs)
+| # | Symptom | Cause | Repository | Commit |
+|---|---------|-------|------------|--------|
+| 1 | `integrate_users_table`: SQL0193N on `add column username varchar(255) not null` | LUW refuses ADD COLUMN NOT NULL without DEFAULT, even on an empty table | fork `fix/luw-add-not-null` | `03e4952` (merge `32315b5`) |
+| 2 | same migration: SQL0628N on `default current_timestamp not null with default` | fix 1 doubled the default a NOT NULL date/time/timestamp type already carries | fork `fix/luw-add-not-null` | `0600688` (merge `7e82f05`) |
+| 3 | `create_templates_table`: SQL0542N on `unique(name, deleted_at)` | LUW refuses a unique constraint over a nullable column; only keys with a nullable column become unique indexes (an index cannot be an FK parent, SQL0573N); `dropUnique` reads SYSCAT.TABCONST | fork `fix/luw-unique-nullable` | `62610ba` (merge `ad9e23d`) |
+| 4 | `create_taxonomies_table`: SQL20255N on a self-referencing `on delete set null` | first handled with `no action` on LUW only; replaced by row 8 after the user's decision of 2026-12-16 | - | dropped in the rebase |
+| 5 | `change_record_origins_source_updated_at_to_datetime`: `->change()` unsupported | the Db2 grammar cannot modify columns; pre-stable rule folds it into the create migration | Core | `02b2afc9` |
+| 6 | seeding: SQLSTATE 01003 "Null values were eliminated" | pdo_odbc raises SQL_SUCCESS_WITH_INFO as an exception; `IgnoreWarnings=1` in the DSN | fork `fix/luw-ignore-warnings` | `ed392d9`, README `2c6a12e` (merge `e644727`) |
+| 7 | `MovementPostingServiceTest`: SQL0803N on `erp_movements` | fix 3 turned `nullable()->unique()` into a unique index, and LUW counts nulls as equal | fork `fix/luw-unique-nullable` | `8ad1259`, docs `a5b64e2` (merges `50d70cd`, `c5ed5ec`) |
+| 8 | `migrate:fresh`: SQL20255N on `core_taxonomies` and `cms_comments` parents, SQL20254N on `mes_machine_sources.active_config_id` | LUW refuses those SET NULL keys; the driver emulates them: key `NOT ENFORCED` plus AFTER DELETE, INSERT and UPDATE triggers, SQLSTATE `7F503` on an orphan | fork `feat/luw-set-null-emulation` | `41fff9c`, `3d304ef` (merge `a8c30ce`) |
+| 9 | seeding: SQL0907N on a MERGE into `core_settings` | AFTER `is_deleted` triggers modify the MERGE target; LUW now uses `NO CASCADE BEFORE INSERT` and `BEFORE UPDATE OF deleted_at`, accepted on tables reached through two SET NULL keys | Core | `0075cb75`, `a168f520` |
+| 10 | Shop `ProductStoredPropertyFilterTest`: CLI0114E binding a datetime to a DATE column | `date` casts stored `Y-m-d H:i:s`; now `Y-m-d` on every driver | Core | `5a608660` |
+| 11 | same test: ids `'3'` vs `3` | Product has `$incrementing = false`, and pdo_odbc returns strings | Shop | `e07e69e` |
+| 12 | ERP `MovementPostingServiceTest`: chart of accounts role not found | LUW reads a double-quoted JSON path member as a name with the quotes; keys are emitted bare | fork `fix/luw-json-path-keys` | `4877511` (merge `8868edd`) |
+| 13 | CMS `CategoryTest`: saved category not found | `TIMESTAMP(6) DEFAULT CURRENT TIMESTAMP` against `now()` bound at the second made a fresh row "not yet valid"; LUW timestamps take the blueprint precision | fork `fix/luw-timestamp-precision` | `6ae548c` (merge `3946a9a`) |
+| 14 | CMS `CategoryTest` ancestors: `order_column` `'3'` vs `3` | Taxonomy cast a missing `order` column | Core, CMS test | `3f2357c6`, `7256f3b` |
+| 15 | ERP `MovementPostingServiceTest`: `posted_journal_entry_id` `'1'` vs `1` | uncast integer keys | ERP | `6fe2c2f` |
+| 16 | review: the emulation had no live test, and a fork test used a non-fixture table | `Db2SetNullForeignKeyTest` (null on delete, `7F503` on orphan, catalog state); fork test moved to `customers.referrer_id` | Core, fork `fix/set-null-tests-generic-tables` | `47694993`; `0657a9b` (merge `f0335c4`) |
+
+Counts and times (final code, container DB2 12.1.6):
+
+- `migrate:fresh --seed --database=db2_luw`: 206 migrations and seeders, 9 min 03 s.
+- `composer test:db2`: run 1 79 passed / 14 failed (46 min 08 s); run 2 90 / 3 (48 min 03 s); run 3 93 passed / 0 failed, 245 assertions, 51 min 50 s. `Db2SetNullForeignKeyTest` added after it: 3 passed on LUW.
+- Fork suite: 269 passed. Type coverage 100 %.
+- Default SQLite suites are not green, for reasons already on `master` (ERP 3, CMS 34, Core 3, root 1 failures; the AI suite does not start). Not caused by this plan.
 
 ### Task 8: CI job on the Db2 Community Edition container
 
@@ -227,9 +252,9 @@ The container run is where LUW-only failures show up; the list cannot be written
 **Interfaces:**
 - Consumes: the `db2_luw` connection (Task 5), `composer test:db2`.
 
-- [ ] **Step 1: Write the workflow**: on `pull_request` and `push` to `master`; `ubuntu-latest`; checkout with `submodules: recursive`; `shivammathur/setup-php` pinned by SHA as in `laravel.yml`, PHP `8.5`, extensions without `pdo_odbc` (`:pdo_odbc` if the action enables it by default); download and unpack `https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz` to `$RUNNER_TEMP/clidriver` (confirm the URL answers 200 before committing; if it does not, stop and tell the user); build `pdo_odbc` from the `php-src` tag matching `php -r 'echo PHP_VERSION;'` (sparse checkout of `ext/pdo_odbc`) with `--with-pdo-odbc=ibm-db2,$RUNNER_TEMP/clidriver` and `CFLAGS=-O2 -Wno-int-conversion`, enable it through an ini in the scan directory and assert `php -m` lists `PDO_ODBC`; `docker run` the container as in Task 7 with a password from `openssl rand -hex 16`, masked with `::add-mask::`; wait for `Setup has completed` with a 10-minute ceiling that prints `docker logs` and fails on timeout; `composer install`; `migrate:fresh --seed --database=db2_luw`; `composer test:db2`. Environment as in Task 7 Step 3, no `DB2_LUW_ODBC_DRIVER`.
-- [ ] **Step 2: Push the branch and watch the run**; record its total time and the Db2 setup time under *Run log*. Green is the gate; red goes back to Task 7 Step 4.
-- [ ] **Step 3: Commit** `ci: run the db2 group on Db2 LUW in the Community Edition container` (root pull request).
+- [x] **Step 1: Write the workflow**: on `pull_request` and `push` to `master`; `ubuntu-latest`; checkout with `submodules: recursive`; `shivammathur/setup-php` pinned by SHA as in `laravel.yml`, PHP `8.5`, extensions without `pdo_odbc` (`:pdo_odbc` if the action enables it by default); download and unpack `https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz` to `$RUNNER_TEMP/clidriver` (confirm the URL answers 200 before committing; if it does not, stop and tell the user); build `pdo_odbc` from the `php-src` tag matching `php -r 'echo PHP_VERSION;'` (sparse checkout of `ext/pdo_odbc`) with `--with-pdo-odbc=ibm-db2,$RUNNER_TEMP/clidriver` and `CFLAGS=-O2 -Wno-int-conversion`, enable it through an ini in the scan directory and assert `php -m` lists `PDO_ODBC`; `docker run` the container as in Task 7 with a password from `openssl rand -hex 16`, masked with `::add-mask::`; wait for `Setup has completed` with a 10-minute ceiling that prints `docker logs` and fails on timeout; `composer install`; `migrate:fresh --seed --database=db2_luw`; `composer test:db2`. Environment as in Task 7 Step 3, no `DB2_LUW_ODBC_DRIVER`.
+- [-] **Step 2: Push the branch and watch the run** (not done: GitHub Actions is disabled on the getlaraplate/laraplate repository, so the workflow has not run); record its total time and the Db2 setup time under *Run log*. Green is the gate; red goes back to Task 7 Step 4.
+- [x] **Step 3: Commit** `ci: run the db2 group on Db2 LUW in the Community Edition container` (root pull request).
 
 ### Task 9: Documentation and closure
 
@@ -237,7 +262,24 @@ The container run is where LUW-only failures show up; the list cannot be written
 - Modify: `Modules/Core/README.md` (the Db2 section: LUW variant, `db2_luw` connection, driver install from IBM's public CLI tarball and the `ibm-db2` `pdo_odbc` build with its `PHP_INI_SCAN_DIR` setup, why not unixODBC or `pdo_ibm`, Docker one-liner for development, the `truncate` limit, the NULL-equal unique keys), `Modules/Core/docs/rag/MODULE.md` (Db2 section: `live_key`, single-event triggers, LUW introspection), `docs/superpowers/specs/2026-07-09-database-guidelines-design.md` and `.cursor/rules/09-database-guidelines.mdc` (`live_key` replaces `CREATE UNIQUE WHERE NOT NULL INDEX` and `is_live`; LUW column where the tables split by variant), `docs/superpowers/plans/INDEX.md`, this plan
 - Test: `tests/Unit/ClosedPlansPointToDocumentationTest.php`, `php scripts/plan-status.php`
 
-- [ ] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
-- [ ] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
-- [ ] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
-- [ ] **Step 4: Ask the user** about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
+- [x] **Step 1: Write the docs** listed above; every statement checked against the code and the run log.
+- [x] **Step 2: Close the plan**: `status: completed`, `## Delivery status (date): ...` with divergences and a `**Documented in:**` line naming the two Core docs; tick or `- [-]` every box with its reason.
+- [x] **Step 3: Run** `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php --open`; the plan is no longer listed.
+- [-] **Step 4: Ask the user** (questions to the user, asked in the session on 2026-12-17; outside the repository) about the release (Core, CMS, application; `scripts/version.sh <target> --dry-run` first), about upstream pull requests for the four fork branches (text shown first), and about the public claim.
+
+## Delivery status (2026-12-17): delivered and gated locally; the CI job has never run
+
+The work shipped on branches `feat/db2-luw`: pull requests getlaraplate/laraplate#139, laracore#120, laracms#49, larames#16, laraerp#15 and larashop#19. The modules merge first, then the application's submodule pointers. The fork `swolley/laravel-db2` carries the driver work on its `laraplate` branch at f0335c4.
+
+Gate, run locally on the Db2 12.1.6 Community Edition container: `migrate:fresh --seed` ran 206 migrations (9 min 03 s); `composer test:db2` passed 93 tests with 0 failures (51 min 50 s); `Db2SetNullForeignKeyTest` passed 3 tests.
+
+Divergences from the plan:
+
+1. Task 8 Step 2 was not done. GitHub Actions is disabled on the getlaraplate/laraplate repository, so `db2-luw.yml` exists but has never run. Db2 for LUW stays "Experimental" in the documentation until a CI run is green.
+2. `ON DELETE SET NULL` keys that LUW refuses are emulated in the fork driver (NOT ENFORCED foreign key plus triggers raising SQLSTATE 7F503), by the user's decision of 2026-12-16, instead of the plan's untouched foreign keys. An interim `no action` helper was built and then removed.
+3. The LUW `is_deleted` triggers are `NO CASCADE BEFORE INSERT` and `BEFORE UPDATE OF deleted_at`, not AFTER triggers: AFTER triggers broke `MERGE` (SQL0907N).
+4. ERP and Shop needed integer casts because `pdo_odbc` returns strings, and got their own branches. Core date casts now store `Y-m-d` on every driver.
+5. No upstream pull requests were opened for the fork's LUW branches; that is the user's call and is pending.
+6. Known open limits: `whereJsonContains` and `whereJsonLength` on LUW. The default SQLite suites already had failures on `master`, unrelated to this plan.
+
+**Documented in:** `Modules/Core/README.md` (*IBM Db2 for LUW*), `Modules/Core/docs/rag/MODULE.md` (*IBM Db2 for LUW*), `docs/superpowers/specs/2026-07-09-database-guidelines-design.md`.

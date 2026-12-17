@@ -1,0 +1,127 @@
+name: Db2 LUW
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  db2-luw:
+    runs-on: ubuntu-latest
+    # Local reference run: migrate:fresh --seed about 9 min, composer test:db2 about 52 min.
+    # Plus driver build and container start: 120 leaves headroom for a slow runner.
+    timeout-minutes: 120
+
+    env:
+      # Same non-database settings as phpunit.db2.xml, so migrate:fresh --seed and the
+      # suite run under the same conditions (no Redis or Elasticsearch on the runner).
+      APP_ENV: testing
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      SCOUT_DRIVER: collection
+      SCOUT_QUEUE: 'false'
+      MAIL_MAILER: array
+      PULSE_ENABLED: 'false'
+      TELESCOPE_ENABLED: 'false'
+      AI_EMBEDDINGS_ENABLED: 'false'
+      APP_MAINTENANCE_DRIVER: file
+      BCRYPT_ROUNDS: '4'
+      LOG_CHANNEL: 'null'
+      LOG_LEVEL: emergency
+      ELASTIC_HOST: http://127.0.0.1:9
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '9'
+      DB_CONNECTION: db2_luw
+      DB_HOST: 127.0.0.1
+      DB_PORT: '50000'
+      DB_DATABASE: LARAPLAT
+      DB_USERNAME: db2inst1
+      DB_SCHEMA: LARAPLATE
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+      with:
+        php-version: '8.5'
+        # The IBM-flavoured pdo_odbc built below replaces the stock one.
+        extensions: :pdo_odbc, intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, exif, sockets, pcntl, posix
+        tools: composer
+
+    - name: Download the IBM Data Server Driver for ODBC and CLI
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/odbc_cli.tar.gz" \
+          https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz
+        mkdir -p "$RUNNER_TEMP/ibm"
+        tar -xzf "$RUNNER_TEMP/odbc_cli.tar.gz" -C "$RUNNER_TEMP/ibm"
+        mv "$RUNNER_TEMP/ibm/clidriver" "$RUNNER_TEMP/clidriver"
+        test -f "$RUNNER_TEMP/clidriver/lib/libdb2.so"
+        echo "LD_LIBRARY_PATH=$RUNNER_TEMP/clidriver/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+
+    - name: Build pdo_odbc against the IBM driver
+      run: |
+        set -euo pipefail
+        PHP_VERSION="$(php -r 'echo PHP_VERSION;')"
+        command -v phpize >/dev/null || sudo apt-get install -y "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-dev"
+        sudo apt-get install -y autoconf make
+        git clone --depth 1 --filter=blob:none --sparse --branch "php-${PHP_VERSION}" \
+          https://github.com/php/php-src.git "$RUNNER_TEMP/php-src"
+        git -C "$RUNNER_TEMP/php-src" sparse-checkout set ext/pdo_odbc
+        cd "$RUNNER_TEMP/php-src/ext/pdo_odbc"
+        phpize
+        ./configure --with-pdo-odbc=ibm-db2,"$RUNNER_TEMP/clidriver"
+        make CFLAGS="-O2 -Wno-int-conversion" -j"$(nproc)"
+        sudo make install
+        SCAN_DIR="$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"
+        echo "extension=pdo_odbc.so" | sudo tee "$SCAN_DIR/99-pdo_odbc-ibm.ini" >/dev/null
+        php -m | grep -i '^PDO_ODBC$'
+        ldd "$(php-config --extension-dir)/pdo_odbc.so" | grep -i db2
+
+    - name: Start Db2 Community Edition
+      run: |
+        set -euo pipefail
+        DB2_PASSWORD="$(openssl rand -hex 16)"
+        echo "::add-mask::$DB2_PASSWORD"
+        echo "DB_PASSWORD=$DB2_PASSWORD" >> "$GITHUB_ENV"
+        docker run -d --name laraplate-db2 --privileged -p 127.0.0.1:50000:50000 \
+          -e LICENSE=accept -e DB2INSTANCE=db2inst1 -e DB2INST1_PASSWORD="$DB2_PASSWORD" \
+          -e DBNAME=LARAPLAT -e ARCHIVE_LOGS=false -e AUTOCONFIG=false \
+          icr.io/db2_community/db2:latest
+        for i in $(seq 1 60); do
+          if docker logs laraplate-db2 2>&1 | grep -q 'Setup has completed'; then
+            echo "Db2 ready after about $((i * 10)) s"
+            exit 0
+          fi
+          sleep 10
+        done
+        docker logs laraplate-db2 || true
+        echo "Db2 did not finish setup within 10 minutes"
+        exit 1
+
+    - name: Copy .env
+      run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+
+    - name: Install Dependencies
+      run: composer install --no-ansi --no-interaction --no-progress --no-scripts --prefer-dist
+
+    - name: Generate key
+      run: |
+        php artisan key:generate
+        php artisan package:discover --ansi
+
+    - name: Directory Permissions
+      run: chmod -R 777 storage bootstrap/cache
+
+    - name: Migrate and seed
+      run: php artisan migrate:fresh --seed --database=db2_luw --no-interaction
+
+    - name: Run the db2 group
+      run: composer test:db2
+
+    - name: Db2 logs on failure
+      if: failure()
+      run: docker logs --tail 200 laraplate-db2 || true
