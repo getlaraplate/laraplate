@@ -27,7 +27,7 @@ Rules, each a `422` with nothing written:
 - the same key twice, in either form (two patches on one record would depend on their order);
 - more records than `core.crud.bulk_max_ids` (default 200);
 - the object form on `insert` (a list of keys names nothing to create: use the array form);
-- a composite key is an object per key in both forms, `{"a": 1, "b": 2}`, and a list of them in the object form.
+- the object form on an entity with a composite key (its key is not one field a list can fill): such an entity takes the array form, where each record names every key column.
 
 ### Routes
 
