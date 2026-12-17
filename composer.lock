@@ -2165,12 +2165,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/swolley/laravel-db2.git",
-                "reference": "a8c30ce2614fefec56b848426407f19949613445"
+                "reference": "3aec431a1ff5e57685cc6080ce8c114feef25690"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/laravel-db2/zipball/a8c30ce2614fefec56b848426407f19949613445",
-                "reference": "a8c30ce2614fefec56b848426407f19949613445",
+                "url": "https://api.github.com/repos/swolley/laravel-db2/zipball/3aec431a1ff5e57685cc6080ce8c114feef25690",
+                "reference": "3aec431a1ff5e57685cc6080ce8c114feef25690",
                 "shasum": ""
             },
             "require": {
@@ -2244,7 +2244,7 @@
                 "PDO",
                 "laravel"
             ],
-            "time": "2026-12-17T09:03:03+00:00"
+            "time": "2026-12-17T10:12:27+00:00"
         },
         {
             "name": "egulias/email-validator",
