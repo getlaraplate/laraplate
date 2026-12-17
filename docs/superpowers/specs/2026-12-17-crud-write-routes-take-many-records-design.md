@@ -37,7 +37,7 @@ Every write route that names records takes both forms: `insert` (array form only
 
 The request is split before validation: each record becomes a single-record request, the one `BulkRequestData::forRecord()` already builds, and goes through the existing single write of `CrudService`. So permission, row ACL, lock, approval capture and the model's own rules are the single-record ones, and each record runs in its own transaction. A refusal or a fault on one record never stops the others. There is no all-or-nothing mode.
 
-Table permission and `RestrictsCrudWrites` are checked once for the whole request (a `403` for all). In the object form the patch is validated once up front against the rules that do not depend on the record, and a failure is one `422` with nothing written; a rule that does depend on it (a `unique` rule excludes the record from its own check) is evaluated per key and refuses only that key.
+Table permission and `RestrictsCrudWrites` are checked once for the whole request (a `403` for all). In the object form the patch is refused as a whole, with one `422` and nothing written, only when no key accepts it; a rule that reads the record (a `unique` rule excludes the record from its own check, a value rule reads the type of the record) is evaluated per key and refuses only that key, so the answer does not depend on the order of the keys.
 
 `ModifyRequest` never sees a list: the modify routes keep the invariant `CrudBulkModifyPagingTest` pins, that every write iterates the matches of one whole primary key, because each record is written alone. That test changes from "a list is refused" to "a list is accepted and each key is written by its own single write".
 

@@ -122,7 +122,9 @@ created_on: 2026-12-14
 
 All six tasks are done; Task 6 Step 3 is `- [-]`: the release question belongs after the merge. The code is in `laracore` (branch `feat/bulk-operations`), phase 1 (Filament bulk actions) and phase 2 (the `POST /crud/bulk/{module}/{entity}` route, route name `crud.bulk`, also mounted on `/api/v1` behind `expose_api`). The Vue frontends are not part of this plan: the selection bar of `laraplate-ui` is planned at the stack root.
 
-**Documented in:** `Modules/Core/docs/CRUD_SYSTEM.md` (section Bulk writes), `Modules/Core/docs/rag/MODULE.md` (paragraph Bulk writes), `Modules/Core/README.md` (`core.crud.bulk_max_ids`).
+**Documented in:** `Modules/Core/docs/CRUD_SYSTEM.md` (section Writing many records), `Modules/Core/docs/rag/MODULE.md` (paragraph Writing many records), `Modules/Core/README.md` (`core.crud.bulk_max_ids`).
+
+**Phase 2 replaced (2026-12-17):** the `POST /crud/bulk/{module}/{entity}` route delivered here was removed before it was ever pushed: the existing write routes take many records instead, see `2026-12-17-crud-write-routes-take-many-records.md`. Phase 1 (the Filament bulk actions and the outcome object) stands, and the divergences below that concern the route (`BulkRequestData`, the operation and `changes` fields, the id de-duplication) no longer apply.
 
 **Divergences from the plan:**
 
