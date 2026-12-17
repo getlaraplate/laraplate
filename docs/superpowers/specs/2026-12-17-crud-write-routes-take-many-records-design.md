@@ -19,11 +19,11 @@ The existing write routes accept many records. There is no `bulk` route, no `ope
 - **One patch on many keys** (the body is an object whose key is a list): the key field holds several keys and the remaining fields are the patch applied to each.
   `{"id": [3, 7, 9], "status": "archived"}`
 
-An object whose key is a scalar is the single request of today and answers as today. Nothing existing changes.
+An object whose key is a scalar, and an empty array (what a client with no field to send writes for an empty body), are the single request of today and answer as today. Nothing existing changes.
 
 Rules, each a `422` with nothing written:
 
-- an empty array, an array of scalars (`[3, 7, 9]`: keys go in the object form) or an array holding a non-object;
+- an array of scalars (`[3, 7, 9]`: keys go in the object form) or an array holding a non-object;
 - the same key twice, in either form (two patches on one record would depend on their order);
 - more records than `core.crud.bulk_max_ids` (default 200);
 - the object form on `insert` (a list of keys names nothing to create: use the array form);
