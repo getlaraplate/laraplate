@@ -14,7 +14,7 @@ Laraplate targets compatibility with these drivers (in order of day-to-day atten
 | **MariaDB** | Production alternative (treat like MySQL unless a known divergence applies) |
 | **PostgreSQL** | Primary production target |
 | **Oracle** | Production target where OCI8 / Instant Client is available |
-| **IBM Db2 for LUW** | Connection `db2_luw` (driver `db2_expressc_odbc`): `migrate:fresh --seed` and the `db2` group pass on Db2 12.1 Community Edition in a container on a local run; the workflow `db2-luw.yml` runs the `db2` group. Setup and limits: `Modules/Core/README.md`, *IBM Db2 for LUW* |
+| **IBM Db2 for LUW** | Experimental (2026-12-17): connection `db2_luw` (driver `db2_expressc_odbc`): `migrate:fresh --seed` and the `db2` group pass on Db2 12.1 Community Edition in a container on a local run; the workflow `db2-luw.yml` runs the `db2` group. Setup and limits: `Modules/Core/README.md`, *IBM Db2 for LUW* |
 | **IBM Db2 for i** | Experimental (2026-12-03): connection, introspection and drops verified on IBM i 7.5; the full `db2` test group has not passed on a real system yet. Drivers `db2_ibmi_odbc`, `db2_ibmi_ibm`, `db2_expressc_odbc`, folded by `Db2Drivers::family()` |
 | **SQLite** | **Default for automated tests** (in-memory or file); must not break the suite |
 
