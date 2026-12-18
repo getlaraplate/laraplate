@@ -20,7 +20,7 @@
   "repositories": [
     {
       "type": "vcs",
-      "url": "https://github.com/swolley/license-compliance-checker.git",
+      "url": "https://github.com/justutils/license-compliance-checker.git",
       "no-api": true
     },
     {

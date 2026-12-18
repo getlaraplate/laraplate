@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7a137bfe0715f778d731e0d20e6b43e7",
+    "content-hash": "5204efc9583315eed08bdd58460c94b0",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -19268,12 +19268,12 @@
             "version": "dev-master",
             "source": {
                 "type": "git",
-                "url": "https://github.com/swolley/license-compliance-checker.git",
+                "url": "https://github.com/justutils/license-compliance-checker.git",
                 "reference": "d41eb4de96b2148ce2a342f8c909d20b179da810"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/swolley/license-compliance-checker/zipball/d41eb4de96b2148ce2a342f8c909d20b179da810",
+                "url": "https://api.github.com/repos/justutils/license-compliance-checker/zipball/d41eb4de96b2148ce2a342f8c909d20b179da810",
                 "reference": "d41eb4de96b2148ce2a342f8c909d20b179da810",
                 "shasum": ""
             },
@@ -19293,7 +19293,7 @@
                 "MIT"
             ],
             "description": "Check the licenses of a project's dependencies against the project license. A bash script (bash 4.4+ and jq): Composer only installs it.",
-            "homepage": "https://github.com/swolley/license-compliance-checker#readme",
+            "homepage": "https://github.com/justutils/license-compliance-checker#readme",
             "keywords": [
                 "compliance",
                 "dependencies",
@@ -19301,8 +19301,8 @@
                 "spdx"
             ],
             "support": {
-                "issues": "https://github.com/swolley/license-compliance-checker/issues",
-                "source": "https://github.com/swolley/license-compliance-checker"
+                "issues": "https://github.com/justutils/license-compliance-checker/issues",
+                "source": "https://github.com/justutils/license-compliance-checker"
             },
             "time": "2026-11-04T11:35:57+00:00"
         },
