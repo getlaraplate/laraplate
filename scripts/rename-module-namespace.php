@@ -19,13 +19,18 @@ declare(strict_types=1);
  * every CHANGELOG.md; Markdown under docs/superpowers, docs/plans, .cursor/plans and .kiro/specs
  * (dated records stay as written); any file carrying the skip-file marker above.
  *
+ * Extensions: php, json, neon, md, mdc, stub (generator templates emit code).
+ *
+ * A file that cannot be read or rewritten is reported on stderr, the rest is still processed and
+ * the exit code is 1.
+ *
  * Files are read and written as raw bytes, and only when their content changed.
  */
 const RENAME_PATTERN = '/Modules(\\\\+)(Core|CMS|AI|ERP|MES|SAO|Shop|CRM)(?![A-Za-z0-9_])/';
 
 const RENAME_MARKER = 'rename-module-namespace: skip-file';
 
-const RENAME_EXTENSIONS = ['php', 'json', 'neon', 'md', 'mdc'];
+const RENAME_EXTENSIONS = ['php', 'json', 'neon', 'md', 'mdc', 'stub'];
 
 const RENAME_SKIPPED_DIRECTORIES = ['vendor', 'node_modules', '.git', 'storage', '.superpowers'];
 
@@ -82,13 +87,20 @@ function rename_is_skipped_file(string $relative): bool
 }
 
 /**
- * Rewrites one file. Returns the number of replacements, 0 when the file is untouched.
+ * Rewrites one file. Returns the number of replacements, 0 when the file is untouched, -1 when it
+ * cannot be processed (a warning naming the file goes to stderr).
  */
 function rename_file(string $path, bool $dryRun): int
 {
-    $content = file_get_contents($path);
+    $content = @file_get_contents($path);
 
-    if ($content === false || str_contains($content, RENAME_MARKER)) {
+    if ($content === false) {
+        fwrite(STDERR, "warning: cannot read {$path}\n");
+
+        return -1;
+    }
+
+    if (str_contains($content, RENAME_MARKER)) {
         return 0;
     }
 
@@ -111,11 +123,11 @@ function rename_file(string $path, bool $dryRun): int
 /**
  * Walks a directory depth-first, without following symbolic links.
  *
- * @return array{files: int, replacements: int}
+ * @return array{files: int, replacements: int, failures: int}
  */
 function rename_walk(string $root, string $relative, bool $dryRun): array
 {
-    $totals = ['files' => 0, 'replacements' => 0];
+    $totals = ['files' => 0, 'replacements' => 0, 'failures' => 0];
     $entries = scandir($relative === '' ? $root : $root . '/' . $relative) ?: [];
 
     foreach ($entries as $entry) {
@@ -138,6 +150,7 @@ function rename_walk(string $root, string $relative, bool $dryRun): array
             $nested = rename_walk($root, $entryRelative, $dryRun);
             $totals['files'] += $nested['files'];
             $totals['replacements'] += $nested['replacements'];
+            $totals['failures'] += $nested['failures'];
 
             continue;
         }
@@ -148,7 +161,9 @@ function rename_walk(string $root, string $relative, bool $dryRun): array
 
         $replacements = rename_file($path, $dryRun);
 
-        if ($replacements > 0) {
+        if ($replacements < 0) {
+            $totals['failures']++;
+        } elseif ($replacements > 0) {
             $totals['files']++;
             $totals['replacements'] += $replacements;
         }
@@ -189,16 +204,18 @@ function rename_main(array $argv): int
 
     $files = 0;
     $replacements = 0;
+    $failures = 0;
 
     foreach ($directories as $directory) {
         $totals = rename_walk(mb_rtrim($directory, '/') === '' ? '/' : mb_rtrim($directory, '/'), '', $dryRun);
         $files += $totals['files'];
         $replacements += $totals['replacements'];
+        $failures += $totals['failures'];
     }
 
     echo "{$files} files changed, {$replacements} replacements\n";
 
-    return 0;
+    return $failures > 0 ? 1 : 0;
 }
 
 exit(rename_main($argv));

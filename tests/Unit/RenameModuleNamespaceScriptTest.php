@@ -163,3 +163,37 @@ it('accepts several directories and fails on one that does not exist', function 
         renameScriptRemove($second);
     }
 });
+
+it('rewrites generator stubs', function (): void {
+    $root = renameScriptTree(['stubs/provider.stub' => "<?php\nuse Modules\\Core\\Providers\\P;\n"]);
+
+    try {
+        [$code, $out] = renameScriptRun(escapeshellarg($root));
+
+        expect($code)->toBe(0)
+            ->and($out)->toBe('1 files changed, 1 replacements')
+            ->and(file_get_contents($root . '/stubs/provider.stub'))->toBe("<?php\nuse Laraplate\\Core\\Providers\\P;\n");
+    } finally {
+        renameScriptRemove($root);
+    }
+});
+
+it('warns about an unreadable file, processes the rest and exits non-zero', function (): void {
+    $root = renameScriptTree([
+        'a/Locked.php' => "<?php\nuse Modules\\Core\\A;\n",
+        'b/Fine.php' => "<?php\nuse Modules\\Core\\B;\n",
+    ]);
+    chmod($root . '/a/Locked.php', 0000);
+
+    try {
+        [$code, $out] = renameScriptRun(escapeshellarg($root));
+
+        expect($code)->toBe(1)
+            ->and($out)->toContain('warning: cannot read ' . $root . '/a/Locked.php')
+            ->and($out)->toContain('1 files changed, 1 replacements')
+            ->and(file_get_contents($root . '/b/Fine.php'))->toBe("<?php\nuse Laraplate\\Core\\B;\n");
+    } finally {
+        chmod($root . '/a/Locked.php', 0644);
+        renameScriptRemove($root);
+    }
+})->skip(fn (): bool => posix_geteuid() === 0, 'root can read any file, so the file stays readable');
