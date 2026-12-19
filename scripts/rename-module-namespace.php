@@ -107,14 +107,20 @@ function rename_file(string $path, bool $dryRun): int
     $count = 0;
     $result = preg_replace(RENAME_PATTERN, 'Laraplate$1$2', $content, -1, $count);
 
-    if ($result === null || $count === 0) {
+    if ($result === null) {
+        fwrite(STDERR, "warning: cannot rewrite {$path}\n");
+
+        return -1;
+    }
+
+    if ($count === 0) {
         return 0;
     }
 
-    if (! $dryRun && file_put_contents($path, $result) === false) {
-        fwrite(STDERR, "cannot write {$path}\n");
+    if (! $dryRun && @file_put_contents($path, $result) === false) {
+        fwrite(STDERR, "warning: cannot write {$path}\n");
 
-        exit(1);
+        return -1;
     }
 
     return $count;

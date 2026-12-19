@@ -8,11 +8,11 @@ declare(strict_types=1);
  * The script rewrites the root namespace of the eight Laraplate modules and nothing else. Every
  * case builds a temporary tree, runs the real script against it and reads the files back.
  */
-function renameScriptRun(string $arguments): array
+function renameScriptRun(string $arguments, string $phpOptions = ''): array
 {
     $output = [];
     $code = 0;
-    exec(sprintf('%s %s %s 2>&1', escapeshellarg(PHP_BINARY), escapeshellarg(base_path('scripts/rename-module-namespace.php')), $arguments), $output, $code);
+    exec(sprintf('%s %s %s %s 2>&1', escapeshellarg(PHP_BINARY), $phpOptions, escapeshellarg(base_path('scripts/rename-module-namespace.php')), $arguments), $output, $code);
 
     return [$code, implode("\n", $output)];
 }
@@ -197,3 +197,39 @@ it('warns about an unreadable file, processes the rest and exits non-zero', func
         renameScriptRemove($root);
     }
 })->skip(fn (): bool => posix_geteuid() === 0, 'root can read any file, so the file stays readable');
+
+it('warns when the regular expression engine fails on a file, processes the rest and exits non-zero', function (): void {
+    $root = renameScriptTree([
+        'a/Big.php' => "<?php\n" . str_repeat("use Modules\\Core\\X;\n", 50),
+        'b/Small.php' => "<?php\nuse Modules\\Core\\Y;\n",
+    ]);
+
+    try {
+        [$code, $out] = renameScriptRun(escapeshellarg($root), '-d pcre.backtrack_limit=1 -d pcre.jit=0');
+
+        expect($code)->toBe(1)
+            ->and($out)->toContain('warning: cannot rewrite ' . $root . '/a/Big.php')
+            ->and($out)->toContain('files changed');
+    } finally {
+        renameScriptRemove($root);
+    }
+});
+
+it('warns when a file cannot be written, processes the rest and prints the summary', function (): void {
+    $root = renameScriptTree([
+        'a/Locked.php' => "<?php\nuse Modules\\Core\\A;\n",
+        'b/Fine.php' => "<?php\nuse Modules\\Core\\B;\n",
+    ]);
+    chmod($root . '/a/Locked.php', 0444);
+
+    try {
+        [$code, $out] = renameScriptRun(escapeshellarg($root));
+
+        expect($code)->toBe(1)
+            ->and($out)->toContain('warning: cannot write ' . $root . '/a/Locked.php')
+            ->and($out)->toContain('1 files changed, 1 replacements')
+            ->and(file_get_contents($root . '/b/Fine.php'))->toBe("<?php\nuse Laraplate\\Core\\B;\n");
+    } finally {
+        renameScriptRemove($root);
+    }
+})->skip(fn (): bool => posix_geteuid() === 0, 'root can write any file, so the write never fails');
