@@ -114,7 +114,7 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 - Consumes: `IModuleNamespaceResolver`.
 - Produces: `ModuleDocGenerator` takes the module name as its own constructor argument and uses it for the tags, so the tags no longer come from a namespace.
 
-- [ ] **Step 1: Write the gate,** in the style of `DatabaseConnectionAffinityTest`: parse with `nikic/php-parser`, collect `String_` and `InterpolatedString` nodes. A function `module_namespace_literals(string $source): list<string>` returns the literal values that build or match a module namespace. A table-driven test pins it:
+- [x] **Step 1: Write the gate,** in the style of `DatabaseConnectionAffinityTest`: parse with `nikic/php-parser`, collect `String_` and `InterpolatedString` nodes. A function `module_namespace_literals(string $source): list<string>` returns the literal values that build or match a module namespace. A table-driven test pins it:
 
   | Literal | Flagged |
   |---|---|
@@ -128,10 +128,10 @@ module: core, cms, ai, erp, mes, sao, shop, crm
   | `Content::class` | no |
 
   Rule: flag a literal whose value has no whitespace and starts with `Modules\` or `Laraplate\`, or whose value contains `Modules\\` or `Laraplate\\`, the escaped form a regular expression uses. A second test scans `Modules/*/app`, `database`, `routes` and `config` and expects an empty list. It excludes the resolver, `LegacyModuleNamespace` of Task 5 and files carrying the marker `rename-module-namespace: skip-file`. A third test expects no call to `config('modules.namespace')` outside the resolver.
-- [ ] **Step 2: Run it.** `vendor/bin/pest Modules/Core/tests/Unit/Architecture/ModuleNamespaceLiteralsTest.php`. Expected: the table passes; the scan fails and lists the remaining sites.
-- [ ] **Step 3: Move every listed site onto the resolver.** `SwaggerGenerateCommand` passes the module name to `ModuleDocGenerator`, and stops building `<configured root>\<name>`.
-- [ ] **Step 4: Run** the gate, `Modules/Core/tests/Feature/NamespaceRename/SwaggerDocumentsStayStableTest.php`, and `vendor/bin/pest Modules/Core/tests Modules/AI/tests`. Expected: PASS. The Swagger snapshot proves the tags and operation ids did not move.
-- [ ] **Step 5: Commit** in `Modules/Core`: `refactor(core): one resolver for every module namespace, guarded by an architecture test`.
+- [x] **Step 2: Run it.** `vendor/bin/pest Modules/Core/tests/Unit/Architecture/ModuleNamespaceLiteralsTest.php`. Expected: the table passes; the scan fails and lists the remaining sites.
+- [x] **Step 3: Move every listed site onto the resolver.** `SwaggerGenerateCommand` passes the module name to `ModuleDocGenerator`, and stops building `<configured root>\<name>`.
+- [x] **Step 4: Run** the gate, `Modules/Core/tests/Feature/NamespaceRename/SwaggerDocumentsStayStableTest.php`, and `vendor/bin/pest Modules/Core/tests Modules/AI/tests`. Expected: PASS. The Swagger snapshot proves the tags and operation ids did not move.
+- [x] **Step 5: Commit** in `Modules/Core`: `refactor(core): one resolver for every module namespace, guarded by an architecture test`.
 
 ### Task 5: Old names: the legacy namespace and the fallback autoloader
 
