@@ -279,19 +279,19 @@ Not rewritten:
 **Interfaces:**
 - Consumes: the script of Task 7, the snapshots of Task 1, and the migrations of Task 6.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `NoLegacyModuleNamespaceTest` scans the living files of the host and of `Modules/*`, by the same rules as the script, and expects no match of the script's pattern. It skips files with the marker.
   - `LaraplateModulesResolveToLaraplateTest`: for every module flagged `laraplate_owned`, `rootOf($name)` is `Laraplate\<Name>`, and `class_module()` of one of its models is `<Name>`.
   - `PolymorphicRelationsAfterUpgradeTest`: insert raw rows with old names into `vend_media.model_type` and `cms_taggables.taggable_type` for a seeded content, run the three data migrations, and assert that `$content->media` and `$content->tags` load them. It carries the marker.
-- [ ] **Step 2: Run them.** Expected: FAIL, old names everywhere and no `Laraplate\` class.
-- [ ] **Step 3: Run the script.** First `php scripts/rename-module-namespace.php --dry-run . Modules/*`, and keep the counts in the commit message. Then the same command without `--dry-run`.
-- [ ] **Step 4: Rebuild.** Run `composer dump-autoload` and `php artisan optimize:clear`, then clear the module cache.
-- [ ] **Step 5: Run everything.**
+- [x] **Step 2: Run them.** Expected: FAIL, old names everywhere and no `Laraplate\` class.
+- [x] **Step 3: Run the script.** First `php scripts/rename-module-namespace.php --dry-run . Modules/*`, and keep the counts in the commit message. Then the same command without `--dry-run`.
+- [x] **Step 4: Rebuild.** Run `composer dump-autoload` and `php artisan optimize:clear`, then clear the module cache.
+- [x] **Step 5: Run everything.**
   - The three new tests and `Modules/Core/tests/Feature/NamespaceRename`, which holds the Task 1 snapshots of tables and Swagger documents.
   - Then `php artisan test --compact`, `composer test:types`, `composer test:type-coverage` and `vendor/bin/pint --dirty --format agent`.
 
   Expected: all green, the snapshots unchanged, and no new PHPStan error. A baseline entry that no longer matches is a defect to fix, not to regenerate.
-- [ ] **Step 6: Commit.** In each module repository: `refactor!: move the module namespace to Laraplate\<Name>`. In `laraplate`: the host files and the new tests, with the module pointers bumped.
+- [x] **Step 6: Commit.** In each module repository: `refactor!: move the module namespace to Laraplate\<Name>`. In `laraplate`: the host files and the new tests, with the module pointers bumped.
 
 ### Task 9: The importers
 
