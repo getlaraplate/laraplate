@@ -9,13 +9,14 @@ declare(strict_types=1);
  * application author's root to `Laraplate`. Only the root changes: module names, tables, config
  * keys and paths stay.
  *
- * Usage: php scripts/rename-module-namespace.php [--dry-run] <directory>...
+ * Usage: php scripts/rename-module-namespace.php [--dry-run] [--list] <directory>...
  *
- * It prints `<files> files changed, <replacements> replacements` and exits 0. A directory that
+ * It prints `<files> files changed, <replacements> replacements` and exits 0. With --list it first prints one
+ * `<path>: <replacements>` line per file it changes (or would change, with --dry-run). A directory that
  * does not exist is an error. Running it twice changes nothing the second time.
  *
  * Skipped by relative path, under every directory given and under any module nested in it:
- * vendor, node_modules, .git, storage, bootstrap/cache and .superpowers directories; composer.lock;
+ * vendor, node_modules, .git, storage, bootstrap/cache, tests/.pest and .superpowers directories; composer.lock;
  * every CHANGELOG.md; Markdown under docs/superpowers, docs/plans, .cursor/plans and .kiro/specs
  * (dated records stay as written); any file carrying the skip-file marker above.
  *
@@ -34,7 +35,11 @@ const RENAME_EXTENSIONS = ['php', 'json', 'neon', 'md', 'mdc', 'stub'];
 
 const RENAME_SKIPPED_DIRECTORIES = ['vendor', 'node_modules', '.git', 'storage', '.superpowers'];
 
-const RENAME_SKIPPED_PATHS = ['bootstrap/cache'];
+/**
+ * tests/.pest holds Pest's shard timings, keyed by test class names Pest derives from file paths, which stay
+ * under Modules/.
+ */
+const RENAME_SKIPPED_PATHS = ['bootstrap/cache', 'tests/.pest'];
 
 const RENAME_RECORD_DIRECTORIES = ['docs/superpowers', 'docs/plans', '.cursor/plans', '.kiro/specs'];
 
@@ -131,7 +136,7 @@ function rename_file(string $path, bool $dryRun): int
  *
  * @return array{files: int, replacements: int, failures: int}
  */
-function rename_walk(string $root, string $relative, bool $dryRun): array
+function rename_walk(string $root, string $relative, bool $dryRun, bool $list = false): array
 {
     $totals = ['files' => 0, 'replacements' => 0, 'failures' => 0];
     $entries = scandir($relative === '' ? $root : $root . '/' . $relative) ?: [];
@@ -153,7 +158,7 @@ function rename_walk(string $root, string $relative, bool $dryRun): array
                 continue;
             }
 
-            $nested = rename_walk($root, $entryRelative, $dryRun);
+            $nested = rename_walk($root, $entryRelative, $dryRun, $list);
             $totals['files'] += $nested['files'];
             $totals['replacements'] += $nested['replacements'];
             $totals['failures'] += $nested['failures'];
@@ -170,6 +175,10 @@ function rename_walk(string $root, string $relative, bool $dryRun): array
         if ($replacements < 0) {
             $totals['failures']++;
         } elseif ($replacements > 0) {
+            if ($list) {
+                echo "{$path}: {$replacements}\n";
+            }
+
             $totals['files']++;
             $totals['replacements'] += $replacements;
         }
@@ -184,18 +193,21 @@ function rename_walk(string $root, string $relative, bool $dryRun): array
 function rename_main(array $argv): int
 {
     $dryRun = false;
+    $list = false;
     $directories = [];
 
     foreach (array_slice($argv, 1) as $argument) {
         if ($argument === '--dry-run') {
             $dryRun = true;
+        } elseif ($argument === '--list') {
+            $list = true;
         } else {
             $directories[] = $argument;
         }
     }
 
     if ($directories === []) {
-        fwrite(STDERR, "Usage: php scripts/rename-module-namespace.php [--dry-run] <directory>...\n");
+        fwrite(STDERR, "Usage: php scripts/rename-module-namespace.php [--dry-run] [--list] <directory>...\n");
 
         return 2;
     }
@@ -213,7 +225,7 @@ function rename_main(array $argv): int
     $failures = 0;
 
     foreach ($directories as $directory) {
-        $totals = rename_walk(mb_rtrim($directory, '/') === '' ? '/' : mb_rtrim($directory, '/'), '', $dryRun);
+        $totals = rename_walk(mb_rtrim($directory, '/') === '' ? '/' : mb_rtrim($directory, '/'), '', $dryRun, $list);
         $files += $totals['files'];
         $replacements += $totals['replacements'];
         $failures += $totals['failures'];

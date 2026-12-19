@@ -58,6 +58,8 @@ function renameScriptUntouched(): array
         'node_modules/pkg/index.json' => '{"a": "Modules\\\\Core\\\\X"}',
         'storage/framework/cache.php' => "<?php\nuse Modules\\Core\\Models\\User;\n",
         'bootstrap/cache/services.php' => "<?php\nuse Modules\\Core\\Models\\User;\n",
+        'tests/.pest/shards.json' => '{"timings": {"Modules\\\\Core\\\\tests\\\\Unit\\\\ATest": 1.5}}',
+        'Modules/Core/tests/.pest/shards.json' => '{"timings": {"Modules\\\\Core\\\\tests\\\\Unit\\\\ATest": 1.5}}',
         '.superpowers/note.md' => "Modules\\Core\\X\n",
         'composer.lock' => '{"a": "Modules\\\\Core\\\\X"}',
         'CHANGELOG.md' => "- Modules\\Core\\X\n",
@@ -127,6 +129,28 @@ it('reports the same counts on --dry-run and writes nothing', function (): void 
 
         expect($code)->toBe(0)
             ->and($out)->toBe('1 files changed, 2 replacements')
+            ->and(file_get_contents($root . '/app/A.php'))->toBe("<?php\nuse Modules\\Core\\A;\nuse Modules\\CMS\\B;\n");
+    } finally {
+        renameScriptRemove($root);
+    }
+});
+
+it('names every file it would change, with its count, when asked to list', function (): void {
+    $root = renameScriptTree([
+        'app/A.php' => "<?php\nuse Modules\\Core\\A;\nuse Modules\\CMS\\B;\n",
+        'config/b.php' => "<?php\nuse Modules\\ERP\\C;\n",
+        'app/Clean.php' => "<?php\nuse App\\D;\n",
+    ]);
+
+    try {
+        [$code, $out] = renameScriptRun('--dry-run --list ' . escapeshellarg($root));
+
+        expect($code)->toBe(0)
+            ->and(explode("\n", $out))->toBe([
+                $root . '/app/A.php: 2',
+                $root . '/config/b.php: 1',
+                '2 files changed, 3 replacements',
+            ])
             ->and(file_get_contents($root . '/app/A.php'))->toBe("<?php\nuse Modules\\Core\\A;\nuse Modules\\CMS\\B;\n");
     } finally {
         renameScriptRemove($root);
