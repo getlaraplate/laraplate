@@ -298,10 +298,10 @@ Not rewritten:
 **Files:**
 - Modify: every living file of `laraplate-importers` that names `Modules\<Name>`, its test stubs under `tests/Stubs/` included
 
-- [ ] **Step 1: Write the failing check.** Run the script with `--dry-run` on `laraplate-importers`. Expected: a non-zero count, today 133 references in 48 files of `src` and `tests`, the stubs included.
-- [ ] **Step 2: Run the script** on `laraplate-importers` without `--dry-run`, then `composer dump-autoload` there.
-- [ ] **Step 3: Run its suite,** `composer test` (`pest --compact`) in `laraplate-importers`, and a dry run of one importer against the host on the branch. Expected: green. A second dry run of the script reports 0 replacements.
-- [ ] **Step 4: Commit** in `laraplate-importers`: `refactor!: follow the Laraplate namespace`. The dependency stays one-way, importer to Laraplate.
+- [x] **Step 1: Write the failing check.** Run the script with `--dry-run` on `laraplate-importers`. Expected: a non-zero count, today 133 references in 48 files of `src` and `tests`, the stubs included.
+- [x] **Step 2: Run the script** on `laraplate-importers` without `--dry-run`, then `composer dump-autoload` there.
+- [x] **Step 3: Run its suite,** `composer test` (`pest --compact`) in `laraplate-importers`, and a dry run of one importer against the host on the branch. Expected: green. A second dry run of the script reports 0 replacements.
+- [x] **Step 4: Commit** in `laraplate-importers`: `refactor!: follow the Laraplate namespace`. The dependency stays one-way, importer to Laraplate.
 
 ### Task 10: Documentation and closing
 
