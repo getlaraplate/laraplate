@@ -74,7 +74,7 @@ provider therefore lists no module: it only declares the application's own group
 
 ### Deprecations
 
--   **`app/crud/grid/*` (the Grid surface) was removed** in Core 1.75.0. Its Funnels concept survives as **facets** on the ordinary CRUD routes, served by `Modules\Core\Services\Crud\CrudService`.
+-   **`app/crud/grid/*` (the Grid surface) was removed** in Core 1.75.0. Its Funnels concept survives as **facets** on the ordinary CRUD routes, served by `Laraplate\Core\Services\Crud\CrudService`.
 
 <br>
 <br>

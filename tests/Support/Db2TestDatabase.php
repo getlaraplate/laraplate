@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 use RuntimeException;
 
 /**

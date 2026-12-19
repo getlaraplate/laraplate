@@ -35,7 +35,7 @@ alwaysApply: false
 - Pint `final_class`:
   - Keep `final_class: false` in every `pint.json` (root + modules). Never enable it globally.
   - Leaf Eloquent models should stay `final` manually; Pint cannot know which classes are extended by the host app.
-  - `Modules\Core\Models\User` must remain non-`final` because `App\Models\User` extends it.
+  - `Laraplate\Core\Models\User` must remain non-`final` because `App\Models\User` extends it.
 
 - Pint rules that change behaviour, not formatting (decided 2026-09-17, after four of them bit):
   - **Off: `phpdoc_to_return_type`.** It promotes `@return` to a native return type, which rewrites a *signature*. On `ISoftDeletableModel` it re-added `: string` to `getDeletedAtColumn()`, a method Laravel declares without one, and every model inheriting it fatalled. Contracts therefore use `@phpstan-return`, which this fixer leaves alone — use it whenever a signature must stay untyped for compatibility.

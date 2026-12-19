@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\Core\Models\Role;
-use Modules\Core\Models\User;
+use Laraplate\Core\Models\Role;
+use Laraplate\Core\Models\User;
 
 uses(RefreshDatabase::class);
 

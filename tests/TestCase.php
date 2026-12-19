@@ -47,14 +47,14 @@ abstract class TestCase extends BaseTestCase
 
         // SchemaInspector is a process-level singleton; wipe it before each app boot so
         // memoized tables from a previous :memory: SQLite do not leak across Pest tests.
-        if (class_exists(\Modules\Core\Inspector\SchemaInspector::class)) {
-            \Modules\Core\Inspector\SchemaInspector::reset();
+        if (class_exists(\Laraplate\Core\Inspector\SchemaInspector::class)) {
+            \Laraplate\Core\Inspector\SchemaInspector::reset();
         }
 
         // Likewise for the version strategy each model resolved: a strategy a previous test seeded must not
         // decide whether this test's records get an initial version.
-        if (class_exists(\Modules\Core\Versioning\VersionStrategyCache::class)) {
-            \Modules\Core\Versioning\VersionStrategyCache::flush();
+        if (class_exists(\Laraplate\Core\Versioning\VersionStrategyCache::class)) {
+            \Laraplate\Core\Versioning\VersionStrategyCache::flush();
         }
 
         $app = require __DIR__ . '/../bootstrap/app.php';

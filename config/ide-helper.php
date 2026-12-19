@@ -155,7 +155,7 @@ return [
     */
 
     'ignored_models' => [
-        Modules\Core\Models\Version::class,
+        Laraplate\Core\Models\Version::class,
     ],
 
     /*

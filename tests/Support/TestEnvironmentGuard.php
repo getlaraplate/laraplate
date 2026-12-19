@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Dotenv\Dotenv;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 use RuntimeException;
 
 /**

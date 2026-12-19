@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Modules\AI\Services\ModerationSystemUser;
-use Modules\CMS\Models\Comment;
-use Modules\Core\Approvals\Operation;
-use Modules\Core\Models\Modification;
-use Modules\Core\Models\User;
+use Laraplate\AI\Services\ModerationSystemUser;
+use Laraplate\CMS\Models\Comment;
+use Laraplate\Core\Approvals\Operation;
+use Laraplate\Core\Models\Modification;
+use Laraplate\Core\Models\User;
 use Nwidart\Modules\Facades\Module;
 
 /**

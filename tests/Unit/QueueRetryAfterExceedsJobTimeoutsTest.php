@@ -33,7 +33,7 @@ $longestTimeout = function (): int {
                 return $timeout;
             }
 
-            return is_subclass_of($class, Modules\Core\Search\Jobs\CommonSearchJob::class) ? $scoutTimeout : 60;
+            return is_subclass_of($class, Laraplate\Core\Search\Jobs\CommonSearchJob::class) ? $scoutTimeout : 60;
         });
 
     $supervisorTimeouts = collect(config('horizon.environments'))

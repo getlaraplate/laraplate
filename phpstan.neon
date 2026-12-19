@@ -58,7 +58,7 @@ parameters:
         # - '#Call to an undefined method Illuminate\\Routing\\Route::where\(\).$#'
         # - '#Call to an undefined static method Illuminate\\Database\\Eloquent\\Model::withTrashed\(\).$#'
         # - '#Call to an undefined static method Illuminate\\Database\\Eloquent\\Model::getTimestampColumns\(\).$#'
-        # - '#Call to an undefined method Modules\\Core\Grids\\Casts\\GridRequestData|Modules\\Core\\Grids\\Requests\\GridRequest::getMethod\(\).$#'
+        # - '#Call to an undefined method Laraplate\\Core\Grids\\Casts\\GridRequestData|Laraplate\\Core\\Grids\\Requests\\GridRequest::getMethod\(\).$#'
         # - '#Call to an undefined method Illuminate\\Http\\Request::getMethod\(\).$#'
         # Ignore errors related to methods from the HasValidations and HasPermissions traits
         # - '#Call to an undefined method Illuminate\\Database\\Eloquent\\Model::shouldSkipValidation\(\)#'
@@ -84,7 +84,7 @@ parameters:
         # against the columns it declares.
         -
           identifier: argument.type
-          message: '#model property of (?:[\w\\\\]+&)*(?:Illuminate\\Database\\Eloquent|Modules\\Core\\Overrides)\\Model(?:&[\w\\\\]+)*[,>]#'
+          message: '#model property of (?:[\w\\\\]+&)*(?:Illuminate\\Database\\Eloquent|Laraplate\\Core\\Overrides)\\Model(?:&[\w\\\\]+)*[,>]#'
         # A column qualified with its table (`erp_journal_entries.posted_at`) in a report
         # that joins several tables: the qualifier keeps the SQL unambiguous, and Larastan
         # checks the whole string as a column of the builder's model, so it reports every
@@ -137,7 +137,7 @@ parameters:
         # Named here, by relation and file, so a wrong relation name elsewhere still fails.
         -
           identifier: larastan.relationExistence
-          message: '#^Relation ''translations'' is not found in Modules\\[A-Za-z]+\\Models\\[A-Za-z]+ model\.$#'
+          message: '#^Relation ''translations'' is not found in Laraplate\\[A-Za-z]+\\Models\\[A-Za-z]+ model\.$#'
           path: Modules/Core/app/Search/Traits/Searchable.php
         # Both engines are analysed in more than one context, and this error appears in
         # some and not others. A baseline entry pins a count, and a count that moves is

@@ -26,19 +26,19 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Modules\Core\Filament\Pages\EditProfile;
-use Modules\Core\Filament\Pages\PhpInfo;
-use Modules\Core\Filament\Pages\Swagger;
-use Modules\Core\Filament\Pages\Welcome;
-use Modules\Core\Filament\Plugins\BrowserTimezonePlugin;
-use Modules\Core\Filament\Plugins\ContentLanguageSwitchPlugin;
-use Modules\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
-use Modules\Core\Filament\Plugins\LanguageSwitchPlugin;
-use Modules\Core\Http\Middleware\AddContext;
-use Modules\Core\Http\Middleware\ApplyBackofficeContentLocale;
-use Modules\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
-use Modules\Core\Http\Middleware\LocalizationMiddleware;
-use Modules\Core\Http\Middleware\PreviewMiddleware;
+use Laraplate\Core\Filament\Pages\EditProfile;
+use Laraplate\Core\Filament\Pages\PhpInfo;
+use Laraplate\Core\Filament\Pages\Swagger;
+use Laraplate\Core\Filament\Pages\Welcome;
+use Laraplate\Core\Filament\Plugins\BrowserTimezonePlugin;
+use Laraplate\Core\Filament\Plugins\ContentLanguageSwitchPlugin;
+use Laraplate\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
+use Laraplate\Core\Filament\Plugins\LanguageSwitchPlugin;
+use Laraplate\Core\Http\Middleware\AddContext;
+use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
+use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
+use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
+use Laraplate\Core\Http\Middleware\PreviewMiddleware;
 
 final class AdminPanelProvider extends PanelProvider
 {

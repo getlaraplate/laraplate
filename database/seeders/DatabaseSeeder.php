@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\Core\Seeding\SeedLedger;
-use Modules\Core\Seeding\SeedOrchestrator;
+use Laraplate\Core\Seeding\SeedLedger;
+use Laraplate\Core\Seeding\SeedOrchestrator;
 use RuntimeException;
 
 final class DatabaseSeeder extends Seeder
@@ -24,7 +24,7 @@ final class DatabaseSeeder extends Seeder
 
     /**
      * Resolve --resume, guarding hasOption() first: DatabaseSeeder can be
-     * invoked through db:seed (Modules\Core\Console\SeedCommand, which
+     * invoked through db:seed (Laraplate\Core\Console\SeedCommand, which
      * declares --resume), but also directly without any command at all
      * (e.g. app(DatabaseSeeder::class)->run() in a script or test). Calling
      * option() on an undefined option throws, so this must not assume the

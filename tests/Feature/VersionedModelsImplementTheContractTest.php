@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\IVersionedModel;
-use Modules\Core\Models\Concerns\HasVersions;
+use Laraplate\Core\Contracts\IVersionedModel;
+use Laraplate\Core\Models\Concerns\HasVersions;
 use Tests\Support\ModelClasses;
 
 /**

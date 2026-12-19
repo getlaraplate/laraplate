@@ -16,8 +16,8 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Modules\Core\Helpers\ValidationExceptionDescriber;
-use Modules\Core\Overrides\ContextualValidationException;
+use Laraplate\Core\Helpers\ValidationExceptionDescriber;
+use Laraplate\Core\Overrides\ContextualValidationException;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

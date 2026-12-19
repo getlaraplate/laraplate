@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Modules\CMS\Models\Pivot;
+namespace Laraplate\CMS\Models\Pivot;
 
-use Modules\Core\Overrides\Pivot;
+use Laraplate\Core\Overrides\Pivot;
 
 /**
  * PHPStan stub for composite pivot primary key.
