@@ -180,16 +180,70 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 
   Each returns the number of rows changed, and returns 0 when the table or the column does not exist. It selects the distinct values of the column that contain `Modules` or `Laraplate`, without a backslash in the filter so the query is portable to DB2, computes the new value in PHP, and updates `where column = old value`. This also works on pivot tables that have no `id`.
 
-- [ ] **Step 1: Audit.** On the branch as it is, run `php artisan migrate:fresh --seed` and then `php artisan db:seed --dev --micro`. Scan every string, text and JSON column of every table for values containing `Modules\`, and record each table and column with an example value under "Audit results" below. Also check the classified list in `Modules/Core/tests/Unit/Architecture/PolymorphicColumnsAreClassifiedTest.php`, the permission pivots `vend_model_has_roles.model_type` and `vend_model_has_permissions.model_type`, `notifications.type`, Scout index names, cache keys, Livewire component names and translation namespaces, and record which of them derive from a class name. A JSON column in the results adds a step to Step 3: a `forwardJson` and `backwardJson` pair that rewrites row by row by primary key.
-- [ ] **Step 2: Write the failing tests.** Test files carry the skip-file marker.
+- [x] **Step 1: Audit.** On the branch as it is, run `php artisan migrate:fresh --seed` and then `php artisan db:seed --dev --micro`. Scan every string, text and JSON column of every table for values containing `Modules\`, and record each table and column with an example value under "Audit results" below. Also check the classified list in `Modules/Core/tests/Unit/Architecture/PolymorphicColumnsAreClassifiedTest.php`, the permission pivots `vend_model_has_roles.model_type` and `vend_model_has_permissions.model_type`, `notifications.type`, Scout index names, cache keys, Livewire component names and translation namespaces, and record which of them derive from a class name. A JSON column in the results adds a step to Step 3: a `forwardJson` and `backwardJson` pair that rewrites row by row by primary key.
+- [x] **Step 2: Write the failing tests.** Test files carry the skip-file marker.
   - Rewriter, on sqlite, with a resolver fake as in Task 5: values `Modules\Core\Models\User`, `Modules\Shop\Models\Order` (application module), `Modules\Blog\Models\Post`, `App\Models\User` and the label `purchase-order`. After `forward`, only the first changed. A second `forward` returns 0. `backward` restores the original rows. A missing table returns 0. Mark the test `->group('db2')` too, so the DB2 workflow runs it.
   - Core migration: seed old names into every Core-owned column from the audit, then run `up()`: new names, and the application values unchanged. Run `up()` again: no change. `down()`: old names back.
   - CMS migration: `cms_taggables.taggable_type`. ERP migration: `erp_journal_entries.reference_type`, `erp_stock_movements.source_type`, `erp_stock_reservations.source_type`. Same three assertions each.
-- [ ] **Step 3: Implement** the rewriter and the three migrations. The Core migration covers the Core and host tables of the audit: the `core_` and `vend_` morph columns, `notifications.notifiable_type`, `notifications.type` and `personal_access_tokens.tokenable_type`. Each module migration names its tables through its `*Tables` enum. The connection comes from `app('db')->connection()`, as `deduplicate_approval_votes` does.
-- [ ] **Step 4: Run** the four test files, then `vendor/bin/pest Modules/Core/tests Modules/CMS/tests Modules/ERP/tests`. Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core`, `Modules/CMS` and `Modules/ERP`: `feat(core): rewrite stored module class names on upgrade`, and in `laraplate` the plan with the audit results.
+- [x] **Step 3: Implement** the rewriter and the three migrations. The Core migration covers the Core and host tables of the audit: the `core_` and `vend_` morph columns, `notifications.notifiable_type`, `notifications.type` and `personal_access_tokens.tokenable_type`. Each module migration names its tables through its `*Tables` enum. The connection comes from `app('db')->connection()`, as `deduplicate_approval_votes` does.
+- [x] **Step 4: Run** the four test files, then `vendor/bin/pest Modules/Core/tests Modules/CMS/tests Modules/ERP/tests`. Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core`, `Modules/CMS` and `Modules/ERP`: `feat(core): rewrite stored module class names on upgrade`, and in `laraplate` the plan with the audit results.
 
-**Audit results:** filled by Step 1.
+**Audit results** (2026-12-19, branch `laraplate-as-package`, code still under `Modules\`):
+
+Method. Database: sqlite file (the host `.env` points at a pgsql server that is not running), with `DB_CONNECTION=sqlite DB_DATABASE=<scratch>/audit.sqlite CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync SCOUT_DRIVER=collection SCOUT_QUEUE=false` (the redis cache of `.env` has no server either; `create_permission_tables` flushes the cache). `php artisan migrate:fresh --seed --force` passed. `php artisan db:seed --dev --micro --force` seeded the Core dev data (56 users) and then failed in the CMS dev seeder, every time and with `--resume` too: `UNIQUE constraint failed: cms_tags_translations.locale, cms_tags_translations.slug` in all three parallel batches. Running the CRM, ERP, MES and SAO dev seeders on their own with `--class` fails the same way, because each reseeds the CMS tags first. So the scan covers the base seed of every module plus the Core dev data; the tables the dev seed would fill are covered by the static review below. Scan: every `char`, `varchar`, `text`, `json` and untyped column of every table, for values matching `%Modules\%` and `%Laraplate\%`. Static review: every `*_type`, `type`, `model`, `class`, `node`, `command`, `entity`, `payload` column of every migration, the classified list in `PolymorphicColumnsAreClassifiedTest.php`, and the code that writes each candidate.
+
+Stored class names, rewritten:
+
+| Table | Column | Owner | Example value | Rewritten by |
+|---|---|---|---|---|
+| `core_versions` | `versionable_type` | Core | `Modules\CMS\Models\Entity` (185 rows, 17 values) | Core migration, `forward` |
+| `core_versions_sets` | `root_type` | Core | `Modules\CMS\Models\Entity` (185 rows) | Core migration, `forward` |
+| `core_versions_epochs` | `root_type` | Core | `Modules\Core\Models\ACL` (17 rows) | Core migration, `forward` |
+| `core_seed_runs` | `node` | Core | `Modules\AI\Database\Seeders\AIDatabaseSeeder` (11 rows); read by `db:seed --resume` | Core migration, `forward` |
+| `core_acls` | `filters` (JSON) | Core | `{"filters":[{"relation":"model","morph_types":["Modules\\CMS\\Models\\Content"],...}]}`, the CMS anonymous-reader ACL | Core migration, `forwardJson` |
+| `core_versions` | `contents` (JSON) | Core | the version of the ACL row above, seeded on every install; its `filters` attribute is a JSON string inside JSON, so the names have quadruple backslashes, which `LegacyModuleNamespace` rewrites since fix round 1; a versioned `*_type` attribute has the doubled form | Core migration, `forwardJson` |
+| `core_versions` | `original_contents` (JSON) | Core | none seeded; same shape as `contents` | Core migration, `forwardJson` |
+| `core_model_embeddings` | `model_type` | Core | none seeded; morph, `getMorphClass()` | Core migration, `forward` |
+| `core_record_origins` | `referable_type` | Core | none seeded; morph | Core migration, `forward` |
+| `core_outbox_events` | `aggregate_type` | Core | none seeded; `OutboxRecorder` writes `$owner->getMorphClass()` | Core migration, `forward` |
+| `core_modifications` | `modifiable_type`, `modifier_type` | Core | none seeded; morph | Core migration, `forward` |
+| `core_approvals` | `approver_type` | Core | none seeded; `HasApprovals` writes `$user::class` | Core migration, `forward` |
+| `core_disapprovals` | `disapprover_type` | Core | none seeded; morph | Core migration, `forward` |
+| `vend_media` | `model_type` | Core | none seeded; morph | Core migration, `forward` |
+| `vend_model_has_roles` | `model_type` | Core (permission pivot) | `App\Models\User` (5 rows): the host user class, left as it is; a `Modules\Core\Models\User` row is rewritten | Core migration, `forward` |
+| `vend_model_has_permissions` | `model_type` | Core (permission pivot) | none seeded | Core migration, `forward` |
+| `notifications` | `notifiable_type`, `type` | host table, Core migration | none seeded; notifiable morph and notification class | Core migration, `forward`, skipped when the table is missing |
+| `personal_access_tokens` | `tokenable_type` | host table | none seeded; morph | Core migration, `forward`, skipped when the table is missing |
+| `cms_taggables` | `taggable_type` | CMS | none seeded (the tag dev seed failed); morph, `HasTags` | CMS migration, `forward` |
+| `erp_journal_entries` | `reference_type` | ERP | none seeded; `JournalPostingService` writes `getMorphClass()`, `FxRevaluationService` the label `fx_revaluation` | ERP migration, `forward` (labels untouched) |
+| `erp_stock_movements` | `source_type` | ERP | none seeded; `DeliveryNoteLine` morph class or an opaque label | ERP migration, `forward` |
+| `erp_stock_reservations` | `source_type` | ERP | none seeded; opaque `(source_type, source_id)` pair, a morph class or a label | ERP migration, `forward` |
+
+No AI, MES, SAO, Shop or CRM column stores a class name, so those modules get no migration.
+
+Not rewritten:
+
+| Table or site | Column | Why |
+|---|---|---|
+| `jobs`, `failed_jobs` | `payload` | serialized command inside JSON: left to the legacy alias (Task 5) |
+| `cache` | `value` | serialized: left to the alias |
+| `sessions` | `payload` | serialized: left to the alias |
+| `job_batches` | `options` | serialized: left to the alias |
+| `core_outbox_events` | `event_type` | a label such as `erp.invoice.posted`, not a class |
+| `core_search_query_stats` | `model` | the searched table name (`$model->getTable()`), not a class |
+| `core_cron_jobs` | `command` | Artisan signatures (`auth:clear-licenses`) |
+| `core_settings` | `action_command`, `value` | Artisan signatures; no class name in the 417 seeded rows |
+| `core_entities`, `core_fields` | `type` | enum values (`contents`, `categories`) |
+| `core_versions_epochs` | `definition`, `fingerprint` | columns, translation columns and relation keys of the root: no class name, so the fingerprint does not change with the root |
+| `core_presettables` | `fields_snapshot` | field definitions, no class name |
+| `core_modifications` | `modifications` | the attribute changes an approval waits on; no approvable model has a class-name attribute today, so no class name is stored |
+| `notifications` | `data` | Filament payload (title, body, icon, view names); empty in the audit, no class name written by the module notifications |
+| `ai_write_proposals` | `entity`, `payload` | entity and module names of the CRUD tools |
+| Scout index names | | `searchableAs()` defaults to the table name |
+| Cache keys | | `HasCache::getCacheKey()` is the table name; `CacheManager::key()` takes explicit parts |
+| Livewire component names | | derived from the class at runtime, never stored; only browser snapshots of pages open across the deploy hold them |
+| Translation namespaces | | default namespace, file name per module (`core.php`), no class |
 
 ### Task 7: The rename script
 
