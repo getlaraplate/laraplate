@@ -69,17 +69,17 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 - `ModuleNamespaceResolver` is `final`, takes `Nwidart\Modules\Contracts\RepositoryInterface`, and is bound as a singleton to the contract in `CoreServiceProvider::register()`.
 - Root of a module: the key of its own `composer.json` `autoload.psr-4` whose directory is the module's app folder (`config('modules.paths.app_folder')`). Fallback: `config('modules.namespace') . '\' . <studly name>`. Memoised per module in the instance.
 
-- [ ] **Step 1: Write the failing tests.** In `ModuleNamespaceResolverTest`, build two module directories in a temporary path, `Blog` with `composer.json` mapping `"Acme\\Blog\\": "app/"` and `Shop` with no `composer.json`, and a repository fake that returns them. Assertions:
+- [x] **Step 1: Write the failing tests.** In `ModuleNamespaceResolverTest`, build two module directories in a temporary path, `Blog` with `composer.json` mapping `"Acme\\Blog\\": "app/"` and `Shop` with no `composer.json`, and a repository fake that returns them. Assertions:
   - `rootOf('Blog')` is `Acme\Blog`, and `rootOf('Shop')` is `Modules\Shop`;
   - `classIn('Blog', 'Models\Post')` is `Acme\Blog\Models\Post`;
   - `moduleOfClass('Acme\Blog\Models\Post')` is `Blog`, `moduleOfClass('Acme\BlogExtra\X')` is null, `moduleOfClass('App\Models\User')` is null;
   - `moduleOfPath(<Blog dir>/app/Models/Post.php)` is `Blog`, and a path outside both is null.
 
   In `ClassModuleTest`, with the fake bound to the contract: `class_module('Acme\Blog\Models\Post')` is `Blog`, `class_module('App\Models\User')` is `App`, `class_module(new stdClass)` is `App`; `file_module(<Blog dir>/app/X.php)` is `Blog`, `file_module('/elsewhere/X.php')` is `App`.
-- [ ] **Step 2: Run them.** `vendor/bin/pest Modules/Core/tests/Unit/Support/ModuleNamespaceResolverTest.php Modules/Core/tests/Unit/Helpers/ClassModuleTest.php`. Expected: FAIL, the contract does not exist.
-- [ ] **Step 3: Implement** the contract, the resolver and its binding. Make `class_module(string|object $class): string` and `file_module(string $file): string` thin callers that answer `App` when the resolver answers null. Delete the second `class_module()` definition near the end of `helpers.php`: it never loads, because the first one is declared first.
-- [ ] **Step 4: Run** the two tests, then `vendor/bin/pest Modules/Core/tests`. Expected: PASS. The architecture test `LongLivedWorkerSafetyTest` stays green.
-- [ ] **Step 5: Commit** in `Modules/Core`: `feat(core): resolve module namespaces from what each module declares`.
+- [x] **Step 2: Run them.** `vendor/bin/pest Modules/Core/tests/Unit/Support/ModuleNamespaceResolverTest.php Modules/Core/tests/Unit/Helpers/ClassModuleTest.php`. Expected: FAIL, the contract does not exist.
+- [x] **Step 3: Implement** the contract, the resolver and its binding. Make `class_module(string|object $class): string` and `file_module(string $file): string` thin callers that answer `App` when the resolver answers null. Delete the second `class_module()` definition near the end of `helpers.php`: it never loads, because the first one is declared first.
+- [x] **Step 4: Run** the two tests, then `vendor/bin/pest Modules/Core/tests`. Expected: PASS. The architecture test `LongLivedWorkerSafetyTest` stays green.
+- [x] **Step 5: Commit** in `Modules/Core`: `feat(core): resolve module namespaces from what each module declares`.
 
 ### Task 3: Runtime sites on the resolver
 
