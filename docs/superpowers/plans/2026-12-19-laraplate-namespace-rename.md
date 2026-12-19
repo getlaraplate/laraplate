@@ -46,12 +46,12 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 **Interfaces:**
 - Produces: the two fixtures, compared again in Task 8. Each test writes its fixture when the environment variable `NAMESPACE_RENAME_BASELINE=1` is set, and compares otherwise.
 
-- [ ] **Step 1: Create the branch** `laraplate-as-package` in the ten repositories, from each default branch. Check out the module branches inside `laraplate/Modules/*`.
-- [ ] **Step 2: Run the whole suite** on the untouched branch: `php artisan test --compact`, then `composer test:types`. Expected: green. A red result is recorded and fixed on the default branch first, not here.
-- [ ] **Step 3: Write `SwaggerDocumentsStayStableTest`.** A dataset of the module names above plus `App`. For each, run the Core Swagger command with `--module=<name> --format=json --output=<temp file>`, as `tests/Feature/Console/SwaggerGenerateCommandTest.php` does, decode the result and compare it with the decoded fixture using `toBe()`. With `NAMESPACE_RENAME_BASELINE=1`, write the fixture instead, pretty-printed.
-- [ ] **Step 4: Write `ModelTablesStayStableTest`.** Build a map from `models(false)`: key `<module>:<class name after the module root>`, value `(new $class)->getTable()`. Take the module and the class name after the root from the namespace text itself, `Modules\<Name>\` or `Laraplate\<Name>\`, so the key is identical before and after the rename. Abstract classes are skipped. Compare with the fixture using `toBe()`, or write it under `NAMESPACE_RENAME_BASELINE=1`.
-- [ ] **Step 5: Generate the fixtures.** Run: `NAMESPACE_RENAME_BASELINE=1 vendor/bin/pest Modules/Core/tests/Feature/NamespaceRename`. Then run `vendor/bin/pest Modules/Core/tests/Feature/NamespaceRename` without it. Expected: PASS, and `git status` shows only the new tests and fixtures.
-- [ ] **Step 6: Commit** in `Modules/Core`: `test(core): baseline snapshots for the namespace rename`.
+- [x] **Step 1: Create the branch** `laraplate-as-package` in the ten repositories, from each default branch. Check out the module branches inside `laraplate/Modules/*`.
+- [x] **Step 2: Run the whole suite** on the untouched branch: `php artisan test --compact`, then `composer test:types`. Expected: green. A red result is recorded and fixed on the default branch first, not here.
+- [x] **Step 3: Write `SwaggerDocumentsStayStableTest`.** A dataset of the module names above plus `App`. For each, run the Core Swagger command with `--module=<name> --format=json --output=<temp file>`, as `tests/Feature/Console/SwaggerGenerateCommandTest.php` does, decode the result and compare it with the decoded fixture using `toBe()`. With `NAMESPACE_RENAME_BASELINE=1`, write the fixture instead, pretty-printed.
+- [x] **Step 4: Write `ModelTablesStayStableTest`.** Build a map from `models(false)`: key `<module>:<class name after the module root>`, value `(new $class)->getTable()`. Take the module and the class name after the root from the namespace text itself, `Modules\<Name>\` or `Laraplate\<Name>\`, so the key is identical before and after the rename. Abstract classes are skipped. Compare with the fixture using `toBe()`, or write it under `NAMESPACE_RENAME_BASELINE=1`.
+- [x] **Step 5: Generate the fixtures.** Run: `NAMESPACE_RENAME_BASELINE=1 vendor/bin/pest Modules/Core/tests/Feature/NamespaceRename`. Then run `vendor/bin/pest Modules/Core/tests/Feature/NamespaceRename` without it. Expected: PASS, and `git status` shows only the new tests and fixtures.
+- [x] **Step 6: Commit** in `Modules/Core`: `test(core): baseline snapshots for the namespace rename`.
 
 ### Task 2: The module namespace resolver
 
