@@ -5,7 +5,7 @@ alwaysApply: true
 # Laravel Boost (caveman)
 
 ## Stack
-- Laravel 12, PHP 8.5, Filament 5, Livewire 4, Sanctum 4, Tailwind 4.
+- Laravel 13, PHP 8.5, Filament 5, Livewire 4, Sanctum 4, Tailwind 4.
 
 ## Base law
 - Follow existing project conventions.
@@ -39,8 +39,8 @@ alwaysApply: true
 - Use `config()` not `env()` outside config files.
 - Prefer named routes + `route()`.
 
-## Laravel 12 note
-- Keep Laravel 10-style project layout in this repo.
+## Laravel 13 note
+- Laravel 13 structure: `bootstrap/app.php` configures routing, middleware and exceptions; no `Http/Kernel`, `Console/Kernel` or `Exceptions/Handler`.
 - Do not migrate structure unless user asks.
 
 ## Testing law
