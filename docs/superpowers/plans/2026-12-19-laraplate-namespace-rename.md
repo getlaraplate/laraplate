@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core, cms, ai, erp, mes, sao, shop, crm
 ---
 # Laraplate as a package, phase 2: namespace rename. Implementation Plan
@@ -309,12 +309,32 @@ Not rewritten:
 - Create: `Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md`, `Modules/Core/docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md`
 - Modify: `Modules/Core/docs/rag/MODULE.md`, `Modules/Core/README.md`, `docs/superpowers/plans/INDEX.md`, this plan
 
-- [ ] **Step 1: Developer documentation,** `MODULE_NAMESPACES_DEVELOPER.md`:
+- [x] **Step 1: Developer documentation,** `MODULE_NAMESPACES_DEVELOPER.md`:
   - the two roots, `Laraplate\*` for Laraplate and `App\*` and `Modules\*` for the application author;
   - the resolver and its four methods, and the rule that no code builds a module namespace from a string, with the architecture gate that enforces it;
   - the fallback autoloader, what it covers and that it goes in a later major version;
   - the skip-file marker and why it exists.
-- [ ] **Step 2: Upgrade guide,** `UPGRADING_TO_LARAPLATE_NAMESPACE.md`, the eight steps and the rollback of the spec section "Upgrading an existing installation". Add the columns the audit found, the flush of the application cache, and the note that a rollback after traffic has resumed loses jobs queued by the new code unless the queues are drained first. Link it from `MODULE.md` and from the Core README.
-- [ ] **Step 3: Verify the documentation.** Run `vendor/bin/pest tests/Unit/NoLegacyModuleNamespaceTest.php`. Expected: PASS. The upgrade guide names old classes and carries the marker.
-- [ ] **Step 4: Close the plan.** Add the `INDEX.md` line. Tick every box, set `status: completed`, and add `## Delivery status (<date>)` with `**Documented in:** Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md, Modules/Core/docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md`. No release: the branches stay open for phase 3, and the major release follows the whole work. Run `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php`. Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core` and `laraplate`: `docs(core): module namespaces and the upgrade guide`.
+- [x] **Step 2: Upgrade guide,** `UPGRADING_TO_LARAPLATE_NAMESPACE.md`, the eight steps and the rollback of the spec section "Upgrading an existing installation". Add the columns the audit found, the flush of the application cache, and the note that a rollback after traffic has resumed loses jobs queued by the new code unless the queues are drained first. Link it from `MODULE.md` and from the Core README.
+- [x] **Step 3: Verify the documentation.** Run `vendor/bin/pest tests/Unit/NoLegacyModuleNamespaceTest.php`. Expected: PASS. The upgrade guide names old classes and carries the marker.
+- [x] **Step 4: Close the plan.** Add the `INDEX.md` line. Tick every box, set `status: completed`, and add `## Delivery status (<date>)` with `**Documented in:** Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md, Modules/Core/docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md`. No release: the branches stay open for phase 3, and the major release follows the whole work. Run `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php`. Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core` and `laraplate`: `docs(core): module namespaces and the upgrade guide`.
+
+## Delivery status (2026-12-19): shipped on branch `laraplate-as-package`, not merged or released
+
+The eight modules live under `Laraplate\<Name>` in `laraplate`, its eight module repositories and `laraplate-importers`, each on `laraplate-as-package`. Nothing is merged and nothing is released: the major release follows the whole "Laraplate as a package" work, after the maintainer confirms it.
+
+**Documented in:** `Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md`, `Modules/Core/docs/UPGRADING_TO_LARAPLATE_NAMESPACE.md`.
+
+Divergences from this plan:
+
+- The resolver reads each module's root from the PSR-4 key of its `composer.json`, not from a `laraplate_owned` flag. An application module named like a Laraplate one keeps its own root.
+- Stored names are rewritten in the 1, 2 and 4 backslash forms. PHP-serialized values are never rewritten in the database: they rely on the fallback autoloader.
+- The three data migrations are named `2026_12_19_100000_rename_stored_{core,cms,erp}_class_names.php`, so databases that ran an earlier no-op version run them again. The rewrite is idempotent.
+- The rename script also rewrites `.stub` files, skips `tests/.pest` (Pest derives `shards.json` keys from file paths, which stay under `Modules/`), and has a `--list` option. `tests/.pest/shards.json` was not renamed, although Task 8 listed it.
+- `PolymorphicRelationsAfterUpgradeTest` lives in `Modules/CMS/tests/Integration/Migrations/`, not in Core, because Core stays generic. It runs the Core and CMS migrations only.
+- The architecture gate also scans the host's `app`, `database`, `config` and `routes`. It found `DevDatabaseSeeder`, which now resolves seeder classes through the resolver.
+- Not in the plan: Core binds its own `CallQueuedHandler`, which rewrites old class names inside a queued command, with every length prefix recomputed, before it is unserialized. A class alias alone loses private properties, because PHP keys them by the declaring class. Later links of a `Bus::chain` and the `retryUntil()` read of `queue:retry` are not covered and are documented.
+- The legacy loader and the resolver are registered before Core checks the application user model, so a user model that extends, implements or uses an old-named Core class boots. Old activator class names in `config/modules.php` still stop the boot: the upgrade guide makes updating them a required step, and a loader that needs no container is left to phase 3.
+- The base `ModuleServiceProvider` binds the resolver with `singletonIf`, so an application module that registers before Core boots.
+- The upgrade guide runs the rollback as `down()` on the new code, then the old code. The spec's order cannot work, because the old code has neither the migrations nor the rewriter.
+- The Swagger and model-table snapshot tests of Task 1 are still in Core's suite. They ignore `host` and `info.version`. They still fail on any new model or route and when Core runs without the other modules; whether to delete them with their fixtures is a decision left to the maintainer.
