@@ -91,7 +91,7 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 - Consumes: `IModuleNamespaceResolver` from Task 2.
 - Produces: `ModuleServiceProvider::providerNamespace(): string` (protected), `ModuleServiceProvider::commandClassesIn(string $commandsSubpath): array` (protected, the renamed `inspectFolderCommands`), and `ModuleSeedCommand::getSeederName($name)` and `getSeederNames($name)` overridden, both through the resolver.
 
-- [ ] **Step 1: Write the failing tests,** with a resolver fake whose `rootOf('Blog')` is `Acme\Blog`:
+- [x] **Step 1: Write the failing tests,** with a resolver fake whose `rootOf('Blog')` is `Acme\Blog`:
   - `providerNamespace()` of a provider for `Blog` is `Acme\Blog\Providers`, and the Blade component namespace it registers is `Acme\Blog\View\Components`. Keep the generator paths of `config('modules.paths.generator')`.
   - `commandClassesIn('app/Console')` builds `Acme\Blog\Console\<File>` names.
   - `getSeederName('Blog')` is `Acme\Blog\Database\Seeders\BlogDatabaseSeeder`, and the `--dev` seeder class uses the same root.
@@ -99,10 +99,10 @@ module: core, cms, ai, erp, mes, sao, shop, crm
   - `models()` and `controllers()` key each class by the module name from the repository, not by `basename()` of its path, and build the class from `rootOf()`. Test with a module whose directory is `laracore` and whose name is `Core`.
   - `CoreDatabaseSeeder::moduleForModel('Acme\Blog\Models\Post')` is `Blog`, and an `App\` model gives `Core`.
   - `FeatureModuleGate` finds the module of a model through `class_module()`, with no regular expression on `Modules`.
-- [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Move each site onto the resolver.** The `PathNamespace` trait may stay for its path helpers only. `Entity` keeps deriving the preset class from its own class name; only a site that builds a namespace from a root changes.
-- [ ] **Step 4: Run** the new tests, then `vendor/bin/pest Modules/Core/tests Modules/AI/tests`, and `php artisan module:seed Core --help` as a smoke check. Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core` and `Modules/AI`: `refactor(core): derive module classes through the namespace resolver`.
+- [x] **Step 2: Run them.** Expected: FAIL.
+- [x] **Step 3: Move each site onto the resolver.** The `PathNamespace` trait may stay for its path helpers only. `Entity` keeps deriving the preset class from its own class name; only a site that builds a namespace from a root changes.
+- [x] **Step 4: Run** the new tests, then `vendor/bin/pest Modules/Core/tests Modules/AI/tests`, and `php artisan module:seed Core --help` as a smoke check. Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core` and `Modules/AI`: `refactor(core): derive module classes through the namespace resolver`.
 
 ### Task 4: Tooling sites, Swagger tags and the architecture gate
 
