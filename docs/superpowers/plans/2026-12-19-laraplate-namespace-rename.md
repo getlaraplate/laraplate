@@ -259,16 +259,16 @@ Not rewritten:
   - skipped directories `vendor`, `node_modules`, `.git`, `storage`, `bootstrap/cache`;
   - skipped files: `composer.lock`, every `CHANGELOG.md`, Markdown under `docs/superpowers/`, `docs/plans/`, `.cursor/plans/` and `.kiro/specs/`, and any file containing `rename-module-namespace: skip-file`.
 
-- [ ] **Step 1: Write the failing test.** It builds a temporary tree and runs the script with `exec(PHP_BINARY . ' scripts/rename-module-namespace.php ' . $dir)`.
+- [x] **Step 1: Write the failing test.** It builds a temporary tree and runs the script with `exec(PHP_BINARY . ' scripts/rename-module-namespace.php ' . $dir)`.
   - `use Modules\Core\Models\User;` in a `.php` file becomes `use Laraplate\Core\Models\User;`.
   - `"Modules\\CMS\\": "app/"` in a `.json` file becomes `"Laraplate\\CMS\\": "app/"`.
   - These stay as they are: `Modules\Blog\X`, `Modules\CoreExtra\X`, the path `Modules/Core/app`, `'namespace' => 'Modules'`, a file in `vendor/`, `composer.lock`, `docs/superpowers/plans/x.md`, `CHANGELOG.md`, and a file carrying the marker.
   - `--dry-run` reports the same counts and writes nothing.
   - A second run reports `0 files changed, 0 replacements`.
-- [ ] **Step 2: Run it.** `vendor/bin/pest tests/Unit/RenameModuleNamespaceScriptTest.php`. Expected: FAIL, the script does not exist.
-- [ ] **Step 3: Implement** the script, in plain PHP with no dependency.
-- [ ] **Step 4: Run** the test. Expected: PASS.
-- [ ] **Step 5: Commit** in `laraplate`: `chore: script for the Laraplate namespace rename`.
+- [x] **Step 2: Run it.** `vendor/bin/pest tests/Unit/RenameModuleNamespaceScriptTest.php`. Expected: FAIL, the script does not exist.
+- [x] **Step 3: Implement** the script, in plain PHP with no dependency.
+- [x] **Step 4: Run** the test. Expected: PASS.
+- [x] **Step 5: Commit** in `laraplate`: `chore: script for the Laraplate namespace rename`.
 
 ### Task 8: The rename
 
