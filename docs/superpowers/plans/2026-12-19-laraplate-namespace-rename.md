@@ -151,7 +151,7 @@ module: core, cms, ai, erp, mes, sao, shop, crm
   It builds `Modules\` and `Laraplate\` from parts, so the rename script of Task 8 finds no literal to rewrite in it.
 - Produces `LegacyClassAutoloader`, `final`, constructed with `LegacyModuleNamespace`: `register(): void`, appended with `spl_autoload_register`, and `load(string $class): void`, which aliases the old name to `forward($class)` with `class_alias` when the new class, interface, trait or enum exists. Registered in `CoreServiceProvider::register()`.
 
-- [ ] **Step 1: Write the failing tests.** Test files carry the marker comment `// rename-module-namespace: skip-file`. Use a resolver fake where `Core` has root `Laraplate\Core` and `Shop` has root `Modules\Shop`, the second case being an application module named like a Laraplate one.
+- [x] **Step 1: Write the failing tests.** Test files carry the marker comment `// rename-module-namespace: skip-file`. Use a resolver fake where `Core` has root `Laraplate\Core` and `Shop` has root `Modules\Shop`, the second case being an application module named like a Laraplate one.
   - `forward('Modules\Core\Models\User')` is `Laraplate\Core\Models\User`.
   - `forward('{"t":"Modules\\\\Core\\\\Models\\\\User"}')` rewrites the doubled form.
   - `forward('Modules\Shop\Models\Order')`, `forward('Modules\CoreExtra\X')`, `forward('Modules\Blog\Models\Post')` and `forward('App\Models\User')` are unchanged.
@@ -159,10 +159,10 @@ module: core, cms, ai, erp, mes, sao, shop, crm
   - With a stub class declared under `Laraplate\Core\...` in `tests/Stubs/LegacyNamespace/`, `class_exists('Modules\Core\...')` is true after `register()`, and the two names are the same class.
   - `unserialize(serialize-like string naming the old class)` returns an instance of the new class: build the string with `serialize()` of the new class, then put the old name in it, adjusting the length prefix.
   - No alias is made for `Modules\Shop\...`.
-- [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement** both classes and the registration.
-- [ ] **Step 4: Run** the two tests and `vendor/bin/pest Modules/Core/tests`. Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core`: `feat(core): load old module class names through a guarded fallback autoloader`.
+- [x] **Step 2: Run them.** Expected: FAIL.
+- [x] **Step 3: Implement** both classes and the registration.
+- [x] **Step 4: Run** the two tests and `vendor/bin/pest Modules/Core/tests`. Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core`: `feat(core): load old module class names through a guarded fallback autoloader`.
 
 ### Task 6: Stored class names: audit, rewriter and data migrations
 
