@@ -15,10 +15,11 @@ declare(strict_types=1);
  * `<path>: <replacements>` line per file it changes (or would change, with --dry-run). A directory that
  * does not exist is an error. Running it twice changes nothing the second time.
  *
- * Skipped by relative path, under every directory given and under any module nested in it:
- * vendor, node_modules, .git, storage, bootstrap/cache, tests/.pest and .superpowers directories; composer.lock;
- * every CHANGELOG.md; Markdown under docs/superpowers, docs/plans, .cursor/plans and .kiro/specs
- * (dated records stay as written); any file carrying the skip-file marker above.
+ * Skipped by relative path: vendor, node_modules and storage directories directly under a directory given or under
+ * a module root (`Modules/<Name>/`), so `app/Storage` is scanned; .git and .superpowers directories, bootstrap/cache
+ * and tests/.pest at any depth; composer.lock; every CHANGELOG.md; Markdown under docs/superpowers, docs/plans,
+ * .cursor/plans and .kiro/specs (dated records stay as written); any file carrying the skip-file marker above in its
+ * first RENAME_MARKER_LINES lines. Directory names are compared case-sensitively.
  *
  * Extensions: php, json, neon, md, mdc, stub (generator templates emit code).
  *
@@ -31,9 +32,20 @@ const RENAME_PATTERN = '/Modules(\\\\+)(Core|CMS|AI|ERP|MES|SAO|Shop|CRM)(?![A-Z
 
 const RENAME_MARKER = 'rename-module-namespace: skip-file';
 
+/**
+ * The marker counts only in a file's header, so a file that merely mentions it, such as a document explaining it, is
+ * still rewritten.
+ */
+const RENAME_MARKER_LINES = 20;
+
 const RENAME_EXTENSIONS = ['php', 'json', 'neon', 'md', 'mdc', 'stub'];
 
-const RENAME_SKIPPED_DIRECTORIES = ['vendor', 'node_modules', '.git', 'storage', '.superpowers'];
+/**
+ * Skipped only directly under a directory given or under a module root: a deeper folder of that name is code.
+ */
+const RENAME_ROOT_DIRECTORIES = ['vendor', 'node_modules', 'storage'];
+
+const RENAME_SKIPPED_DIRECTORIES = ['.git', '.superpowers'];
 
 /**
  * tests/.pest holds Pest's shard timings, keyed by test class names Pest derives from file paths, which stay
@@ -49,6 +61,14 @@ const RENAME_RECORD_DIRECTORIES = ['docs/superpowers', 'docs/plans', '.cursor/pl
 function rename_is_skipped_directory(string $relative): bool
 {
     $padded = '/' . $relative . '/';
+    $segments = explode('/', $relative);
+    $name = end($segments);
+    $parents = array_slice($segments, 0, -1);
+    $atModuleRoot = count($parents) >= 2 && $parents[count($parents) - 2] === 'Modules';
+
+    if (in_array($name, RENAME_ROOT_DIRECTORIES, true) && ($parents === [] || $atModuleRoot)) {
+        return true;
+    }
 
     foreach (RENAME_SKIPPED_DIRECTORIES as $name) {
         if (str_contains($padded, '/' . $name . '/')) {
@@ -92,6 +112,14 @@ function rename_is_skipped_file(string $relative): bool
 }
 
 /**
+ * Whether the skip-file marker appears in the first RENAME_MARKER_LINES lines of a content.
+ */
+function rename_has_marker(string $content): bool
+{
+    return str_contains(implode("\n", array_slice(explode("\n", $content, RENAME_MARKER_LINES + 1), 0, RENAME_MARKER_LINES)), RENAME_MARKER);
+}
+
+/**
  * Rewrites one file. Returns the number of replacements, 0 when the file is untouched, -1 when it
  * cannot be processed (a warning naming the file goes to stderr).
  */
@@ -105,7 +133,7 @@ function rename_file(string $path, bool $dryRun): int
         return -1;
     }
 
-    if (str_contains($content, RENAME_MARKER)) {
+    if (rename_has_marker($content)) {
         return 0;
     }
 
@@ -188,6 +216,25 @@ function rename_walk(string $root, string $relative, bool $dryRun, bool $list = 
 }
 
 /**
+ * A directory argument without its trailing slashes, `/` for the filesystem root.
+ *
+ * Byte-wise on purpose: mb_rtrim() replaces the bytes of a name that is not valid UTF-8 with `?`, and a regular
+ * expression can fail under a low backtrack limit.
+ */
+function rename_without_trailing_slashes(string $directory): string
+{
+    $parts = explode('/', $directory);
+
+    while (count($parts) > 1 && end($parts) === '') {
+        array_pop($parts);
+    }
+
+    $trimmed = implode('/', $parts);
+
+    return $trimmed === '' ? '/' : $trimmed;
+}
+
+/**
  * @param  list<string>  $argv
  */
 function rename_main(array $argv): int
@@ -225,7 +272,7 @@ function rename_main(array $argv): int
     $failures = 0;
 
     foreach ($directories as $directory) {
-        $totals = rename_walk(mb_rtrim($directory, '/') === '' ? '/' : mb_rtrim($directory, '/'), '', $dryRun, $list);
+        $totals = rename_walk(rename_without_trailing_slashes($directory), '', $dryRun, $list);
         $files += $totals['files'];
         $replacements += $totals['replacements'];
         $failures += $totals['failures'];
