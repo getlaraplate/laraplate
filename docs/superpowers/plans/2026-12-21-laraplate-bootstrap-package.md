@@ -110,13 +110,13 @@ Constraints for Task 12: the bootstrap provider must live in a package whose nam
 - Modify: README install sections of `Modules/{Core,AI,ERP,MES,SAO,Shop}`; `Modules/ERP/docs/rag/MODULE.md`, `Modules/ERP/docs/ERP_GUIDA_SEMPLICE.md`, `Modules/SAO/docs/rag/MODULE.md`
 - Create: `tests/Unit/HostComposerManifestTest.php`
 
-- [ ] **Step 1: Write the failing test** `it replaces the eight module packages and drops the module installer`: the host `replace` has the eight `getlaraplate/*` names, each `*`; `joshbrw/laravel-module-installer` is absent from `require` and `config.allow-plugins`; `extra.installer-paths` is absent; `extra.merge-plugin.include` still holds `Modules/*/composer.json`.
-- [ ] **Step 2: Run it.** Expected: FAIL.
-- [ ] **Step 3: Edit the host `composer.json`** to satisfy it.
-- [ ] **Step 4: Prove the replace.** Run `composer update --dry-run --no-interaction 2>&1 | tee /tmp/claude-0/s/631140427623/scratchpad/composer-dry-run.txt`. Expected: no `getlaraplate/` install line and no conflict. A second copy in `vendor/` fails the task; in that case report the output before changing the approach.
-- [ ] **Step 5: Run** `composer validate --no-check-publish`, then `composer dump-autoload` and `vendor/bin/pest tests/Unit/HostComposerManifestTest.php`. Expected: valid, PASS.
-- [ ] **Step 6: Remove the installer from the docs.** Drop every `joshbrw` mention and every `composer require` instruction that relied on it. Leave the dated records as written.
-- [ ] **Step 7: Commit** in the host: `build: replace the module packages and drop the module installer`. In each module with a doc change: `docs(<module>): drop the module installer instructions`.
+- [x] **Step 1: Write the failing test** `it replaces the eight module packages and drops the module installer`: the host `replace` has the eight `getlaraplate/*` names, each `*`; `joshbrw/laravel-module-installer` is absent from `require` and `config.allow-plugins`; `extra.installer-paths` is absent; `extra.merge-plugin.include` still holds `Modules/*/composer.json`.
+- [x] **Step 2: Run it.** Expected: FAIL.
+- [x] **Step 3: Edit the host `composer.json`** to satisfy it.
+- [x] **Step 4: Prove the replace.** Run `composer update --dry-run --no-interaction 2>&1 | tee /tmp/claude-0/s/631140427623/scratchpad/composer-dry-run.txt`. Expected: no `getlaraplate/` install line and no conflict. A second copy in `vendor/` fails the task; in that case report the output before changing the approach.
+- [x] **Step 5: Run** `composer validate --no-check-publish`, then `composer dump-autoload` and `vendor/bin/pest tests/Unit/HostComposerManifestTest.php`. Expected: valid, PASS.
+- [x] **Step 6: Remove the installer from the docs.** Drop every `joshbrw` mention and every `composer require` instruction that relied on it. Leave the dated records as written.
+- [x] **Step 7: Commit** in the host: `build: replace the module packages and drop the module installer`. In each module with a doc change: `docs(<module>): drop the module installer instructions`.
 
 ### Task 4: Vendor-layout fixture and the Laraplate sites
 
