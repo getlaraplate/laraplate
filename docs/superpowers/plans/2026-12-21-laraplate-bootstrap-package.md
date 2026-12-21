@@ -342,7 +342,7 @@ The `Schema::hasTable` guards of Step 3 were not added to the rename migration, 
 
 Rule, from the spec: process rows with a null `username` by ascending `id`, soft-deleted rows included. Base is `Str::slug($name)`, or `user-{id}` when `name` is null, its slug is empty or `name` contains `@`. Taken names are compared lowercase. A taken base gets `-{id}`; a result still taken gets `-{id}` again, until free.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it slugs the name`: `José Núñez` gives `jose-nunez`.
   - `it lets the lowest id keep a shared name`: ids 1 and 2 named `Anna Rossi` give `anna-rossi` and `anna-rossi-2`.
   - `it counts soft-deleted rows as taken`.
@@ -351,11 +351,11 @@ Rule, from the spec: process rows with a null `username` by ascending `id`, soft
   - `it compares taken names lowercase`.
   - `it resumes after the column exists`: with `username` added nullable and half the rows filled, rerunning the migration fills the rest and enforces `NOT NULL` and the unique index `{table}_username_UN`.
   - `it plans the counts`: `plan()` on the fixture rows returns the expected `rows` and `suffixed`.
-- [ ] **Step 2: Write the failing observer tests** in `UserObserverTest.php`: `it fills username from the name of a new user`; `it suffixes the id when the name is taken`; `it uses user-id when the name holds an email`; `it keeps a username given explicitly`; `it never derives username from the email`: a user created with name `null` and email `mario.rossi@example.com` gets `user-{id}`, and no username contains `mario`.
-- [ ] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php Modules/Core/tests/Feature/Observers/UserObserverTest.php`. Expected: FAIL.
-- [ ] **Step 4: Implement.** `UserObserver` uses `candidate()` as described above. The migration adds `username` nullable when missing, calls `run()`, then changes it to `NOT NULL` and adds the unique index when absent. Its other columns are unchanged.
-- [ ] **Step 5: Run** both tests on sqlite, then `vendor/bin/pest Modules/Core/tests/Feature/Observers Modules/Core/tests/Feature/Auth`. Then the backfill test on MySQL and PostgreSQL through the CI job of Task 17, and on DB2 through `db2-luw.yml`. Expected: PASS on each.
-- [ ] **Step 6: Commit** in Core: `feat(core): fill usernames from names, never from emails`.
+- [x] **Step 2: Write the failing observer tests** in `UserObserverTest.php`: `it fills username from the name of a new user`; `it suffixes the id when the name is taken`; `it uses user-id when the name holds an email`; `it keeps a username given explicitly`; `it never derives username from the email`: a user created with name `null` and email `mario.rossi@example.com` gets `user-{id}`, and no username contains `mario`.
+- [x] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php Modules/Core/tests/Feature/Observers/UserObserverTest.php`. Expected: FAIL.
+- [x] **Step 4: Implement.** `UserObserver` uses `candidate()` as described above. The migration adds `username` nullable when missing, calls `run()`, then changes it to `NOT NULL` and adds the unique index when absent. Its other columns are unchanged.
+- [x] **Step 5: Run** both tests on sqlite, then `vendor/bin/pest Modules/Core/tests/Feature/Observers Modules/Core/tests/Feature/Auth`. Then the backfill test on MySQL and PostgreSQL through the CI job of Task 17, and on DB2 through `db2-luw.yml`. Expected: PASS on each.
+- [x] **Step 6: Commit** in Core: `feat(core): fill usernames from names, never from emails`.
 
 ### Task 12: Bootstrap provider and the queue list
 
