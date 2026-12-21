@@ -182,16 +182,16 @@ Constraints for Task 12: the bootstrap provider must live in a package whose nam
 
 This refines the spec's "module documents move to the application's `resources/swagger/`": the documents committed in the module repositories keep shipping and stay readable. Only generation into `vendor/` moves, so the development host keeps committing them where they are.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it writes a vendor module document into the application`: with the fixture, `write('Probe')` is under `resource_path('swagger')`.
   - `it keeps writing a host module document into the module`: `write('Core')` is `module_path('Core', 'resources/swagger/Core-swagger.json')`.
   - `it reads the application copy before the shipped document`, then `it falls back to the shipped document`.
   - `it refuses to write inside vendor` with the exception class and message. Then a dataset over the eight writing commands, targeting `Probe`, each asserting a non-zero exit, the message, and no new file under the fixture.
   - `it lets generators write into an application module`: `make:translation` on a temporary `Modules/Blog` succeeds.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout/SwaggerDocumentPathsTest.php Modules/Core/tests/Feature/VendorLayout/ModuleWriteGuardTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement the two classes.** `SwaggerGenerateCommand` writes to `write()`; line 259 compares with `read()`. Each listed command calls `assertWritable` on every target path before its first write. `filament:make-resources` keeps its own refusal.
-- [ ] **Step 4: Run** the two tests and `vendor/bin/pest Modules/Core/tests/Feature/Console`. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): keep generated files out of vendor modules`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout/SwaggerDocumentPathsTest.php Modules/Core/tests/Feature/VendorLayout/ModuleWriteGuardTest.php`. Expected: FAIL.
+- [x] **Step 3: Implement the two classes.** `SwaggerGenerateCommand` writes to `write()`; line 259 compares with `read()`. Each listed command calls `assertWritable` on every target path before its first write. `filament:make-resources` keeps its own refusal.
+- [x] **Step 4: Run** the two tests and `vendor/bin/pest Modules/Core/tests/Feature/Console`. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): keep generated files out of vendor modules`.
 
 ### Task 7: Configuration merge and the per-file audit
 
