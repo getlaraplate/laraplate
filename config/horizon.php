@@ -221,7 +221,7 @@ return [
         ],
         'supervisor-default' => [
             'connection' => 'redis',
-            'queue' => ['default', 'outbox'],
+            'queue' => ['default', 'outbox', 'media-library'],
             'balance' => 'simple',
             'processes' => 2,
             'tries' => 3,

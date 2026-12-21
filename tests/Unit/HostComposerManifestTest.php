@@ -29,3 +29,12 @@ it('replaces the eight module packages and drops the module installer', function
     expect($manifest['extra'])->not->toHaveKey('installer-paths');
     expect($manifest['extra']['merge-plugin']['include'])->toContain('Modules/*/composer.json');
 });
+
+it('reads the dev queue list from Core', function (): void {
+    /** @var array<string, mixed> $manifest */
+    $manifest = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+    $dev = implode(' ', $manifest['scripts']['dev']);
+
+    expect($dev)->toContain('--queue=$(php artisan laraplate:queues)')
+        ->and($dev)->not->toContain('--queue=default');
+});
