@@ -368,11 +368,11 @@ Rule, from the spec: process rows with a null `username` by ascending `id`, soft
 - Produces: `LaraplateBootstrapServiceProvider`, the only entry of Core's `extra.laravel.providers`. It registers `laraplate:install` (Task 13) and `laraplate:queues`. When running in the console and `CoreServiceProvider` is not loaded, it prints one line: `Laraplate is installed but not set up. Run: php artisan laraplate:install`. Under outcome B of Task 1, its `register()` also registers the four early providers, and the hook leaves `bootstrap/app.php` in this task. The classes live in `app/Install/`, outside Core's command scan of `app/Console`, so they are registered once.
 - Produces: `laraplate:queues`, which prints the unique queue names of `config('horizon.defaults')` as one comma-separated line.
 
-- [ ] **Step 1: Write the failing tests:** `it is the only provider Core declares for discovery`; `it registers the install and queues commands`; `it prints the setup notice when Core is not loaded`; `it stays quiet when Core is loaded`; `it prints the supervised queues once each`; and, in `tests/Unit/HostComposerManifestTest.php`, `it reads the dev queue list from Core`: the `dev` script calls `php artisan laraplate:queues` and names no queue.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/BootstrapProviderTest.php tests/Unit/HostComposerManifestTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement.** The host `dev` script uses `--queue=$(php artisan laraplate:queues)`. Add `media-library` to the Horizon `default` supervisor, the queue research found unsupervised, and extend `HorizonSupervisesEveryQueueTest` with `config('media-library.queue_name')`.
-- [ ] **Step 4: Run** the tests and `vendor/bin/pest tests/Unit/HorizonSupervisesEveryQueueTest.php`. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): add the bootstrap provider and the queue list`. In the host: `chore: read the dev queue list from Core`.
+- [x] **Step 1: Write the failing tests:** `it is the only provider Core declares for discovery`; `it registers the install and queues commands`; `it prints the setup notice when Core is not loaded`; `it stays quiet when Core is loaded`; `it prints the supervised queues once each`; and, in `tests/Unit/HostComposerManifestTest.php`, `it reads the dev queue list from Core`: the `dev` script calls `php artisan laraplate:queues` and names no queue.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/BootstrapProviderTest.php tests/Unit/HostComposerManifestTest.php`. Expected: FAIL.
+- [x] **Step 3: Implement.** The host `dev` script uses `--queue=$(php artisan laraplate:queues)`. Add `media-library` to the Horizon `default` supervisor, the queue research found unsupervised, and extend `HorizonSupervisesEveryQueueTest` with `config('media-library.queue_name')`.
+- [x] **Step 4: Run** the tests and `vendor/bin/pest tests/Unit/HorizonSupervisesEveryQueueTest.php`. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): add the bootstrap provider and the queue list`. In the host: `chore: read the dev queue list from Core`.
 
 ### Task 13: Install command skeleton and preflight
 
