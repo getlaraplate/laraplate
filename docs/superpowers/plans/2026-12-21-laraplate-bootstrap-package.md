@@ -313,6 +313,20 @@ Effective configuration of the host, dumped before and after: unchanged except `
 - [ ] **Step 5: Run** the test and `vendor/bin/pest Modules/Core/tests/Feature/Migrations`. Expected: PASS.
 - [ ] **Step 6: Commit** in Core: `feat(core): own the personal access tokens table`. In the host: `chore: drop the host copy of the tokens migration`.
 
+**Findings (Step 4).** Sanctum 4 does not load its migration: `SanctumServiceProvider` only calls `publishesMigrations()` (tag `sanctum-migrations`, run by `install:api`). A consumer that ran `install:api` therefore has a published copy under another file name and a table without `allowed_cidrs`; the Core migration completes it. `down()` removes only `allowed_cidrs`, because the file cannot tell afterwards whether it created the table. A consumer who publishes Sanctum's migration after Core's earlier-dated one would hit "table exists": the install command (Task 15) must not publish it.
+
+Sources: the Laravel 13 skeleton (`laravel/laravel`) is not on this machine. The framework stubs (`laravel/framework` v13.46.0: `Queue/Console/stubs/{jobs,batches,failed_jobs}.stub`, `Cache/Console/stubs/cache.stub`) cover `cache` and `jobs`; `nunomaduro/collision`'s `tests/LaravelApp` (a `laravel/laravel` copy requiring `laravel/framework ^13.17`) gives the skeleton's `users` migration and confirms the other two.
+
+| Migration | Host | Laravel 13 | Why it stays in the host |
+|---|---|---|---|
+| `users` | table names from `CoreTables`, same values (`users`, `password_reset_tokens`, `sessions`) | same columns | only style differs (`declare(strict_types=1)`, `static` closures, `void` return types); the schema is identical |
+| `cache` and `cache_locks` | `integer('expiration')`, no index | `bigInteger('expiration')->index()` | the application's cache schema |
+| `jobs` | `unsignedTinyInteger('attempts')` | `unsignedSmallInteger('attempts')` | the application's queue schema |
+| `failed_jobs` | `text('connection')`, `text('queue')`, no composite index | `string('connection')`, `string('queue')`, `index(['connection', 'queue', 'failed_at'])` | the application's queue schema |
+| `job_batches` | same | same | none |
+
+All differences are the application's own: a consumer keeps its skeleton's versions, and Core must not depend on any of them.
+
 ### Task 11: Username backfill
 
 **Files:**
