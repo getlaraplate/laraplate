@@ -274,11 +274,12 @@ This refines the spec's "module documents move to the application's `resources/s
 
 **Files:**
 - Create: `Modules/Core/app/Database/UsernameBackfill.php`
-- Modify: `Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php`
-- Test: `Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php`, group `engines`
+- Modify: `Modules/Core/database/migrations/2024_03_30_150000_integrate_users_table.php`, `Modules/Core/app/Observers/UserObserver.php`
+- Test: `Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php`, group `engines`; `Modules/Core/tests/Feature/Observers/UserObserverTest.php`
 
 **Interfaces:**
-- Produces: `final class UsernameBackfill` with `public function plan(string $table): array{rows: int, suffixed: int}` and `public function run(string $table, int $chunk = 500): int`, which returns the rows filled. Task 16 shows the `plan()` counts.
+- Produces: `final class UsernameBackfill` with `public function plan(string $table): array{rows: int, suffixed: int}` and `public function run(string $table, int $chunk = 500): int`, which returns the rows filled, and `public function candidate(?string $name, int $id, Closure $isTaken): string`, the rule below for one row, where `$isTaken(string $lowercase): bool`. Task 16 shows the `plan()` counts.
+- Produces: `UserObserver` stops deriving `username` from the email, decided with the maintainer on 2026-12-21. A new user without a username gets the same rule as the backfill. Its `id` is unknown in `creating`, so `creating` sets the slug of `name` when it is usable and free, else a placeholder `pending-` plus a UUID; `created` replaces the placeholder with `candidate(name, id, ...)` through `saveQuietly()`.
 
 Rule, from the spec: process rows with a null `username` by ascending `id`, soft-deleted rows included. Base is `Str::slug($name)`, or `user-{id}` when `name` is null, its slug is empty or `name` contains `@`. Taken names are compared lowercase. A taken base gets `-{id}`; a result still taken gets `-{id}` again, until free.
 
@@ -291,10 +292,11 @@ Rule, from the spec: process rows with a null `username` by ascending `id`, soft
   - `it compares taken names lowercase`.
   - `it resumes after the column exists`: with `username` added nullable and half the rows filled, rerunning the migration fills the rest and enforces `NOT NULL` and the unique index `{table}_username_UN`.
   - `it plans the counts`: `plan()` on the fixture rows returns the expected `rows` and `suffixed`.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement.** The migration adds `username` nullable when missing, calls `run()`, then changes it to `NOT NULL` and adds the unique index when absent. Its other columns are unchanged.
-- [ ] **Step 4: Run** the test on sqlite. Then on MySQL and PostgreSQL through the CI job of Task 17, and on DB2 through `db2-luw.yml`. Expected: PASS on each.
-- [ ] **Step 5: Commit** in Core: `feat(core): fill usernames from names when integrating users`.
+- [ ] **Step 2: Write the failing observer tests** in `UserObserverTest.php`: `it fills username from the name of a new user`; `it suffixes the id when the name is taken`; `it uses user-id when the name holds an email`; `it keeps a username given explicitly`; `it never derives username from the email`: a user created with name `null` and email `mario.rossi@example.com` gets `user-{id}`, and no username contains `mario`.
+- [ ] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/UsernameBackfillTest.php Modules/Core/tests/Feature/Observers/UserObserverTest.php`. Expected: FAIL.
+- [ ] **Step 4: Implement.** `UserObserver` uses `candidate()` as described above. The migration adds `username` nullable when missing, calls `run()`, then changes it to `NOT NULL` and adds the unique index when absent. Its other columns are unchanged.
+- [ ] **Step 5: Run** both tests on sqlite, then `vendor/bin/pest Modules/Core/tests/Feature/Observers Modules/Core/tests/Feature/Auth`. Then the backfill test on MySQL and PostgreSQL through the CI job of Task 17, and on DB2 through `db2-luw.yml`. Expected: PASS on each.
+- [ ] **Step 6: Commit** in Core: `feat(core): fill usernames from names, never from emails`.
 
 ### Task 12: Bootstrap provider and the queue list
 
