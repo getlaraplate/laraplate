@@ -306,12 +306,12 @@ Effective configuration of the host, dumped before and after: unchanged except `
 - Modify: `Modules/Core/database/migrations/2026_12_19_100000_rename_stored_core_class_names.php` (a `hasTable` guard per table)
 - Test: `Modules/Core/tests/Feature/Migrations/PersonalAccessTokensMigrationTest.php`
 
-- [ ] **Step 1: Write the failing tests:** `it creates the table when it is missing`; `it adds allowed_cidrs when the table exists without it`; `it changes nothing when both exist`; `it skips the rename of a table that does not exist`.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/PersonalAccessTokensMigrationTest.php`. Expected: FAIL.
-- [ ] **Step 3: Write the migration** with the same file name as the host's, so an installation that already ran it does not run it again. The table matches Sanctum's stub plus `json('allowed_cidrs')->nullable()`. Add the guards.
-- [ ] **Step 4: Compare** the host's `users`, `cache` and `jobs` migrations with the Laravel 13 stubs. Write the differences under this task. They stay in the host, because they are the application's.
-- [ ] **Step 5: Run** the test and `vendor/bin/pest Modules/Core/tests/Feature/Migrations`. Expected: PASS.
-- [ ] **Step 6: Commit** in Core: `feat(core): own the personal access tokens table`. In the host: `chore: drop the host copy of the tokens migration`.
+- [x] **Step 1: Write the failing tests:** `it creates the table when it is missing`; `it adds allowed_cidrs when the table exists without it`; `it changes nothing when both exist`; `it skips the rename of a table that does not exist`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Migrations/PersonalAccessTokensMigrationTest.php`. Expected: FAIL.
+- [x] **Step 3: Write the migration** with the same file name as the host's, so an installation that already ran it does not run it again. The table matches Sanctum's stub plus `json('allowed_cidrs')->nullable()`. Add the guards.
+- [x] **Step 4: Compare** the host's `users`, `cache` and `jobs` migrations with the Laravel 13 stubs. Write the differences under this task. They stay in the host, because they are the application's.
+- [x] **Step 5: Run** the test and `vendor/bin/pest Modules/Core/tests/Feature/Migrations`. Expected: PASS.
+- [x] **Step 6: Commit** in Core: `feat(core): own the personal access tokens table`. In the host: `chore: drop the host copy of the tokens migration`.
 
 **Findings (Step 4).** Sanctum 4 does not load its migration: `SanctumServiceProvider` only calls `publishesMigrations()` (tag `sanctum-migrations`, run by `install:api`). A consumer that ran `install:api` therefore has a published copy under another file name and a table without `allowed_cidrs`; the Core migration completes it. `down()` removes only `allowed_cidrs`, because the file cannot tell afterwards whether it created the table. A consumer who publishes Sanctum's migration after Core's earlier-dated one would hit "table exists": the install command (Task 15) must not publish it.
 
