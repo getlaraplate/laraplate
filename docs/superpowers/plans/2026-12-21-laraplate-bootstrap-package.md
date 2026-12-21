@@ -285,7 +285,7 @@ Effective configuration of the host, dumped before and after: unchanged except `
 - Consumes: `config('laraplate.panel')` (Task 7), `ModuleFilamentPlugins::forEnabledModules()` (Task 5).
 - Produces: `class LaraplatePanelProvider extends PanelProvider`, not final, so an application can extend it and set `laraplate.panel.provider` to its subclass. Core's provider registers `config('laraplate.panel.provider', LaraplatePanelProvider::class)` only when `laraplate.panel.enabled` is true. The panel is the host's today, with id, path, guard and `default()` taken from configuration.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it registers no panel when disabled`: `Filament::getPanel('admin', isStrict: false)` is null.
   - `it registers the panel with id and path from configuration`: with `id` `backoffice` and `path` `bo`, the panel exists with that path.
   - `it makes the panel default only when configured`.
@@ -293,10 +293,10 @@ Effective configuration of the host, dumped before and after: unchanged except `
   - `it carries the Core and module plugins`: the plugin ids include the four Core plugins and those of Task 5.
   - `it registers its assets from the package`: `FilamentAsset::getStyles(['getlaraplate/laracore'])` holds `admin-css` with a local path under Core; `app-css` is registered only when `vite_theme` is set.
   - `it lets an application subclass replace the panel`: with `laraplate.panel.provider` set to a stub subclass in `Modules/Core/tests/Stubs/`, that subclass is registered.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Filament/LaraplatePanelProviderTest.php`. Expected: FAIL.
-- [ ] **Step 3: Move the provider and the assets, and delete the dead Vite scaffolds.** Panel discovery of `app_path('Filament/Resources')` and `app_path('Filament/Pages')` stays, so the application's own resources still appear.
-- [ ] **Step 4: Run** the test and `vendor/bin/pest Modules/Core/tests/Feature/Filament tests`. Run `php artisan filament:assets` and check that `public/` gets the three files. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): ship the backoffice panel behind a flag`. In the host: `refactor: use the Core panel`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Filament/LaraplatePanelProviderTest.php`. Expected: FAIL.
+- [x] **Step 3: Move the provider and the assets, and delete the dead Vite scaffolds.** Panel discovery of `app_path('Filament/Resources')` and `app_path('Filament/Pages')` stays, so the application's own resources still appear.
+- [x] **Step 4: Run** the test and `vendor/bin/pest Modules/Core/tests/Feature/Filament tests`. Run `php artisan filament:assets` and check that `public/` gets the three files. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): ship the backoffice panel behind a flag`. In the host: `refactor: use the Core panel`.
 
 ### Task 10: Personal access tokens migration
 
