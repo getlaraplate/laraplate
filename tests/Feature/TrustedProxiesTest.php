@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Providers\AppServiceProvider;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Route;
+use Laraplate\Core\Providers\ApplicationIntegrationServiceProvider;
 
 beforeEach(function (): void {
     TrustProxies::flushState();
@@ -26,7 +26,7 @@ function probeForwardedScheme(string $trusted_proxies): Illuminate\Testing\TestR
 {
     config()->set('app.trusted_proxies', $trusted_proxies);
 
-    (new AppServiceProvider(app()))->boot();
+    (new ApplicationIntegrationServiceProvider(app()))->boot();
 
     return test()->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
         ->get('http://laraplate.local/__scheme-probe', ['X-Forwarded-Proto' => 'https']);

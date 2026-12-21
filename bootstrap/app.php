@@ -2,22 +2,11 @@
 
 declare(strict_types=1);
 
-use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
-use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\RegisterProviders;
-use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Session\Middleware\StartSession;
-use Illuminate\Validation\ValidationException;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Laraplate\Core\Helpers\ValidationExceptionDescriber;
-use Laraplate\Core\Overrides\ContextualValidationException;
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -63,49 +52,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // $middleware->api([
         //     'throttle:api',
         // ]);
-
-        // The "auth" middleware group shadows the "auth" alias (see MiddlewareNameResolver).
-        // Prepend Authenticate so Route::middleware('auth') actually requires a logged-in user.
-        $middleware->prependToGroup('auth', [
-            Authenticate::class,
-        ]);
-
-        $middleware->appendToGroup('auth', [
-            EncryptCookies::class,
-            AddQueuedCookiesToResponse::class,
-            StartSession::class,
-            ShareErrorsFromSession::class,
-            PreventRequestForgery::class,
-            SubstituteBindings::class,
-            'auth.session',
-        ]);
-
-        $middleware->appendToGroup('info', [
-            EncryptCookies::class,
-            AddQueuedCookiesToResponse::class,
-            StartSession::class,
-            ShareErrorsFromSession::class,
-            SubstituteBindings::class,
-        ]);
     })
-    ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->context(function (Throwable $exception, array $context): array {
-            if (! $exception instanceof ValidationException) {
-                return $context;
-            }
-
-            $validation_context = [
-                'validation_summary' => ValidationExceptionDescriber::describe($exception),
-                'validation_errors' => $exception->errors(),
-            ];
-
-            if ($exception instanceof ContextualValidationException) {
-                $validation_context['validation_context'] = $exception->context();
-            }
-
-            return array_merge($context, $validation_context);
-        });
-    })
+    ->withExceptions()
     ->create();
 
 $app->beforeBootstrapping(RegisterProviders::class, static function (Illuminate\Contracts\Foundation\Application $application): void {
