@@ -132,21 +132,21 @@ Constraints for Task 12: the bootstrap provider must live in a package whose nam
 - Produces: the fixture module, named `Probe` in `module.json`, in a directory named `laraprobe` under a path containing `/vendor/`, root `Laraplate\Probe\`, with `providers: []`, `laraplate_owned: true`, `ProbePlugin` and a `Gadget` model. `autoload-dev` maps `Laraplate\Probe\` to its `app/`.
 - Produces: the trait `UsesVendorLayoutFixture` with `protected function useVendorLayoutFixture(): void`. It sets `modules.scan.enabled` true and `modules.scan.paths` to the fixture's `vendor/getlaraplate/*`, binds a fresh `Nwidart\Modules\Laravel\LaravelFileRepository` as `RepositoryInterface` and `modules`, flushes `IModuleNamespaceResolver`, and enables `Probe` through the activator. Tasks 5, 6 and 7 use it.
 
-- [ ] **Step 1: Write the failing tests** in `VendorLayoutSitesTest.php`, each calling `useVendorLayoutFixture()`:
+- [x] **Step 1: Write the failing tests** in `VendorLayoutSitesTest.php`, each calling `useVendorLayoutFixture()`:
   - `it names vendor modules from module.json when the database activator syncs`: `ModuleDatabaseActivator::getAllModulesNames()` contains `Probe` and no `laraprobe`; after `syncModules()` the modules table has an active `Probe` row.
   - `it reads names without building modules when the database activator is the configured one`: with `modules.activator` set to `database`, resolving `ActivatorInterface` returns, and does not recurse.
   - `it lists the version of a vendor module`: `ModuleVersionCatalog` reports `Probe` with the fixture's `composer.json` version.
   - `it treats methods declared in a vendor module as Laraplate code`: `ComputedColumnGuard` accepts a method of `Laraplate\Probe\Models\Gadget`, and still rejects one declared in a file of `vendor/laravel/framework`.
   - `it keeps vendor module commands in the filtered list`: `ListCommand::isInternalCommand` is true for a command class file inside the fixture.
-- [ ] **Step 2: Write the failing tests** in `VendorLayoutDocumentationPathsTest.php`:
+- [x] **Step 2: Write the failing tests** in `VendorLayoutDocumentationPathsTest.php`:
   - `it reads the AI vendor from the module without a Modules path`: `rag_paths()` does not read `base_path('Modules/AI/composer.json')` and returns the same list as today in the host.
   - `it keys vendor module documentation by module name`: `DocumentationService::prefixFromHelperPath('<base>/vendor/getlaraplate/laracms/docs/rag')` is `faq-module-CMS`; the `Modules/CMS/docs/rag` form keeps `faq-module-CMS`.
   - `it treats a vendor path as sensitive`: `AssistanceContextPolicy` flags a path under `vendor/`.
-- [ ] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout Modules/AI/tests/Unit/VendorLayoutDocumentationPathsTest.php`. Expected: FAIL.
-- [ ] **Step 4: Fix the activator.** `getAllModulesNames()` returns the `name` of each entry of `app(RepositoryInterface::class)->getModuleJsonFiles()`. That call is safe in both activator modes, unlike `all()` or `scan()`, which recurse under `database`.
-- [ ] **Step 5: Fix the other sites.** `ModuleVersionCatalog` takes names and paths from the repository. `ComputedColumnGuard` and `ListCommand` treat a file as Laraplate's when `IModuleNamespaceResolver::moduleOfPath($file)` is not null, before the `/vendor/` test. `rag_paths()` drops the `base_path('Modules/AI/composer.json')` fallback and guards a null `find('AI')`. `prefixFromHelperPath` asks `moduleOfPath` first and keeps the regex as fallback. The policy regex adds `vendor`.
-- [ ] **Step 6: Run** the two test files, then `vendor/bin/pest Modules/Core/tests Modules/AI/tests --exclude-filter=SwitchVerifierPerLocale`. Expected: PASS, failures no worse than the baseline of 62 in Core and 3 in AI.
-- [ ] **Step 7: Commit** in Core: `fix(core): take module names and paths from the repository in the vendor layout`. In AI: `fix(ai): find documentation and the AI vendor in the vendor layout`.
+- [x] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout Modules/AI/tests/Unit/VendorLayoutDocumentationPathsTest.php`. Expected: FAIL.
+- [x] **Step 4: Fix the activator.** `getAllModulesNames()` returns the `name` of each entry of `app(RepositoryInterface::class)->getModuleJsonFiles()`. That call is safe in both activator modes, unlike `all()` or `scan()`, which recurse under `database`.
+- [x] **Step 5: Fix the other sites.** `ModuleVersionCatalog` takes names and paths from the repository. `ComputedColumnGuard` and `ListCommand` treat a file as Laraplate's when `IModuleNamespaceResolver::moduleOfPath($file)` is not null, before the `/vendor/` test. `rag_paths()` drops the `base_path('Modules/AI/composer.json')` fallback and guards a null `find('AI')`. `prefixFromHelperPath` asks `moduleOfPath` first and keeps the regex as fallback. The policy regex adds `vendor`.
+- [x] **Step 6: Run** the two test files, then `vendor/bin/pest Modules/Core/tests Modules/AI/tests --exclude-filter=SwitchVerifierPerLocale`. Expected: PASS, failures no worse than the baseline of 62 in Core and 3 in AI.
+- [x] **Step 7: Commit** in Core: `fix(core): take module names and paths from the repository in the vendor layout`. In AI: `fix(ai): find documentation and the AI vendor in the vendor layout`.
 
 ### Task 5: Filament plugins registered by Core
 
