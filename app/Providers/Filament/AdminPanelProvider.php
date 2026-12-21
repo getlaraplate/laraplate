@@ -34,6 +34,7 @@ use Laraplate\Core\Filament\Plugins\BrowserTimezonePlugin;
 use Laraplate\Core\Filament\Plugins\ContentLanguageSwitchPlugin;
 use Laraplate\Core\Filament\Plugins\EnvironmentIndicatorPlugin;
 use Laraplate\Core\Filament\Plugins\LanguageSwitchPlugin;
+use Laraplate\Core\Filament\Support\ModuleFilamentPlugins;
 use Laraplate\Core\Http\Middleware\AddContext;
 use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
 use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
@@ -118,7 +119,10 @@ final class AdminPanelProvider extends PanelProvider
             ])
             ->widgets([
             ])
+            // The module plugins come from the module repository, so a module installed under vendor/
+            // reaches the panel too. Coolsam's glob of Modules/ stays off (auto-register-plugins).
             ->plugins([
+                ...app(ModuleFilamentPlugins::class)->forEnabledModules(),
                 ModulesPlugin::make(),
                 EnvironmentIndicatorPlugin::make(),
                 BrowserTimezonePlugin::make(),
