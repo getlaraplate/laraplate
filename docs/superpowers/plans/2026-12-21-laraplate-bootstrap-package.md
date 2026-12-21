@@ -259,17 +259,17 @@ Effective configuration of the host, dumped before and after: unchanged except `
 - Consumes: the Task 1 outcome.
 - Produces: the `auth` group: `Authenticate` prepended, then `EncryptCookies`, `AddQueuedCookiesToResponse`, `StartSession`, `ShareErrorsFromSession`, `PreventRequestForgery`, `SubstituteBindings` and `auth.session`. The `info` group: `EncryptCookies`, `AddQueuedCookiesToResponse`, `StartSession`, `ShareErrorsFromSession` and `SubstituteBindings`. Both are added with `prependMiddlewareToGroup` and `pushMiddlewareToGroup`, which skip duplicates.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it defines the auth and info middleware groups in order`: `Route::getMiddlewareGroups()` holds the exact lists above.
   - `it adds the validation context to a validation exception`: the handler's context for a `ValidationException` has `validation_summary` and `validation_errors`, and for a `ContextualValidationException` also `validation_context`.
   - `it warns when retry_after does not exceed the longest Horizon timeout`: a `WorkerStarting` event with a short `retry_after` logs the warning.
   - `it trusts proxies only when TRUSTED_PROXIES is set`: with `app.trusted_proxies` null, `TrustProxies` keeps its default; with `10.0.0.1`, the request trusts it.
   - `it gets impersonation from package discovery`: `app()->getProviders(ImpersonateServiceProvider::class)` is not empty with `bootstrap/providers.php` reduced to `AppServiceProvider`.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Bootstrap/ApplicationIntegrationTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement the provider.** The context goes through `ExceptionHandler::buildContextUsing`; it calls `ValidationExceptionDescriber::describe`, as `bootstrap/app.php` lines 91-108 do today.
-- [ ] **Step 4: Slim the host.** `bootstrap/app.php` keeps `throttleWithRedis()` and the `web` `auth.session` append, which belong to the application; the groups and the context go. The early hook went in Task 1 under outcome A; under B, Task 12 removes it. `AppServiceProvider` loses the warning and the proxies. `config/app.php` becomes `env('TRUSTED_PROXIES')`; `.env.example` keeps `TRUSTED_PROXIES=127.0.0.1,::1`. `bootstrap/providers.php` drops `ImpersonateServiceProvider`.
-- [ ] **Step 5: Run** the test, then `vendor/bin/pest tests Modules/Core/tests`. Expected: PASS, no new failure.
-- [ ] **Step 6: Commit** in Core: `feat(core): carry the middleware groups, validation context and proxies`. In the host: `refactor: move skeleton logic into Core`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Bootstrap/ApplicationIntegrationTest.php`. Expected: FAIL.
+- [x] **Step 3: Implement the provider.** The context goes through `ExceptionHandler::buildContextUsing`; it calls `ValidationExceptionDescriber::describe`, as `bootstrap/app.php` lines 91-108 do today.
+- [x] **Step 4: Slim the host.** `bootstrap/app.php` keeps `throttleWithRedis()` and the `web` `auth.session` append, which belong to the application; the groups and the context go. The early hook went in Task 1 under outcome A; under B, Task 12 removes it. `AppServiceProvider` loses the warning and the proxies. `config/app.php` becomes `env('TRUSTED_PROXIES')`; `.env.example` keeps `TRUSTED_PROXIES=127.0.0.1,::1`. `bootstrap/providers.php` drops `ImpersonateServiceProvider`.
+- [x] **Step 5: Run** the test, then `vendor/bin/pest tests Modules/Core/tests`. Expected: PASS, no new failure.
+- [x] **Step 6: Commit** in Core: `feat(core): carry the middleware groups, validation context and proxies`. In the host: `refactor: move skeleton logic into Core`.
 
 ### Task 9: The panel in Core
 
