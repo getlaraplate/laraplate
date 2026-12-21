@@ -159,15 +159,15 @@ Constraints for Task 12: the bootstrap provider must live in a package whose nam
 - Consumes: `useVendorLayoutFixture()` (Task 4).
 - Produces: `final class ModuleFilamentPlugins` with `public function forEnabledModules(): list<Filament\Contracts\Plugin>`. For each enabled module it globs `<module path>/<generator path of filament, default app/Filament>/*Plugin.php`, resolves each file with `ModuleClassNames::classFromPath`, and keeps instantiable classes implementing `Plugin`, built through their static `make()` when present. Task 9's panel calls it.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it returns the plugin of every enabled module`: the plugin ids include those of `CorePlugin`, `CMSPlugin`, `CRMPlugin`, `ERPPlugin`, `MESPlugin`, `SAOPlugin` and `ShopPlugin`.
   - `it finds the plugin of a vendor module named unlike its directory`: with the fixture, it includes `ProbePlugin`'s id.
   - `it skips the plugins of disabled modules`: with `Probe` disabled, `ProbePlugin` is absent.
   - `it finds the plugin of an application module`: a module generated into a temporary `Modules/Blog` with `Modules\Blog\Filament\BlogPlugin` is included.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout/ModuleFilamentPluginsTest.php`. Expected: FAIL, class not found.
-- [ ] **Step 3: Implement `ModuleFilamentPlugins`.** Wire it into the host `AdminPanelProvider` with `->plugins(app(ModuleFilamentPlugins::class)->forEnabledModules())`. Set `auto-register-plugins` to false. Keep `ModulesPlugin::make()` for its panel discovery.
-- [ ] **Step 4: Run** the test, then `vendor/bin/pest Modules/Core/tests/Feature/Filament`. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): register module Filament plugins from the module repository`. In the host: `chore: let Core register the module Filament plugins`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/VendorLayout/ModuleFilamentPluginsTest.php`. Expected: FAIL, class not found.
+- [x] **Step 3: Implement `ModuleFilamentPlugins`.** Wire it into the host `AdminPanelProvider` with `->plugins(app(ModuleFilamentPlugins::class)->forEnabledModules())`. Set `auto-register-plugins` to false. Keep `ModulesPlugin::make()` for its panel discovery.
+- [x] **Step 4: Run** the test, then `vendor/bin/pest Modules/Core/tests/Feature/Filament`. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): register module Filament plugins from the module repository`. In the host: `chore: let Core register the module Filament plugins`.
 
 ### Task 6: Swagger documents and the write guard
 
