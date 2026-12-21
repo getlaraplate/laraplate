@@ -27,7 +27,7 @@
 
 -   `laravel/framework` ^13
 -   `laravel/sanctum` ^4 for API auth
--   `nwidart/laravel-modules` ^13 + `coolsam/modules` + `joshbrw/laravel-module-installer` for modular structure
+-   `nwidart/laravel-modules` ^13 + `coolsam/modules` for modular structure
 -   `spatie/fork` for parallel tasks
 -   `symfony/http-client` for HTTP integrations
 
