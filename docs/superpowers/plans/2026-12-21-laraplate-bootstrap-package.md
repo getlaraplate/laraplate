@@ -66,6 +66,19 @@ The spec's open item. Answer it before anything moves out of `bootstrap/app.php`
 - [ ] **Step 5: Run** `vendor/bin/pest Modules/Core/tests/Feature/Bootstrap/EarlyProvidersTest.php`. Expected: PASS.
 - [ ] **Step 6: Commit** in Core and the host: `test(core): pin the early framework provider order` and `chore: record the early-provider spike`.
 
+**Finding (2026-12-21).** The hook is needed. `ProviderRepository::load()` registers every eager provider first and calls `addDeferredServices()` only afterwards, so during registration the deferred `cache`, `redis` and `translator` bindings do not exist yet. `Nwidart\Modules\LaravelModulesServiceProvider::register()` calls `registerModules()`, which resolves `ModuleManifest`, which resolves the `ActivatorInterface` singleton. The first caller is `Laraplate\Core\Helpers\ModuleDatabaseActivator`: its constructor reads the module statuses through `Cache::store()->remember()` (`getModulesStatuses()`), and `ModuleMultiActivator` reaches the same cache through `ModuleDatabaseActivator::checkModulesTable()` (`Cache::get()`) as soon as the manifest asks for a status.
+
+Without the hook, cold `bootstrap/cache`:
+- `MODULES_ACTIVATOR=database`: `artisan list`, `module:list`, `horizon:list` and every Core test (5880 of 5880 in the run) fail with `Target class [cache] does not exist`, from `ModuleDatabaseActivator::__construct()`.
+- `MODULES_ACTIVATOR=multi`: everything boots, but `checkModulesTable()` swallows the same exception (it logs `Error checking modules db activator: Target class [cache] does not exist.`) and falls back to the file activator, so the modules table is ignored. A module disabled in `core_modules` is listed `[Enabled]` by `module:list`. The Core suite does not catch this: the same 55 tests fail with and without the hook (Memcached, Db2 and the other baseline failures).
+- `redis` is the second need: with `CACHE_STORE=redis` and only the cache provider registered early, `cache` resolves `redis` to the `\Redis` extension class (`RedisStore::__construct(): Argument #1 must be of type Factory, Redis given`). `FilesystemServiceProvider` is an eager `Illuminate\` provider and is registered before every package anyway; no `translator` resolution during registration was observed. All four stay early: two are required, two are harmless.
+
+`horizon:list` fails with `RedisException: Connection refused` with and without the hook (no Redis server here); that failure is environmental.
+
+**Outcome: B.** Composer writes `vendor/composer/installed.json` sorted by package name (`strcmp`), `PackageManifest` keeps that order, and `registerConfiguredProviders()` registers the `Illuminate\` providers, then the discovered packages, then `bootstrap/providers.php`. `nwidart/laravel-modules` is itself a discovered package, so a provider discovered from a `getlaraplate/*` package registers before it. Verified with the hook commented out and a temporary discovered provider placed at `getlaraplate/laracore` in a manifest built the way `PackageManifest` builds it: `module:list` reports the disabled module `[Disabled]` with both activators, the same as with the hook, and the cache provider stays ahead of Nwidart with a cold and a warm `services.php`. The temporary provider and manifest are gone; `bootstrap/app.php` is unchanged. The block stays in `bootstrap/app.php` until Task 12 moves it into `LaraplateBootstrapServiceProvider::register()`.
+
+Constraints for Task 12: the bootstrap provider must live in a package whose name sorts before `nwidart/laravel-modules`, and it cannot be listed in `bootstrap/providers.php` (those register after every package). The development host installs no `getlaraplate/*` package in `vendor/`, so the provider is not discovered there: the host needs its own way to register it before Nwidart, or keeps the hook. `EarlyProvidersTest` pins the order either way.
+
 ### Task 2: Module manifests
 
 **Files:**
