@@ -327,6 +327,8 @@ Sources: the Laravel 13 skeleton (`laravel/laravel`) is not on this machine. The
 
 All differences are the application's own: a consumer keeps its skeleton's versions, and Core must not depend on any of them.
 
+The `Schema::hasTable` guards of Step 3 were not added to the rename migration, because the rewriter already skips a missing table or column (`StoredClassNameRewriter::hasColumn`), and the test pins that behaviour.
+
 ### Task 11: Username backfill
 
 **Files:**
