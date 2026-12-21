@@ -3,42 +3,10 @@
 declare(strict_types=1);
 
 use Composer\Semver\Semver;
-
-/**
- * @return array<string, array{name: string, composer: array<string, mixed>, module: array<string, mixed>, path: string}>
- */
-function manifest_modules(): array
-{
-    $modules = [];
-
-    foreach (glob(base_path('Modules/*/module.json')) ?: [] as $module_file) {
-        $path = dirname($module_file);
-
-        /** @var array<string, mixed> $module */
-        $module = json_decode((string) file_get_contents($module_file), true, 512, JSON_THROW_ON_ERROR);
-
-        /** @var array<string, mixed> $composer */
-        $composer = json_decode((string) file_get_contents($path . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
-
-        $name = (string) $module['name'];
-        $modules[$name] = ['name' => $name, 'composer' => $composer, 'module' => $module, 'path' => $path];
-    }
-
-    return $modules;
-}
-
-/**
- * @param  array<string, mixed>  $composer
- * @return array<string, string>
- */
-function manifest_require(array $composer): array
-{
-    /** @var array<string, string> */
-    return $composer['require'] ?? [];
-}
+use Tests\Support\ModuleManifests;
 
 it('gives every module the library type', function (): void {
-    $modules = manifest_modules();
+    $modules = ModuleManifests::all();
     expect($modules)->not->toBeEmpty();
 
     foreach ($modules as $module) {
@@ -47,7 +15,7 @@ it('gives every module the library type', function (): void {
 });
 
 it('mirrors every module.json requirement as a composer requirement', function (): void {
-    $modules = manifest_modules();
+    $modules = ModuleManifests::all();
 
     foreach ($modules as $module) {
         /** @var list<string> $requires */
@@ -58,14 +26,14 @@ it('mirrors every module.json requirement as a composer requirement', function (
 
             $package = (string) $modules[$required_name]['composer']['name'];
 
-            expect(array_key_exists($package, manifest_require($module['composer'])))
+            expect(array_key_exists($package, ModuleManifests::require($module['composer'])))
                 ->toBeTrue("{$module['name']} must require {$package}");
         }
     }
 });
 
 it('constrains each module requirement to the version checked out beside it', function (): void {
-    $modules = manifest_modules();
+    $modules = ModuleManifests::all();
 
     foreach ($modules as $module) {
         /** @var list<string> $requires */
@@ -73,7 +41,7 @@ it('constrains each module requirement to the version checked out beside it', fu
 
         foreach ($requires as $required_name) {
             $required = $modules[$required_name]['composer'];
-            $constraint = manifest_require($module['composer'])[(string) $required['name']] ?? '';
+            $constraint = ModuleManifests::require($module['composer'])[(string) $required['name']] ?? '';
             $version = mb_ltrim((string) $required['version'], 'v');
 
             expect(Semver::satisfies($version, $constraint))
@@ -83,7 +51,7 @@ it('constrains each module requirement to the version checked out beside it', fu
 });
 
 it('lists every optional module in core suggest and nothing else', function (): void {
-    $modules = manifest_modules();
+    $modules = ModuleManifests::all();
 
     $expected = [];
 
@@ -114,7 +82,7 @@ it('lists every optional module in core suggest and nothing else', function (): 
     expect($suggest)->toHaveKeys(['yajra/laravel-oci8', 'easi-power/laravel-db2']);
 });
 
-it('declares every vendor namespace a module imports', function (): void {
+it('declares every vendor namespace a module imports in its own require', function (): void {
     $namespaces = [
         'Nwidart\\Modules\\' => 'nwidart/laravel-modules',
         'Coolsam\\Modules\\' => 'coolsam/modules',
@@ -128,31 +96,7 @@ it('declares every vendor namespace a module imports', function (): void {
         'OpenSpout\\' => 'openspout/openspout',
     ];
 
-    $modules = manifest_modules();
-    $by_package = [];
-
-    foreach ($modules as $module) {
-        $by_package[(string) $module['composer']['name']] = $module;
-    }
-
-    /**
-     * Packages a module declares itself or through the modules it requires.
-     *
-     * @param  list<string>  $seen
-     * @return list<string>
-     */
-    $declared = static function (array $module, array $seen = []) use (&$declared, $by_package): array {
-        $packages = array_keys(manifest_require($module['composer']));
-        $seen[] = (string) $module['composer']['name'];
-
-        foreach ($packages as $package) {
-            if (isset($by_package[$package]) && ! in_array($package, $seen, true)) {
-                $packages = array_merge($packages, $declared($by_package[$package], $seen));
-            }
-        }
-
-        return array_values(array_unique($packages));
-    };
+    $modules = ModuleManifests::all();
 
     foreach ($modules as $module) {
         $used = [];
@@ -168,14 +112,14 @@ it('declares every vendor namespace a module imports', function (): void {
 
             foreach ($matches[1] as $imported) {
                 foreach ($namespaces as $prefix => $package) {
-                    if (str_starts_with($imported . '\\', $prefix) || str_starts_with($imported, $prefix)) {
+                    if (str_starts_with($imported, $prefix)) {
                         $used[$package] = true;
                     }
                 }
             }
         }
 
-        $available = $declared($module);
+        $available = array_keys(ModuleManifests::require($module['composer']));
 
         foreach (array_keys($used) as $package) {
             expect(in_array($package, $available, true))->toBeTrue("{$module['name']} imports {$package} without requiring it");
