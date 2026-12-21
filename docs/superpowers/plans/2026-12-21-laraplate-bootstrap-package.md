@@ -218,6 +218,36 @@ This refines the spec's "module documents move to the application's `resources/s
 - [ ] **Step 6: Run** both tests, then `vendor/bin/pest Modules/Core/tests tests/Unit`. Expected: PASS, no new failure over the baseline.
 - [ ] **Step 7: Commit** in Core: `feat(core): let application configuration win over module defaults`. In the host: `chore: settle configuration keys Core now leaves to the application`.
 
+**Audit (2026-12-21).** Each host file compared, leaf by leaf after evaluation and as text, with `vendor/laravel/framework/config/<name>.php` (or the owning package's file) and with every module file merged under the same key.
+
+| Host file | Against the default | Module file merged under the same key | Sorted as | Decision |
+|---|---|---|---|---|
+| `app.php` | `name` Laraplate, `maintenance` cache/redis, `trusted_proxies`, `default_locale` | Core `app.php` (`logo`, `brand_icons`, `favicon`) | application's own | `default_locale` (read by `LocaleContext` and the Core seeder) moves to Core's `app.php` and leaves the host. `trusted_proxies` stays for Task 8. |
+| `auth.php` | the default plus the `api` (Sanctum) and `admin` guards | Core `auth.php` (`providers.users`, same value) | dropped | Core's `auth.php` defines `admin` and `api` (`AuthenticateApiRequest` uses `api`); the rest is the default. File deleted. |
+| `cache.php` | `sessions` store on Redis, `failover` order, `duration` registry | Core `cache.php` (`duration.short/medium/long`) | application's own; install prints keys | Disagreement: `duration.short` host 60, Core `env('CACHE_DURATION_SHORT', 10)`, 10 in effect. The registry is Core's: `day` and `forever` move to Core's `cache.php`, the block leaves the host, 10 stays in effect. |
+| `cors.php` | `max_age` 7200 | none | application's own | Stays. |
+| `database.php` | UTC session timezones, pgsql `options`, sqlsrv `encrypt`, `oracle`, `db2`, `db2_luw`, Redis `cache`/`queues`/`sessions` prefixes | Core `database.php` (new) | Core default, and the host keeps its copy | The six connections become Core's `database.php`. The host keeps them: modules register after the activator has opened the default connection and the default cache store, so a connection used as either must be in the application's file. Verified: `DB_CONNECTION=db2_luw` with the connection only in Core gives `Database connection [db2_luw] not configured` from `ModuleDatabaseActivator` (`database`), and the multi activator logs it and silently falls back to the file. The host's CI and `phpunit.db2.xml` run on `db2_luw` and `db2`, and its cache and sessions are on Redis. |
+| `filament-modules.php` | `auto-register-plugins` false, `use-top-navigation` false, `panels.group` | none | install template | Copied unchanged to `resources/install/config/`. |
+| `filament.php` | equal (a commented line; two keys the package default adds) | none | dropped | Deleted. |
+| `filesystems.php` | equal (`url` without `rtrim`) | CMS `filesystems.php` (`media-library` disk) | dropped | Deleted. |
+| `horizon.php` | the Laraplate supervisors and queues | none | install template | Copied unchanged; the host keeps its own. |
+| `ide-helper.php` | development settings | none | application's own | Stays in the host. |
+| `logging.php` | an older skeleton (`days`, `with`) | Core `logging.php` (`gelf`, `slow_queries` channels) | application's own | Stays; no key collides. |
+| `mail.php` | a subset of the default (no `retry_after`, no `markdown`) | none | dropped | Deleted; the failover and round-robin mailers gain the default `retry_after` 60. |
+| `modules.php` | Laraplate activators, Core stubs, scan off, `MODULES_ACTIVATOR` | none | install template | Template: scan on `base_path('vendor/getlaraplate/*')`, `paths.modules` `base_path('Modules')`, the three activators, `stubs.path` `base_path('vendor/getlaraplate/laracore/stubs')`. The composer `vendor` and `author` defaults become `app` and empty: an application's own modules are not Laraplate's. The host keeps its own. |
+| `queue.php` | `retry_after` 1000, `after_commit`, Redis `queues`, `failover` order | none | application's own; install prints keys | Stays. |
+| `sanctum.php` | stateful domains from `APP_URL` and `FRONTEND_URL`, `PreventRequestForgery` | none | application's own | Stays. |
+| `services.php` | equal (key order) | Core `services.php` (Socialite), CMS `services.php` (`geocoding`) | dropped | Deleted. |
+| `session.php` | Redis driver and `sessions` connection and store | none | application's own; install prints keys | Stays. |
+
+Module files that collide with a host file today: Core `app`, `auth`, `cache`, `logging`, `services`, `database` (new); CMS `filesystems`, `services`. The only value where Core won over a host file was `cache.duration.short`.
+
+Module files that collide with a package default instead: Core `fortify`, `scout`, `elastic.client`, `elastic.scout_driver`, `laravel-impersonate`. Those packages register before Nwidart (Composer order), so their defaults are already in the repository when Core merges. A rule of "the repository's value wins" would have let Fortify's defaults (`registration`, `views` true, `home` `/home`, empty `prefix`) and Scout's `after_commit` false replace Core's. The merge therefore takes the application's value from the application's own file, `config/<key>.php`: the module wins over framework and package defaults, the application file wins over both, a list is taken whole. Fortify's `features` used to be merged by index into a seven-item list with duplicates; it is now Core's three, and Core's boot sets it anyway.
+
+Key order: the merged array keeps the order the configuration already has and appends the module's keys. `lab404/laravel-impersonate` takes the first guard of `auth.guards` with a user, and with Core's keys first `api` (Sanctum, which reads the `web` session) came before `web`: impersonation failed on `quietLogout()` (caught by the first full run, `ImpersonatorAttributionTest`, `HistoryImpersonatorTest`).
+
+Effective configuration of the host, dumped before and after: unchanged except `laraplate.panel` (new), `mail.mailers.{failover,roundrobin}.retry_after` (60, from the dropped `mail.php`) and the order of `auth.guards`, `web, api, admin, sanctum` before, `web, sanctum, admin, api` after, the order a fresh application's `auth.php` gives.
+
 ### Task 8: Skeleton logic into Core
 
 **Files:**
