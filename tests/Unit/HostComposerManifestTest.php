@@ -38,3 +38,16 @@ it('reads the dev queue list from Core', function (): void {
     expect($dev)->toContain('--queue=$(php artisan laraplate:queues)')
         ->and($dev)->not->toContain('--queue=default');
 });
+
+it('keeps the packages Core registers itself out of discovery', function (): void {
+    // Laravel reads extra.laravel.dont-discover from the root composer.json only: Core's list is never read in the
+    // host, where Core is replaced, not installed, so the host repeats it.
+    /** @var array<string, mixed> $host */
+    $host = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
+
+    /** @var array<string, mixed> $core */
+    $core = json_decode((string) file_get_contents(base_path('Modules/Core/composer.json')), true, 512, JSON_THROW_ON_ERROR);
+
+    expect($core['extra']['laravel']['dont-discover'])->toContain('easi-power/laravel-db2', 'yajra/laravel-oci8')
+        ->and($host['extra']['laravel']['dont-discover'])->toContain(...$core['extra']['laravel']['dont-discover']);
+});

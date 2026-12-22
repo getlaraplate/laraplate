@@ -180,7 +180,9 @@
   "extra": {
     "laravel": {
       "dont-discover": [
-        "barryvdh/laravel-ide-helper"
+        "barryvdh/laravel-ide-helper",
+        "easi-power/laravel-db2",
+        "yajra/laravel-oci8"
       ]
     },
     "merge-plugin": {
