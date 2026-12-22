@@ -85,3 +85,33 @@ it('keeps every value the host configuration sets', function (): void {
 
     expect($overridden)->toBe([]);
 });
+
+it('keeps the loopback default of TRUSTED_PROXIES in the host configuration, which wins over Core', function (): void {
+    $saved = ['server' => $_SERVER['TRUSTED_PROXIES'] ?? null, 'env' => $_ENV['TRUSTED_PROXIES'] ?? null, 'putenv' => getenv('TRUSTED_PROXIES')];
+    unset($_SERVER['TRUSTED_PROXIES'], $_ENV['TRUSTED_PROXIES']);
+    putenv('TRUSTED_PROXIES');
+
+    try {
+        /** @var array<string, mixed> $host */
+        $host = require config_path('app.php');
+
+        /** @var array<string, mixed> $core */
+        $core = require base_path('Modules/Core/config/app.php');
+    } finally {
+        if ($saved['server'] !== null) {
+            $_SERVER['TRUSTED_PROXIES'] = $saved['server'];
+        }
+
+        if ($saved['env'] !== null) {
+            $_ENV['TRUSTED_PROXIES'] = $saved['env'];
+        }
+
+        if ($saved['putenv'] !== false) {
+            putenv('TRUSTED_PROXIES=' . $saved['putenv']);
+        }
+    }
+
+    expect($host['trusted_proxies'])->toBe('127.0.0.1,::1')
+        ->and($core['trusted_proxies'])->toBeNull()
+        ->and(config('app.trusted_proxies'))->toBe(env('TRUSTED_PROXIES', '127.0.0.1,::1'));
+});

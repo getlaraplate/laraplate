@@ -66,9 +66,13 @@ return [
     | application cannot detect the original HTTPS scheme and generates
     | insecure URLs. Use "*" to trust the immediate calling IP address.
     |
+    | The host keeps its loopback default, so a deployment whose .env has no
+    | TRUSTED_PROXIES line behind a proxy on the same machine keeps working.
+    | Core's own config/app.php has no default; this file wins over it.
+    |
     */
 
-    'trusted_proxies' => env('TRUSTED_PROXIES'),
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
 
     /*
     |--------------------------------------------------------------------------

@@ -85,7 +85,7 @@ backoffice panel, `Laraplate\Core\Filament\LaraplatePanelProvider`, wherever the
 -   `APP_*`: environment, URL, port, localization, logo.
 -   `DB_*`: connection (default `pgsql`), host/port, credentials.
 -   `SESSION_*`: driver (default `redis`), lifetime and domain.
--   `TRUSTED_PROXIES`: comma-separated list of proxy IPs trusted for the `X-Forwarded-*` headers. Core applies it only when it is set (`app.trusted_proxies`, read from `config/app.php`); unset, Core leaves `TrustProxies` to the application. `.env.example` sets `127.0.0.1,::1`. Required when the app runs behind a reverse proxy (nginx in front of FrankenPHP/PHP-FPM), otherwise the app does not recognise the original HTTPS scheme and generates `http` URLs that the browser blocks as mixed content. Use `*` to trust the calling IP.
+-   `TRUSTED_PROXIES`: comma-separated list of proxy IPs trusted for the `X-Forwarded-*` headers. Core applies it only when `app.trusted_proxies` is set. The host's `config/app.php` wins over Core's and defaults to `127.0.0.1,::1`, as `.env.example` does; Core's own file has no default, so a consumer application without the variable trusts no proxy. Required when the app runs behind a reverse proxy (nginx in front of FrankenPHP/PHP-FPM), otherwise the app does not recognise the original HTTPS scheme and generates `http` URLs that the browser blocks as mixed content. Use `*` to trust the calling IP.
 -   `CACHE_STORE`, `CACHE_PREFIX`, `QUEUE_CONNECTION`, `FILESYSTEM_DISK`, `BROADCAST_CONNECTION`: default stores/drivers (redis/redis/local/log).
 -   `REDIS_*`, `MEMCACHED_HOST`: cache/session configuration.
 -   `LOG_*`: log channel/stack/level.
@@ -94,6 +94,13 @@ backoffice panel, `Laraplate\Core\Filament\LaraplatePanelProvider`, wherever the
 -   `OPENAI_API_KEY`: AI key (commented out).
 -   Core env toggles: `FORCE_HTTPS`. User, CRUD and retention toggles (`auth.email_verification.enabled`, `auth.registration.enabled`, `auth.two_factor.enabled`, `auth.licenses.enabled`, `auth.social_login.enabled`, `crud.dynamic_entities`, `expose_api` (gates every `/api` route, Core and modules), `soft_deletes.expiration_days`) are runtime settings managed from Filament > Settings. Settings are listed without the module prefix (the module is a column) and read from config as `core.<name>`.
 -   Vector search has no Core setting. The single switch is `features.embeddings.enabled` in the AI module (read as `ai.features.embeddings.enabled`); the model whose vectors the indexes hold is `features.embeddings.serving_model`. Core asks the AI module for the vector profile (model, dimensions, similarity) and runs keyword search when there is none, for instance without the AI module.
+
+### Upgrading a deployment
+
+Set these in `.env` before you deploy the package-shaped host over a deployment that ran an older one:
+
+-   `TRUSTED_PROXIES`: the host keeps its default `127.0.0.1,::1`, but a consumer application made with `laravel new` has none. A deployment moved to one, behind a reverse proxy, must set it, or `X-Forwarded-Proto` is ignored, the app builds `http` URLs, and every client shares the proxy's IP in the rate limits.
+-   `ORA_MAX_NAME_LEN`: the Oracle connection now defaults to 128, where the host used 30. A database migrated with 30 must keep `ORA_MAX_NAME_LEN=30`: with 128 the auto-generated index and constraint names differ, and a rollback or a `dropIndex([...])` misses the names it made.
 
 ### Deprecations
 
