@@ -56,10 +56,10 @@ for module in "$root"/Modules/*/; do
     echo "  $package from $module"
 done
 
-# Core needs php-http/discovery; nwidart/laravel-modules brings wikimedia/composer-merge-plugin, which stays inert
-# without an extra.merge-plugin section. Without a decision on each, a non-interactive require stops.
+# Core needs php-http/discovery. nwidart/laravel-modules brings wikimedia/composer-merge-plugin, which a consumer
+# denies: no plugin code runs. Without a decision on each, a non-interactive require stops.
 composer config allow-plugins.php-http/discovery true
-composer config allow-plugins.wikimedia/composer-merge-plugin true
+composer config allow-plugins.wikimedia/composer-merge-plugin false
 
 if [[ $own_user == true ]]; then
     step "An application with its own User, a published config/auth.php and two users"
