@@ -17,7 +17,9 @@ declare(strict_types=1);
  *   --panel-disabled  check only that no Laraplate panel exists, for an application whose `config/laraplate.php`
  *                     sets `panel.enabled` false. The flag is read while Core registers, from the application's
  *                     file, so it cannot be switched from here.
- *   --modules=<list>  the modules build.sh asked the install for, as it was given (default ai,cms,crm,erp,mes,sao,shop)
+ *   --modules=<list>  the modules build.sh asked the install for, as it was given (default ai,cms,crm,erp,mes,sao,shop).
+ *                     Required with --existing-db: the fixture must leave a module off that is not chosen, and the
+ *                     default chooses them all.
  *   --existing-db     for an application build.sh installed on a database the development host migrated and seeded:
  *                     <snapshot-file> is what host-database.sh wrote before. Check first that the snapshot is a fair
  *                     test, that the install ran no migration, left every row of the modules table as it was but
@@ -89,6 +91,7 @@ $options = array_values(array_filter($arguments, static fn (string $argument): b
 $positional = array_values(array_diff($arguments, $options));
 $existingDatabase = null;
 $chosenList = 'ai,cms,crm,erp,mes,sao,shop';
+$modulesGiven = false;
 
 foreach ($options as $index => $option) {
     if (str_starts_with($option, '--existing-db=')) {
@@ -96,6 +99,7 @@ foreach ($options as $index => $option) {
         unset($options[$index]);
     } elseif (str_starts_with($option, '--modules=')) {
         $chosenList = mb_substr($option, mb_strlen('--modules='));
+        $modulesGiven = true;
         unset($options[$index]);
     }
 }
@@ -129,6 +133,12 @@ $before = null;
 if ($existingDatabase !== null) {
     if (! is_file($existingDatabase)) {
         fwrite(STDERR, sprintf("No snapshot at %s.\n", $existingDatabase));
+
+        exit(2);
+    }
+
+    if (! $modulesGiven) {
+        fwrite(STDERR, "--existing-db needs --modules: the default chooses every module, so none could stay off.\n");
 
         exit(2);
     }

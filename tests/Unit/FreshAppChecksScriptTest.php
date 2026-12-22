@@ -61,3 +61,15 @@ it('refuses a module list it cannot read and a missing snapshot, before it boots
     'a module twice' => [['--modules=cms,sao,cms'], '--modules names cms more than once.'],
     'a missing snapshot' => [['--existing-db=/nowhere/host-snapshot.json'], 'No snapshot at /nowhere/host-snapshot.json.'],
 ]);
+
+it('refuses an existing database without the chosen modules, since the default leaves no module to keep off', function (): void {
+    $snapshot = $this->application . '/host-snapshot.json';
+    File::put($snapshot, '{}');
+
+    $process = new Process([PHP_BINARY, base_path('scripts/fresh-app/checks.php'), $this->application, '--all', '--existing-db=' . $snapshot], base_path());
+    $process->run();
+
+    expect($process->getExitCode())->toBe(2, $process->getOutput() . $process->getErrorOutput())
+        ->and($process->getErrorOutput())->toContain('--existing-db needs --modules')
+        ->and($process->getOutput())->not->toContain('the application boots');
+});
