@@ -82,7 +82,7 @@ it('lists every optional module in core suggest and nothing else', function (): 
     expect($suggest)->toHaveKeys(['yajra/laravel-oci8', 'easi-power/laravel-db2']);
 });
 
-it('declares every vendor namespace a module imports in its own require', function (): void {
+it('declares every vendor namespace a module uses in its own require', function (): void {
     $namespaces = [
         'Nwidart\\Modules\\' => 'nwidart/laravel-modules',
         'Coolsam\\Modules\\' => 'coolsam/modules',
@@ -105,19 +105,30 @@ it('declares every vendor namespace a module imports in its own require', functi
     foreach ($modules as $module) {
         $used = [];
 
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($module['path'] . '/app', FilesystemIterator::SKIP_DOTS));
-
-        foreach ($iterator as $file) {
-            if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+        // The code a module ships and runs in an application: seeders and migrations, routes and config too.
+        foreach (['app', 'database', 'routes', 'config'] as $directory) {
+            if (! is_dir($module['path'] . '/' . $directory)) {
                 continue;
             }
 
-            preg_match_all('/^use\s+(?:function\s+|const\s+)?\\\\?([A-Za-z0-9_\\\\]+)/m', (string) file_get_contents($file->getPathname()), $matches);
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($module['path'] . '/' . $directory, FilesystemIterator::SKIP_DOTS));
 
-            foreach ($matches[1] as $imported) {
-                foreach ($namespaces as $prefix => $package) {
-                    if (str_starts_with($imported, $prefix)) {
-                        $used[$package] = true;
+            foreach ($iterator as $file) {
+                if (! $file instanceof SplFileInfo || $file->getExtension() !== 'php') {
+                    continue;
+                }
+
+                $source = (string) file_get_contents($file->getPathname());
+
+                // Imported names, and fully qualified names written in the code itself.
+                preg_match_all('/^use\s+(?:function\s+|const\s+)?\\\\?([A-Za-z0-9_\\\\]+)/m', $source, $imports);
+                preg_match_all('/(?<![A-Za-z0-9_\\\\])\\\\([A-Z][A-Za-z0-9_]*(?:\\\\[A-Za-z0-9_]+)+)/', $source, $qualified);
+
+                foreach ([...$imports[1], ...$qualified[1]] as $name) {
+                    foreach ($namespaces as $prefix => $package) {
+                        if (str_starts_with($name, $prefix)) {
+                            $used[$package] = true;
+                        }
                     }
                 }
             }
@@ -126,7 +137,7 @@ it('declares every vendor namespace a module imports in its own require', functi
         $available = array_keys(ModuleManifests::require($module['composer']));
 
         foreach (array_keys($used) as $package) {
-            expect(in_array($package, $available, true))->toBeTrue("{$module['name']} imports {$package} without requiring it");
+            expect(in_array($package, $available, true))->toBeTrue("{$module['name']} uses {$package} without requiring it");
         }
     }
 });
