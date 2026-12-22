@@ -134,14 +134,72 @@ it('runs both proofs on a server for every database connection the host and Core
         ci_workflows()['db2-luw.yml']['jobs']['db2-luw']['env']['DB_CONNECTION'],
     ];
 
-    expect($engines['proof'])->toBe(['engines-group', 'fresh-app'])
-        ->and(ci_workflows()['db2-luw.yml']['jobs']['db2-luw']['strategy']['matrix']['proof'])->toBe(['db2-group', 'fresh-app'])
+    expect($engines['proof'])->toBe(['engines-group', 'fresh-app', 'existing-db'])
+        ->and(ci_workflows()['db2-luw.yml']['jobs']['db2-luw']['strategy']['matrix']['proof'])->toBe(['db2-group', 'engines-group', 'fresh-app'])
         // Db2 for IBM i has no container image: only the connection settings are tested, in tests/Unit.
         ->and(array_values(array_diff($connections, $covered)))->toBe(['db2'])
         ->and(array_values(array_diff($covered, $connections)))->toBe([]);
 
-    foreach ($engines['include'] as $engine) {
+    foreach (array_filter($engines['include'], static fn (array $entry): bool => isset($entry['engine'])) as $engine) {
         expect($engine)->toHaveKeys(['image', 'port', 'username', 'password', 'extension', 'health']);
+    }
+});
+
+it('installs on an existing database on pgsql, mysql and mariadb, with some of the modules', function (): void {
+    $workflow = ci_workflows()['engines.yml'];
+    $matrix = $workflow['jobs']['engines']['strategy']['matrix'];
+    $runs = implode("\n", array_column(ci_steps($workflow), 'run'));
+
+    expect($matrix['exclude'])->toBe([['engine' => 'sqlsrv', 'proof' => 'existing-db'], ['engine' => 'oracle', 'proof' => 'existing-db']])
+        ->and(array_values(array_filter($matrix['include'], static fn (array $entry): bool => ! isset($entry['engine']))))
+        ->toBe([['proof' => 'existing-db', 'build_flags' => '--modules=cms,sao', 'check_flags' => '--existing-db=$HOST_SNAPSHOT --modules=cms,sao']])
+        ->and($runs)->toContain('bash scripts/fresh-app/host-database.sh "$HOST_SNAPSHOT"')
+        ->toContain('bash scripts/fresh-app/build.sh "$FRESH_APP" ${{ matrix.build_flags }}')
+        ->toContain('php scripts/fresh-app/checks.php "$FRESH_APP" --all ${{ matrix.check_flags }}');
+});
+
+it('keys the Composer cache of the engines on the engine', function (): void {
+    foreach (ci_steps(ci_workflows()['engines.yml']) as $step) {
+        if (str_starts_with((string) ($step['uses'] ?? ''), 'actions/cache@')) {
+            expect($step['with']['key'])->toStartWith('${{ runner.os }}-composer-${{ matrix.engine }}-${{ matrix.proof }}-');
+        }
+    }
+});
+
+it('checks the PostgreSQL service over TCP, not through the socket the init-time server answers on', function (): void {
+    $pgsql = array_values(array_filter(
+        ci_workflows()['engines.yml']['jobs']['engines']['strategy']['matrix']['include'],
+        static fn (array $entry): bool => ($entry['engine'] ?? null) === 'pgsql',
+    ));
+
+    expect($pgsql[0]['health'])->toBe('pg_isready -h 127.0.0.1 -U laraplate -d laraplate');
+});
+
+it('cancels the older run of a workflow on the same ref and bounds every job in time', function (): void {
+    foreach (ci_workflows() as $name => $workflow) {
+        expect($workflow['concurrency'] ?? null)->toBe(['group' => '${{ github.workflow }}-${{ github.ref }}', 'cancel-in-progress' => true], $name);
+
+        foreach ($workflow['jobs'] as $id => $job) {
+            expect(array_key_exists('timeout-minutes', $job))->toBeTrue("{$name} {$id} has no timeout-minutes.");
+        }
+    }
+
+    expect(ci_workflows()['db2-luw.yml']['jobs']['db2-luw']['timeout-minutes'])->toBe("\${{ matrix.proof == 'engines-group' && 300 || 120 }}");
+});
+
+it('uses the current major of checkout and cache', function (): void {
+    foreach (ci_workflows() as $name => $workflow) {
+        foreach (ci_steps($workflow) as $step) {
+            $uses = (string) ($step['uses'] ?? '');
+
+            if (str_starts_with($uses, 'actions/checkout@')) {
+                expect($uses)->toBe('actions/checkout@v7', $name);
+            }
+
+            if (str_starts_with($uses, 'actions/cache@')) {
+                expect($uses)->toBe('actions/cache@v6', $name);
+            }
+        }
     }
 });
 
@@ -159,10 +217,13 @@ it('runs the engines group of the host suite on every server', function (): void
 
 it('builds the fresh application on SQLite in three scenarios, one on a database the host migrated', function (): void {
     $workflow = ci_workflows()['fresh-app.yml'];
-    $scenarios = array_column($workflow['jobs']['fresh-app']['strategy']['matrix']['include'], 'flags', 'scenario');
+    $include = $workflow['jobs']['fresh-app']['strategy']['matrix']['include'];
+    $runs = implode("\n", array_column(ci_steps($workflow), 'run'));
 
-    expect($scenarios)->toBe(['clean' => '', 'own-user' => '--own-user', 'existing-db' => '--existing-db=$HOST_DATABASE'])
-        ->and(implode("\n", array_column(ci_steps($workflow), 'run')))->toContain('scripts/fresh-app/host-database.sh "$HOST_DATABASE"');
+    expect(array_column($include, 'build_flags', 'scenario'))->toBe(['clean' => '', 'own-user' => '--own-user', 'existing-db' => '--modules=cms,sao'])
+        ->and(array_column($include, 'check_flags', 'scenario'))->toBe(['clean' => '', 'own-user' => '--own-user', 'existing-db' => '--existing-db=$HOST_SNAPSHOT --modules=cms,sao'])
+        ->and($runs)->toContain('scripts/fresh-app/host-database.sh "$HOST_SNAPSHOT"')
+        ->toContain('echo "DB_DATABASE=$RUNNER_TEMP/host.sqlite" >> "$GITHUB_ENV"');
 });
 
 it('checks the disabled panel even when the checks before it failed', function (): void {

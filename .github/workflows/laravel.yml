@@ -10,10 +10,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   laravel-tests:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
     - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
@@ -22,13 +27,13 @@ jobs:
         # memcached: the Core cache label tests mock the Memcached class and read its constants; no server is needed.
         extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, memcached, exif, sockets, pcntl, posix
         tools: composer
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
     - name: Composer cache directory
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: ${{ runner.os }}-composer-host-${{ hashFiles('composer.lock') }}

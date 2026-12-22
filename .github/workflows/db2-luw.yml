@@ -2,9 +2,10 @@ name: Db2 LUW
 
 # Db2 for LUW, the Db2 engine Core configures that has a container image, with the two proofs engines.yml gives the
 # other servers, plus the `db2` group:
-#   db2-group  the `db2` group of the development host's suite on a seeded database, then its `engines` group;
-#   fresh-app  a stock Laravel 13 application with Laraplate installed on Db2 by scripts/fresh-app/build.sh, then
-#              scripts/fresh-app/checks.php.
+#   db2-group      the `db2` group of the development host's suite on a seeded database;
+#   engines-group  the `engines` group of the development host's suite;
+#   fresh-app      a stock Laravel 13 application with Laraplate installed on Db2 by scripts/fresh-app/build.sh, then
+#                  scripts/fresh-app/checks.php.
 # It has a workflow of its own, not a row in engines.yml: pdo_odbc is built from source against IBM's client, and the
 # server is a privileged container that takes minutes to set up and an hour to run the group.
 
@@ -15,18 +16,25 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   db2-luw:
     name: ${{ matrix.proof }} (db2_luw)
     runs-on: ubuntu-latest
-    # Local reference run: migrate:fresh --seed about 9 min, composer test:db2 about 52 min.
-    # Plus driver build and container start: 120 leaves headroom for a slow runner.
-    timeout-minutes: 120
+    # db2-group, local reference run: migrate:fresh --seed about 9 min, composer test:db2 about 52 min; plus driver
+    # build and container start, 120 leaves headroom for a slow runner. engines-group was never timed on Db2: its 21
+    # cases took 14 min on MySQL, where a full migrate takes well under a minute, and the cases rebuild the users
+    # table; scaled to Db2's 9 min it could need about four hours, so it gets 300, an hour under the hosted runner's
+    # six-hour limit. fresh-app migrates once.
+    timeout-minutes: ${{ matrix.proof == 'engines-group' && 300 || 120 }}
 
     strategy:
       fail-fast: false
       matrix:
-        proof: [db2-group, fresh-app]
+        proof: [db2-group, engines-group, fresh-app]
 
     env:
       # Same non-database settings as phpunit.db2.xml, so migrate:fresh --seed and the
@@ -56,7 +64,7 @@ jobs:
       DB_SCHEMA: LARAPLATE
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
 
@@ -122,30 +130,30 @@ jobs:
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: ${{ runner.os }}-composer-db2-${{ matrix.proof }}-${{ hashFiles('composer.lock', 'Modules/*/composer.json', 'scripts/fresh-app/build.sh') }}
         restore-keys: ${{ runner.os }}-composer-db2-${{ matrix.proof }}-
 
-    # db2-group: the host's suite, on the server.
+    # db2-group and engines-group: the host's suite, on the server.
 
     - name: Copy .env
-      if: matrix.proof == 'db2-group'
+      if: matrix.proof != 'fresh-app'
       run: php -r "file_exists('.env') || copy('.env.example', '.env');"
 
     - name: Install Dependencies
-      if: matrix.proof == 'db2-group'
+      if: matrix.proof != 'fresh-app'
       run: composer install --no-ansi --no-interaction --no-progress --no-scripts --prefer-dist
 
     - name: Generate key
-      if: matrix.proof == 'db2-group'
+      if: matrix.proof != 'fresh-app'
       run: |
         php artisan key:generate
         php artisan package:discover --ansi
 
     - name: Directory Permissions
-      if: matrix.proof == 'db2-group'
+      if: matrix.proof != 'fresh-app'
       run: chmod -R 777 storage bootstrap/cache
 
     - name: Migrate and seed
@@ -156,10 +164,10 @@ jobs:
       if: matrix.proof == 'db2-group'
       run: composer test:db2
 
-    # Last, because its round trip of the users migration rebuilds the users table the db2 group shares. The group on
-    # the command line replaces the `db2` group phpunit.db2.xml selects.
+    # A job of its own: its round trip of the users migration rebuilds the users table the db2 group shares. The group
+    # on the command line replaces the `db2` group phpunit.db2.xml selects.
     - name: Run the engines group
-      if: ${{ !cancelled() && matrix.proof == 'db2-group' }}
+      if: matrix.proof == 'engines-group'
       run: vendor/bin/pest -c phpunit.db2.xml --group=engines
 
     # fresh-app: a stock application with Laraplate installed on the server.

@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   fresh-app:
     name: fresh-app (${{ matrix.scenario }})
@@ -24,14 +28,18 @@ jobs:
         include:
           # A stock application: its User is rebased on Core's, the users table is empty.
           - scenario: clean
-            flags: ''
+            build_flags: ''
+            check_flags: ''
           # An application with a User of its own, a published config/auth.php and two users of the same name.
           - scenario: own-user
-            flags: --own-user
-          # A clean application installed on a copy of a database the development host migrated, with two users: the
-          # install must run no migration, keep the modules rows and the usernames, and leave nothing pending.
+            build_flags: --own-user
+            check_flags: --own-user
+          # A clean application installed, with only some modules, on a database the development host migrated and
+          # seeded, with users, a modules row of the application, a url and two modules off: the install must keep
+          # the migrations, the modules rows, the usernames and the schema, and leave nothing pending.
           - scenario: existing-db
-            flags: --existing-db=$HOST_DATABASE
+            build_flags: --modules=cms,sao
+            check_flags: --existing-db=$HOST_SNAPSHOT --modules=cms,sao
 
     env:
       # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
@@ -52,11 +60,12 @@ jobs:
       ELASTIC_HOST: http://127.0.0.1:9
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: '9'
-      # The application's own database/database.sqlite, which create-project makes.
+      # The application's own database/database.sqlite, which create-project makes, but on existing-db, where
+      # DB_DATABASE names the host's file.
       DB_CONNECTION: sqlite
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: recursive
 
@@ -70,31 +79,35 @@ jobs:
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: ${{ runner.os }}-composer-fresh-app-${{ hashFiles('composer.lock', 'Modules/*/composer.json', 'scripts/fresh-app/build.sh') }}
         restore-keys: ${{ runner.os }}-composer-fresh-app-
 
-    - name: Place the application and the host database outside the checkout
+    - name: Place the application, the host's database and its snapshot outside the checkout
       run: |
         echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
-        echo "HOST_DATABASE=$RUNNER_TEMP/host.sqlite" >> "$GITHUB_ENV"
+        echo "HOST_SNAPSHOT=$RUNNER_TEMP/host-snapshot.json" >> "$GITHUB_ENV"
 
-    - name: Migrate a database with the development host
+    - name: The application installs on the host's database
+      if: matrix.scenario == 'existing-db'
+      run: echo "DB_DATABASE=$RUNNER_TEMP/host.sqlite" >> "$GITHUB_ENV"
+
+    - name: Migrate and seed a database with the development host
       if: matrix.scenario == 'existing-db'
       run: |
         php -r "file_exists('.env') || copy('.env.example', '.env');"
         composer install --no-ansi --no-interaction --no-progress --no-scripts --prefer-dist
         php artisan key:generate
         php artisan package:discover --ansi
-        bash scripts/fresh-app/host-database.sh "$HOST_DATABASE"
+        bash scripts/fresh-app/host-database.sh "$HOST_SNAPSHOT"
 
     - name: Build the application
-      run: bash scripts/fresh-app/build.sh "$FRESH_APP" ${{ matrix.flags }}
+      run: bash scripts/fresh-app/build.sh "$FRESH_APP" ${{ matrix.build_flags }}
 
     - name: Run the checks
-      run: php scripts/fresh-app/checks.php "$FRESH_APP" --all ${{ matrix.flags }}
+      run: php scripts/fresh-app/checks.php "$FRESH_APP" --all ${{ matrix.check_flags }}
 
     - name: Check that the panel is absent when disabled
       if: ${{ !cancelled() && matrix.scenario == 'clean' }}
