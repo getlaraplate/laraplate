@@ -391,11 +391,11 @@ Rule, from the spec: process rows with a null `username` by ascending `id`, soft
 
 Preflight checks: PHP `>= 8.5`, Laravel `^13`, the extensions `pcntl`, `posix`, `redis`, `sockets` and `intl`, neither `laravel/breeze` nor `laravel/jetstream` installed, and the `users` table. When `users` exists, `id` must be an unsigned big integer with auto-increment; when it does not, a migration creating it must exist in `database/migrations`.
 
-- [ ] **Step 1: Write the failing tests**, one per failure, each asserting the reason, a non-zero exit and an unchanged sandbox: `it stops on PHP older than 8.5`, `it stops on a missing extension`, `it stops when Breeze is installed`, `it stops when Jetstream is installed`, `it stops on UUID user keys`, `it stops on ULID user keys`, `it stops when no users migration exists`. Then `it passes a default Laravel application`.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/PreflightTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement** the command skeleton, which runs the preflight then stops, the two contracts with their runtime implementations bound in `LaraplateBootstrapServiceProvider`, and the two fakes.
-- [ ] **Step 4: Run** the test. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): add laraplate:install with its preflight`.
+- [x] **Step 1: Write the failing tests**, one per failure, each asserting the reason, a non-zero exit and an unchanged sandbox: `it stops on PHP older than 8.5`, `it stops on a missing extension`, `it stops when Breeze is installed`, `it stops when Jetstream is installed`, `it stops on UUID user keys`, `it stops on ULID user keys`, `it stops when no users migration exists`. Then `it passes a default Laravel application`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/PreflightTest.php`. Expected: FAIL.
+- [x] **Step 3: Implement** the command skeleton, which runs the preflight then stops, the two contracts with their runtime implementations bound in `LaraplateBootstrapServiceProvider`, and the two fakes.
+- [x] **Step 4: Run** the test. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): add laraplate:install with its preflight`.
 
 ### Task 14: Module choice and composer require
 
