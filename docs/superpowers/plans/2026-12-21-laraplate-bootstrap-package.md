@@ -409,7 +409,7 @@ Preflight checks: PHP `>= 8.5`, Laravel `^13`, the extensions `pcntl`, `posix`, 
 - Produces: `final readonly class ModuleCatalog` with `optional(): array<string, string>`, the `getlaraplate/*` entries of Core's `suggest` mapped to their descriptions, and `resolve(string $shortOrFull): string`, which takes `cms` or `getlaraplate/laracms`, case-insensitive, and throws on an unknown name.
 - Produces: `interface ModuleDependencies` with `requires(string $package): list<string>`, the `getlaraplate/*` packages it requires directly. `ComposerModuleDependencies` runs `composer show --all --format=json <package>` through `ProcessRunner`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `it forces core and offers the suggested modules`: the prompt, through `Prompt::fake`, lists the seven, and Core is always in the result.
   - `it adds required modules and says why`: choosing MES adds ERP and CRM, and the output names MES as the reason.
   - `it takes short and full names without interaction`: `--modules=cms,getlaraplate/laraerp` selects CMS, ERP and CRM.
@@ -418,10 +418,10 @@ Preflight checks: PHP `>= 8.5`, Laravel `^13`, the extensions `pcntl`, `posix`, 
   - `it prints the composer command and asks before running it`: the fake runner sees `composer require getlaraplate/laracore getlaraplate/laracms ...` only after a yes, then `php artisan laraplate:install --continue --modules=...` with the options forwarded.
   - `it skips composer for packages already installed`.
   - `it runs nothing under pretend`: the fake runner sees no call.
-- [ ] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/ModuleChoiceTest.php`. Expected: FAIL.
-- [ ] **Step 3: Implement**, using `Laravel\Prompts\multiselect` and `confirm`.
-- [ ] **Step 4: Run** the test. Expected: PASS.
-- [ ] **Step 5: Commit** in Core: `feat(core): choose modules and require them in laraplate:install`.
+- [x] **Step 2: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install/ModuleChoiceTest.php`. Expected: FAIL.
+- [x] **Step 3: Implement**, using `Laravel\Prompts\multiselect` and `confirm`.
+- [x] **Step 4: Run** the test. Expected: PASS.
+- [x] **Step 5: Commit** in Core: `feat(core): choose modules and require them in laraplate:install`.
 
 ### Task 15: Configuration, scan, statuses and composer scripts
 
