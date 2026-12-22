@@ -20,7 +20,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a branch cancels its older run; every run of master runs to the end, one per merge.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   engines:

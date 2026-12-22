@@ -184,9 +184,9 @@ it('checks the PostgreSQL service over TCP, not through the socket the init-time
     expect($pgsql[0]['health'])->toBe('pg_isready -h 127.0.0.1 -U laraplate -d laraplate');
 });
 
-it('cancels the older run of a workflow on the same ref and bounds every job in time', function (): void {
+it('cancels the older run of a workflow on the same branch, never a run of master, and bounds every job in time', function (): void {
     foreach (ci_workflows() as $name => $workflow) {
-        expect($workflow['concurrency'] ?? null)->toBe(['group' => '${{ github.workflow }}-${{ github.ref }}', 'cancel-in-progress' => true], $name);
+        expect($workflow['concurrency'] ?? null)->toBe(['group' => '${{ github.workflow }}-${{ github.ref }}', 'cancel-in-progress' => "\${{ github.ref != 'refs/heads/master' }}"], $name);
 
         foreach ($workflow['jobs'] as $id => $job) {
             expect(array_key_exists('timeout-minutes', $job))->toBeTrue("{$name} {$id} has no timeout-minutes.");
@@ -243,4 +243,15 @@ it('checks the disabled panel even when the checks before it failed', function (
 
     expect($steps)->toHaveCount(1)
         ->and($steps[0]['if'])->toBe("\${{ !cancelled() && matrix.scenario == 'clean' }}");
+});
+
+it('runs the rewrite of the stored class names of the namespace upgrade in the engines group', function (): void {
+    foreach ([
+        'Modules/Core/tests/Integration/Database/StoredClassNameRewriterTest.php',
+        'Modules/Core/tests/Integration/Migrations/RenameStoredCoreClassNamesMigrationTest.php',
+        'Modules/CMS/tests/Integration/Migrations/RenameStoredCmsClassNamesMigrationTest.php',
+        'Modules/ERP/tests/Integration/Migrations/RenameStoredErpClassNamesMigrationTest.php',
+    ] as $file) {
+        expect((string) file_get_contents(base_path($file)))->toMatch("/^uses\\([^;]*\\)->group\\([^)]*'engines'/m", $file);
+    }
 });
