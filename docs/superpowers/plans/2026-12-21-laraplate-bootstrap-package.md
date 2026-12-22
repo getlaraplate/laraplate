@@ -463,13 +463,13 @@ Behaviour:
 
 Order. The questions follow the spec. The writes go in a safe order: `composer require`, then `User`, then configuration and scan, then migrations. Once the scan is on, `CoreServiceProvider::register` throws for a `User` that does not extend Core's, so the model is patched first.
 
-- [ ] **Step 1: Write the failing tests** in `UserModelPatcherTest.php`:
+- [x] **Step 1: Write the failing tests** in `UserModelPatcherTest.php`:
   - `it rebases a plain model on core user`: the result extends `Laraplate\Core\Models\User`, imported as `CoreUser`, and keeps its own traits and members.
   - `it keeps a final model final`.
   - `it leaves a model that already extends core user unchanged`: `patched` is null and `safe` is true.
   - `it lists members core user also defines`: `OwnCasts` reports `casts` and `fillable`.
   - `it refuses a model it cannot parse safely`: `safe` is false.
-- [ ] **Step 2: Write the failing tests** in `InstallCommandTest.php`, end to end on `InstallSandbox` with the fake runner:
+- [x] **Step 2: Write the failing tests** in `InstallCommandTest.php`, end to end on `InstallSandbox` with the fake runner:
   - `it installs into a clean application`: `User` patched, templates published, statuses written, `migrate --force` run after a yes.
   - `it installs into an application with its own user and published auth config`: `auth.providers.users.model` keeps or is pointed at `App\Models\User`, and nothing else in `config/auth.php` changes.
   - `it shows backfill counts before migrating existing users`: with three rows, two sharing a name, the output says `3` rows and `1` with an id suffix.
@@ -478,10 +478,10 @@ Order. The questions follow the spec. The writes go in a safe order: `composer r
   - `it needs the patch user flag without interaction`: without `--patch-user` it prints the change and exits non-zero.
   - `it changes nothing on a second run`: every file hash is unchanged, no prompt is asked, the runner sees no `composer require`.
   - `it leaves files and database unchanged under pretend`.
-- [ ] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install`. Expected: FAIL.
-- [ ] **Step 4: Implement.** `RouteConflictsStep` runs `php artisan route:list --json` as a child process and reports pairs where an application route and a route whose action is in `Laraplate\` share a method and URI, or a name.
-- [ ] **Step 5: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install`. Expected: PASS.
-- [ ] **Step 6: Commit** in Core: `feat(core): patch the user model and migrate in laraplate:install`.
+- [x] **Step 3: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install`. Expected: FAIL.
+- [x] **Step 4: Implement.** `RouteConflictsStep` runs `php artisan route:list --json` as a child process and reports pairs where an application route and a route whose action is in `Laraplate\` share a method and URI, or a name.
+- [x] **Step 5: Run** `vendor/bin/pest Modules/Core/tests/Feature/Install`. Expected: PASS.
+- [x] **Step 6: Commit** in Core: `feat(core): patch the user model and migrate in laraplate:install`.
 
 ### Task 17: Fresh application in CI
 
