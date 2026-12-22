@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * fresh-app checks: prove that a Laraplate application works with the modules where Composer put them.
  *
- * Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled]
+ * Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--existing-db=<sqlite-file>]
  *
  * Boots the application in <target-dir> and runs the checks of the package layout (spec decision 3) in order.
  * It stops at the first failure, prints it and exits 1; `--all` runs every check and exits 1 when any failed.
@@ -17,28 +17,34 @@ declare(strict_types=1);
  *   --panel-disabled  check only that no Laraplate panel exists, for an application whose `config/laraplate.php`
  *                     sets `panel.enabled` false. The flag is read while Core registers, from the application's
  *                     file, so it cannot be switched from here.
+ *   --existing-db     for an application build.sh installed on a copy of <sqlite-file>, a database the development
+ *                     host migrated: check first that the install ran no migration, changed no modules row and no
+ *                     username, and that `migrate:status` shows nothing pending. <sqlite-file> is the original,
+ *                     which the build left untouched.
  *
  * Commands that a user runs, `route:list`, `module:seed` and `laravel-swagger:generate`, run as child processes
  * of the application's own artisan, so they boot it as a user would. The plan calls the last one
  * `swagger:generate`; Core extends the command of mtrajano/laravel-swagger and keeps its name.
  */
 
+use const FreshApp\MODULES;
+
+use function FreshApp\database_snapshot;
+use function FreshApp\module_root;
+use function FreshApp\snapshot_differences;
+
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
-use Laraplate\Core\Contracts\IModuleNamespaceResolver;
 use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Models\Module as ModuleRow;
 use Laraplate\Core\Models\User as CoreUser;
 use Nwidart\Modules\Facades\Module;
 use Symfony\Component\Process\Process;
 
-/**
- * The eight Laraplate modules, by the name each `module.json` gives.
- */
-const LARAPLATE_MODULES = ['Core', 'AI', 'CMS', 'CRM', 'ERP', 'MES', 'SAO', 'Shop'];
+require __DIR__ . '/support.php';
 
 /**
  * The package of each module under `vendor/getlaraplate`.
@@ -74,12 +80,31 @@ const OWN_CAST = 'newsletter_opt_in';
 $arguments = array_slice($argv, 1);
 $options = array_values(array_filter($arguments, static fn (string $argument): bool => str_starts_with($argument, '--')));
 $positional = array_values(array_diff($arguments, $options));
+$existingDatabase = null;
+
+foreach ($options as $index => $option) {
+    if (str_starts_with($option, '--existing-db=')) {
+        $existingDatabase = mb_substr($option, mb_strlen('--existing-db='));
+        unset($options[$index]);
+    }
+}
+
 $unknown = array_diff($options, ['--all', '--own-user', '--panel-disabled']);
 
-if (count($positional) !== 1 || $unknown !== []) {
-    fwrite(STDERR, "Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled]\n");
+if (count($positional) !== 1 || $unknown !== [] || $existingDatabase === '') {
+    fwrite(STDERR, "Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--existing-db=<sqlite-file>]\n");
 
     exit(2);
+}
+
+if ($existingDatabase !== null) {
+    if (! is_file($existingDatabase)) {
+        fwrite(STDERR, sprintf("No database at %s.\n", $existingDatabase));
+
+        exit(2);
+    }
+
+    $existingDatabase = (string) realpath($existingDatabase);
 }
 
 $base = realpath($positional[0]);
@@ -128,14 +153,6 @@ function tail(Process $process, int $lines = 15): string
 }
 
 /**
- * The root namespace of a module, with a trailing backslash.
- */
-function root_of(string $module): string
-{
-    return resolve(IModuleNamespaceResolver::class)->rootOf($module) . '\\';
-}
-
-/**
  * The Filament plugin classes a module ships: one per `*Plugin.php` directly in its Filament folder.
  *
  * @return list<string>
@@ -151,7 +168,7 @@ function plugin_classes_of(string $module): array
     $classes = [];
 
     foreach (glob(mb_rtrim($found->getPath(), '/') . '/app/Filament/*Plugin.php') ?: [] as $file) {
-        $classes[] = root_of($module) . 'Filament\\' . basename($file, '.php');
+        $classes[] = module_root($module) . 'Filament\\' . basename($file, '.php');
     }
 
     return $classes;
@@ -207,10 +224,34 @@ if ($panelDisabled) {
         return null;
     };
 } else {
+    if ($existingDatabase !== null) {
+        // First, before module:seed and the other checks write to the database.
+        $checks['the install ran no migration and kept the modules rows and the usernames of the existing database'] = static function () use ($existingDatabase): ?string {
+            $source = new PDO('sqlite:' . $existingDatabase);
+            $source->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $before = database_snapshot($source);
+            $after = database_snapshot(DB::connection()->getPdo());
+
+            if ($before['usernames'] === [] || array_filter($before['usernames'], static fn (?string $username): bool => $username === null) !== []) {
+                return sprintf('%s should hold users that all have a username: %s.', $existingDatabase, json_encode($before['usernames']));
+            }
+
+            $differences = snapshot_differences($before, $after);
+
+            return $differences === [] ? null : implode("\n", $differences);
+        };
+
+        $checks['migrate:status shows no pending migration'] = static function () use ($base): ?string {
+            $process = artisan($base, ['migrate:status', '--pending=1']);
+
+            return $process->isSuccessful() ? null : sprintf("migrate:status --pending exited %d:\n%s", $process->getExitCode(), tail($process, 40));
+        };
+    }
+
     $checks['every module enabled in the modules table'] = static function (): ?string {
         $rows = ModuleRow::query()->pluck('is_active', 'name')->all();
 
-        foreach (LARAPLATE_MODULES as $module) {
+        foreach (MODULES as $module) {
             if (! array_key_exists($module, $rows)) {
                 return sprintf('No row for %s in the modules table. Rows: %s.', $module, json_encode($rows));
             }
@@ -221,7 +262,7 @@ if ($panelDisabled) {
         }
 
         $enabled = array_values(array_map(static fn (object $module): string => $module->getName(), Module::allEnabled()));
-        $missing = array_diff(LARAPLATE_MODULES, $enabled);
+        $missing = array_diff(MODULES, $enabled);
 
         return $missing === [] ? null : sprintf('The module repository does not enable %s. Enabled: %s.', implode(', ', $missing), implode(', ', $enabled));
     };
@@ -229,8 +270,8 @@ if ($panelDisabled) {
     $checks['models() returns a model of every module'] = static function (): ?string {
         $models = models();
 
-        foreach (LARAPLATE_MODULES as $module) {
-            $prefix = root_of($module);
+        foreach (MODULES as $module) {
+            $prefix = module_root($module);
 
             if (array_filter($models, static fn (string $class): bool => str_starts_with($class, $prefix)) === []) {
                 return sprintf('models() returns no model under %s (%d models in all).', $prefix, count($models));
@@ -254,7 +295,7 @@ if ($panelDisabled) {
         }
 
         foreach (ROUTED_MODULES as $module) {
-            $prefix = root_of($module);
+            $prefix = module_root($module);
             $owned = array_filter($routes, static fn (mixed $route): bool => is_array($route) && is_string($route['action'] ?? null) && str_starts_with($route['action'], $prefix));
 
             if ($owned === []) {
@@ -276,7 +317,7 @@ if ($panelDisabled) {
         $resources = $panel->getResources();
         $withPlugin = 0;
 
-        foreach (LARAPLATE_MODULES as $module) {
+        foreach (MODULES as $module) {
             $expected = plugin_classes_of($module);
 
             if ($expected === []) {
@@ -291,7 +332,7 @@ if ($panelDisabled) {
                 }
             }
 
-            $prefix = root_of($module);
+            $prefix = module_root($module);
 
             if (array_filter($resources, static fn (string $resource): bool => str_starts_with($resource, $prefix)) === []) {
                 return sprintf('The panel has no resource under %s (%d resources in all).', $prefix, count($resources));
