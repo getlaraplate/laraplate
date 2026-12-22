@@ -2,11 +2,15 @@ name: Fresh application
 
 # A stock Laravel 13 application requires Core and the seven modules from path repositories, copied into
 # vendor/getlaraplate/ as a consumer gets them, runs laraplate:install without interaction, and must pass
-# scripts/fresh-app/checks.php. The development host's own suite runs in laravel.yml.
+# scripts/fresh-app/checks.php. Here on SQLite; engines.yml and db2-luw.yml build the same application on the other
+# database servers. The development host's own suite runs in laravel.yml.
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   fresh-app:
@@ -24,6 +28,10 @@ jobs:
           # An application with a User of its own, a published config/auth.php and two users of the same name.
           - scenario: own-user
             flags: --own-user
+          # A clean application installed on a copy of a database the development host migrated, with two users: the
+          # install must run no migration, keep the modules rows and the usernames, and leave nothing pending.
+          - scenario: existing-db
+            flags: --existing-db=$HOST_DATABASE
 
     env:
       # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
@@ -52,14 +60,35 @@ jobs:
       with:
         submodules: recursive
 
-    - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
         php-version: '8.5'
         extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, exif, sockets, pcntl, posix
         tools: composer
 
-    - name: Place the application outside the checkout
-      run: echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
+    - name: Composer cache directory
+      id: composer-cache
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-composer-fresh-app-${{ hashFiles('composer.lock', 'Modules/*/composer.json', 'scripts/fresh-app/build.sh') }}
+        restore-keys: ${{ runner.os }}-composer-fresh-app-
+
+    - name: Place the application and the host database outside the checkout
+      run: |
+        echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
+        echo "HOST_DATABASE=$RUNNER_TEMP/host.sqlite" >> "$GITHUB_ENV"
+
+    - name: Migrate a database with the development host
+      if: matrix.scenario == 'existing-db'
+      run: |
+        php -r "file_exists('.env') || copy('.env.example', '.env');"
+        composer install --no-ansi --no-interaction --no-progress --no-scripts --prefer-dist
+        php artisan key:generate
+        php artisan package:discover --ansi
+        bash scripts/fresh-app/host-database.sh "$HOST_DATABASE"
 
     - name: Build the application
       run: bash scripts/fresh-app/build.sh "$FRESH_APP" ${{ matrix.flags }}
@@ -68,7 +97,7 @@ jobs:
       run: php scripts/fresh-app/checks.php "$FRESH_APP" --all ${{ matrix.flags }}
 
     - name: Check that the panel is absent when disabled
-      if: matrix.scenario == 'clean'
+      if: ${{ !cancelled() && matrix.scenario == 'clean' }}
       run: |
         sed -i "s/'enabled' => true,/'enabled' => false,/" "$FRESH_APP/config/laraplate.php"
         grep -q "'enabled' => false," "$FRESH_APP/config/laraplate.php"

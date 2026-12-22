@@ -1,0 +1,216 @@
+name: Database engines
+
+# Every database server Core configures a connection for, with two proofs each:
+#   engines-group  the `engines` group of the development host's suite, the tests that must hold on every database;
+#   fresh-app      a stock Laravel 13 application with Laraplate installed on that server by scripts/fresh-app/build.sh,
+#                  then scripts/fresh-app/checks.php.
+# SQLite has both in laravel.yml (the whole suite) and fresh-app.yml. Db2 LUW has both in db2-luw.yml: its driver is
+# built from source against IBM's client, and its server is a privileged container that takes minutes to set up.
+# The IBM i connection `db2` has no container image to test against.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  engines:
+    name: ${{ matrix.proof }} (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [mysql, mariadb, pgsql, sqlsrv, oracle]
+        proof: [engines-group, fresh-app]
+        include:
+          - engine: mysql
+            image: mysql:8.4
+            port: 3306
+            database: laraplate
+            username: root
+            password: laraplate
+            extension: pdo_mysql
+            health: mysqladmin ping -h 127.0.0.1 -plaraplate
+          - engine: mariadb
+            image: mariadb:11.4
+            port: 3306
+            database: laraplate
+            username: root
+            password: laraplate
+            extension: pdo_mysql
+            # The script the image ships; it creates its own healthcheck user.
+            health: healthcheck.sh --connect --innodb_initialized
+          - engine: pgsql
+            # Core's places migration creates the postgis extension, which the stock postgres image lacks.
+            image: postgis/postgis:16-3.5
+            port: 5432
+            database: laraplate
+            username: laraplate
+            password: laraplate
+            extension: pdo_pgsql
+            health: pg_isready -U laraplate -d laraplate
+          - engine: sqlsrv
+            image: mcr.microsoft.com/mssql/server:2022-latest
+            port: 1433
+            database: laraplate
+            username: sa
+            # SQL Server refuses a password without upper case, lower case, digits and symbols.
+            password: Laraplate-CI-2026
+            extension: pdo_sqlsrv
+            # The server's certificate is self-signed. The URL carries trust_server_certificate, which the Laravel
+            # skeleton's sqlsrv connection has commented out; the host's reads DB_TRUST_SERVER_CERTIFICATE too.
+            url: sqlsrv://sa:Laraplate-CI-2026@127.0.0.1:1433/laraplate?trust_server_certificate=true
+            health: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $MSSQL_SA_PASSWORD -Q 'SELECT 1'
+          - engine: oracle
+            image: gvenzl/oracle-free:23-slim-faststart
+            port: 1521
+            # The connection names the pluggable database the image creates by its service name.
+            database: ''
+            service: FREEPDB1
+            username: laraplate
+            password: laraplate
+            extension: oci8
+            health: healthcheck.sh
+
+    services:
+      database:
+        image: ${{ matrix.image }}
+        # Each image reads its own variables and ignores the others'.
+        env:
+          MYSQL_ROOT_PASSWORD: laraplate
+          MYSQL_DATABASE: laraplate
+          MARIADB_ROOT_PASSWORD: laraplate
+          MARIADB_DATABASE: laraplate
+          POSTGRES_USER: laraplate
+          POSTGRES_PASSWORD: laraplate
+          POSTGRES_DB: laraplate
+          ACCEPT_EULA: 'Y'
+          MSSQL_SA_PASSWORD: Laraplate-CI-2026
+          ORACLE_PASSWORD: laraplate
+          APP_USER: laraplate
+          APP_USER_PASSWORD: laraplate
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
+      APP_ENV: testing
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      SCOUT_DRIVER: collection
+      SCOUT_QUEUE: 'false'
+      MAIL_MAILER: array
+      PULSE_ENABLED: 'false'
+      TELESCOPE_ENABLED: 'false'
+      AI_EMBEDDINGS_ENABLED: 'false'
+      APP_MAINTENANCE_DRIVER: file
+      BCRYPT_ROUNDS: '4'
+      LOG_CHANNEL: 'null'
+      LOG_LEVEL: emergency
+      ELASTIC_HOST: http://127.0.0.1:9
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '9'
+      DB_CONNECTION: ${{ matrix.engine }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.port }}
+      DB_DATABASE: ${{ matrix.database }}
+      DB_USERNAME: ${{ matrix.username }}
+      DB_PASSWORD: ${{ matrix.password }}
+      DB_URL: ${{ matrix.url }}
+      DB_SERVICE_NAME: ${{ matrix.service }}
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    # pdo_sqlsrv talks to the server through Microsoft's ODBC driver, which the Ubuntu 24.04 runner does not ship.
+    - name: Microsoft ODBC Driver 18 for SQL Server
+      if: matrix.engine == 'sqlsrv'
+      run: |
+        set -euo pipefail
+        curl -fsSL -o "$RUNNER_TEMP/packages-microsoft-prod.deb" \
+          "https://packages.microsoft.com/config/ubuntu/$(. /etc/os-release && echo "$VERSION_ID")/packages-microsoft-prod.deb"
+        sudo dpkg -i "$RUNNER_TEMP/packages-microsoft-prod.deb"
+        sudo apt-get update
+        sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+      with:
+        php-version: '8.5'
+        # memcached: the Core cache label tests mock the Memcached class and read its constants; no server is needed.
+        extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, memcached, exif, sockets, pcntl, posix, ${{ matrix.extension }}
+        tools: composer
+      env:
+        # A driver extension that does not install fails the job here, not later as a missing driver.
+        fail-fast: true
+
+    - name: The driver extension is loaded
+      run: php --ri ${{ matrix.extension }}
+
+    - name: Create the SQL Server database
+      if: matrix.engine == 'sqlsrv'
+      run: |
+        docker exec ${{ job.services.database.id }} /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$DB_PASSWORD" \
+          -Q "CREATE DATABASE $DB_DATABASE"
+
+    - name: Composer cache directory
+      id: composer-cache
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-composer-${{ matrix.proof }}-${{ hashFiles('composer.lock', 'Modules/*/composer.json', 'scripts/fresh-app/build.sh') }}
+        restore-keys: ${{ runner.os }}-composer-${{ matrix.proof }}-
+
+    # engines-group: the host's suite, on the server.
+
+    - name: Install the development host
+      if: matrix.proof == 'engines-group'
+      run: |
+        php -r "file_exists('.env') || copy('.env.example', '.env');"
+        composer install --no-ansi --no-interaction --no-progress --no-scripts --prefer-dist
+        php artisan key:generate
+        php artisan package:discover --ansi
+        chmod -R 777 storage bootstrap/cache
+
+    # phpunit.xml forces DB_HOST, DB_PORT and DB_URL to an unreachable local port, so that no test reaches the
+    # database server of .env. This job means to reach one: its copy drops those three lines and keeps the rest.
+    - name: Point the tests at the database server
+      if: matrix.proof == 'engines-group'
+      run: |
+        sed -E '/<env name="DB_(HOST|PORT|URL)"/d' phpunit.xml > phpunit.engines.xml
+        test "$(grep -cE '<env name="DB_(HOST|PORT|URL)"' phpunit.engines.xml)" = 0
+
+    - name: Run the engines group
+      if: matrix.proof == 'engines-group'
+      run: vendor/bin/pest -c phpunit.engines.xml --group=engines
+
+    # fresh-app: a stock application with Laraplate installed on the server.
+
+    - name: Place the application outside the checkout
+      if: matrix.proof == 'fresh-app'
+      run: echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
+
+    - name: Build the application
+      if: matrix.proof == 'fresh-app'
+      run: bash scripts/fresh-app/build.sh "$FRESH_APP"
+
+    - name: Run the checks
+      if: matrix.proof == 'fresh-app'
+      run: php scripts/fresh-app/checks.php "$FRESH_APP" --all
+
+    - name: Server logs on failure
+      if: failure()
+      run: docker logs --tail 200 ${{ job.services.database.id }} || true
