@@ -16,6 +16,21 @@
 
 ## About Laraplate
 
+This repository is the **development host** of the Laraplate modules: a Laravel application that keeps the eight
+modules as git submodules under `Modules/` and runs their test suites. It is not an install path.
+
+To use Laraplate in your own Laravel 13 application, require Core and run its installer:
+
+```sh
+composer config allow-plugins.php-http/discovery true
+composer config allow-plugins.wikimedia/composer-merge-plugin false
+composer require getlaraplate/laracore
+php artisan laraplate:install
+```
+
+The modules then live in `vendor/getlaraplate/`. The whole procedure is in
+[Installing Laraplate](Modules/Core/docs/INSTALLING_LARAPLATE.md).
+
 ### Requirements
 
 -   PHP >= 8.5
@@ -31,10 +46,15 @@
 -   `spatie/fork` for parallel tasks
 -   `symfony/http-client` for HTTP integrations
 
-### Install
+### Development setup
 
 ```sh
-# vendor packages
+# the modules are submodules
+git clone --recurse-submodules https://github.com/getlaraplate/laraplate.git
+cd laraplate
+
+# vendor packages: the host replaces the eight getlaraplate/* packages with its submodules, and the merge
+# plugin merges Modules/*/composer.json. As root, set COMPOSER_ALLOW_SUPERUSER=1, or Composer disables the plugin.
 composer install
 
 # db prepare
@@ -51,18 +71,21 @@ php artisan module:seed --all
 -   📊 **ERP**: accounting and operations (multi-company, journal entries, tax codes, commercial scaffolding). About [ERP Module](https://github.com/getlaraplate/laraerp).
 -   🏭 **MES**: manufacturing execution foundation (work orders, shop-floor events, traceability, KPIs). About [MES Module](https://github.com/getlaraplate/larames).
 -   🔗 **SAO**: _Simply Another Orchestrator_ — a correlation engine between code, errors and work; a standalone ticketing core with optional VCS, log-source and issue-tracker integrations. About [SAO Module](https://github.com/getlaraplate/larasao).
+-   **CRM**: counterparties, contacts, leads and opportunities; the ERP requires it. About [CRM Module](https://github.com/getlaraplate/laracrm).
+-   **Shop**: an online sales channel built on CMS content, ERP items and SAO support. About [Shop Module](https://github.com/getlaraplate/larashop).
 
-Each module owns its backoffice presence: a `Modules/{Name}/app/Filament/{Name}Plugin.php`
-class is auto-discovered by `coolsam/modules` and registers the module's resources, pages
-and widgets, plus its own navigation group and icon (`afterRegister()`). The admin panel
-provider therefore lists no module: it only declares the application's own groups.
+Each module owns its backoffice presence: a `{Name}Plugin.php` class in the module's
+`app/Filament/` registers the module's resources, pages and widgets, plus its own navigation
+group and icon (`afterRegister()`). Core registers the plugin of every enabled module on its
+backoffice panel, `Laraplate\Core\Filament\LaraplatePanelProvider`, wherever the module lives;
+`coolsam/modules` no longer auto-registers them. The host enables the panel in `config/laraplate.php`.
 
 ### Environment (main variables)
 
 -   `APP_*`: environment, URL, port, localization, logo.
 -   `DB_*`: connection (default `pgsql`), host/port, credentials.
 -   `SESSION_*`: driver (default `redis`), lifetime and domain.
--   `TRUSTED_PROXIES`: comma-separated list of proxy IPs trusted for the `X-Forwarded-*` headers (default `127.0.0.1,::1`). Required when the app runs behind a reverse proxy (nginx in front of FrankenPHP/PHP-FPM), otherwise the app does not recognise the original HTTPS scheme and generates `http` URLs that the browser blocks as mixed content. Use `*` to trust the calling IP.
+-   `TRUSTED_PROXIES`: comma-separated list of proxy IPs trusted for the `X-Forwarded-*` headers. Core applies it only when it is set (`app.trusted_proxies`, read from `config/app.php`); unset, Core leaves `TrustProxies` to the application. `.env.example` sets `127.0.0.1,::1`. Required when the app runs behind a reverse proxy (nginx in front of FrankenPHP/PHP-FPM), otherwise the app does not recognise the original HTTPS scheme and generates `http` URLs that the browser blocks as mixed content. Use `*` to trust the calling IP.
 -   `CACHE_STORE`, `CACHE_PREFIX`, `QUEUE_CONNECTION`, `FILESYSTEM_DISK`, `BROADCAST_CONNECTION`: default stores/drivers (redis/redis/local/log).
 -   `REDIS_*`, `MEMCACHED_HOST`: cache/session configuration.
 -   `LOG_*`: log channel/stack/level.

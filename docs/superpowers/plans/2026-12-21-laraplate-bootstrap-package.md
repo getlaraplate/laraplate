@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core, cms, ai, erp, mes, sao, shop, crm
 ---
 # Laraplate as a package, phase 3: bootstrap package. Implementation Plan
@@ -516,8 +516,37 @@ Checks, from spec decision 3: every module is enabled in the `modules` table aft
 
 Content of `INSTALLING_LARAPLATE.md`: requirements; `composer config allow-plugins.php-http/discovery true` before the first `composer require`; `composer require getlaraplate/laracore`; `php artisan laraplate:install --pretend` first on an existing application; the options; the 21 global helper names Core loads, and the 6 of AI, with the redeclaration risk; the keys to copy into an existing `queue.php`, `cache.php`, `session.php` and `horizon.php`; the two `bootstrap/app.php` lines the command prints; the username backfill and its `-{id}` suffix; the drivers in `suggest`; that `laraplate` is the development host, not an install path.
 
-- [ ] **Step 1: Write the two documents and the README changes.**
-- [ ] **Step 2: Check** that each env var added or changed in this plan appears in the Core README: `grep -n 'TRUSTED_PROXIES\|laraplate.panel' Modules/Core/README.md`. Run `vendor/bin/pest tests/Unit/EnvExampleCoversConfigTest.php`. Expected: matches, PASS.
-- [ ] **Step 3: Close the plan.** Tick every box; add `## Delivery status (date)` with the Task 1 outcome, the audit decisions of Task 7, the Swagger refinement of Task 6, every divergence, and `**Documented in:** Modules/Core/docs/INSTALLING_LARAPLATE.md, Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md`; set `status: completed`. Run `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php`. Expected: no failure for this plan.
-- [ ] **Step 4: Run** the whole suite once, `vendor/bin/pest`, PHPStan and `composer test:type-coverage`. Expected: no failure over the baseline, PHPStan not above 1599, type coverage 100%.
-- [ ] **Step 5: Commit** in each repository: `docs(<module>): document installing into an application`.
+- [x] **Step 1: Write the two documents and the README changes.**
+- [x] **Step 2: Check** that each env var added or changed in this plan appears in the Core README: `grep -n 'TRUSTED_PROXIES\|laraplate.panel' Modules/Core/README.md`. Run `vendor/bin/pest tests/Unit/EnvExampleCoversConfigTest.php`. Expected: matches, PASS.
+- [x] **Step 3: Close the plan.** Tick every box; add `## Delivery status (date)` with the Task 1 outcome, the audit decisions of Task 7, the Swagger refinement of Task 6, every divergence, and `**Documented in:** Modules/Core/docs/INSTALLING_LARAPLATE.md, Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md`; set `status: completed`. Run `vendor/bin/pest tests/Unit/ClosedPlansPointToDocumentationTest.php`. Expected: no failure for this plan.
+- [x] **Step 4: Run** the whole suite once, `vendor/bin/pest`, PHPStan and `composer test:type-coverage`. Expected: no failure over the baseline, PHPStan not above 1599, type coverage 100%.
+- [x] **Step 5: Commit** in each repository: `docs(<module>): document installing into an application`.
+
+## Delivery status (2026-12-22): shipped on branch `laraplate-as-package`, not merged or released
+
+`getlaraplate/laracore` and the seven optional modules install into `vendor/getlaraplate/` of a Laravel 13 application, and `php artisan laraplate:install` sets them up. The development host keeps its submodule layout and its suite. Nothing is merged and nothing is released: one major release follows the whole "Laraplate as a package" work, after the maintainer confirms it.
+
+**Documented in:** `Modules/Core/docs/INSTALLING_LARAPLATE.md`, `Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md`, `Modules/Core/docs/rag/MODULE_NAMESPACES_DEVELOPER.md` (the vendor layout), and the Core README (installation, `TRUSTED_PROXIES`, the `laraplate.panel` keys).
+
+Outcomes and decisions:
+
+- Task 1, outcome B. The early providers are needed: the module activator reads the cache while Nwidart registers. `LaraplateBootstrapServiceProvider::register()` registers them in a consumer, where it is discovered before `nwidart/laravel-modules` because `installed.json` sorts `getlaraplate/laracore` first. No `BootstrapAppStep` was built. The development host cannot discover the provider (the packages are replaced by submodules), so it lists it in `bootstrap/providers.php` for its commands and keeps its `beforeBootstrapping(RegisterProviders::class, ...)` hook in `bootstrap/app.php`, which also calls `registerDatabaseDrivers()`.
+- Task 6, the Swagger refinement. The spec moved module documents to the application's `resources/swagger/`. Instead the documents committed in the module repositories keep shipping and stay readable: `SwaggerDocumentPaths::read()` takes the application copy when it exists, else the shipped one, and only generation for a module under `vendor/` writes into the application. The development host keeps committing its documents in the modules. "Under `base_path('vendor')`" became "a `vendor` segment in the real path below the application root", so the fixture module under `tests/Stubs/VendorLayout/vendor/` is testable.
+- Task 7, the audit decisions (the table under Task 7). `auth.php`, `filament.php`, `filesystems.php`, `mail.php` and `services.php` left the host. `modules.php`, `filament-modules.php` and `horizon.php` became install templates and the host keeps its own. The Oracle, Db2 and Redis connections became Core's `database.php`, and the host keeps its copy because the activator opens the default connection before Core's configuration is merged. `default_locale` and the `cache.duration` registry moved to Core; `cache.duration.short` stays 10, Core's value, the only value where Core won over a host file. The merge reads the application's value from its own `config/<key>.php`, so package defaults merged earlier (Fortify, Scout) do not beat module values. Effective host configuration changed only in `laraplate.panel` (new), `mail.mailers.{failover,roundrobin}.retry_after` (60) and the order of `auth.guards`.
+
+Divergences from this plan:
+
+- Task 8: Core has no trusted proxy default. `config/app.php` reads `env('TRUSTED_PROXIES')`, and unset, Core leaves `TrustProxies` to the application; the host's `.env.example` keeps `127.0.0.1,::1`.
+- Task 10: the `hasTable` guards were not added to the rename migration: `StoredClassNameRewriter` already skips a missing table or column, and the test pins that. `down()` of the tokens migration drops only `allowed_cidrs`.
+- Task 11: the username is set on `saving`, not `creating`, because `HasValidations` validates the required username in its own `creating` listener. The placeholder is replaced from a `created` listener the model registers before its traits boot. The integrate-users migration was also fixed for a non-empty SQLite `users` table. On Db2 a table with rows keeps `username` nullable.
+- Task 14: the `--continue` child gets the terminal when the platform supports it, else `--no-interaction` with a notice. `ProcessRunner::run()` gained `$onOutput` (streaming) and `$tty`, and `PlatformFacts` gained `ttySupported()`. `ComposerModuleDependencies` reads a package's `composer.json` on disk before it asks Composer.
+- Task 15: `ClearCachesStep` was added and runs before the route and migration steps. No keys are printed for an existing `config/laraplate.php`: the merge fills what it lacks. `DatabaseConnectionNotice` prints the Laraplate connections an application uses by default without declaring them.
+- Task 16: the patcher merges the overlaps it can merge inside the shown diff (`$fillable` and `$hidden` into `#[Fillable]` and `#[Hidden]`, `$casts` and a single-return `casts()` into `[...parent::casts(), ...]`); any other overlap needs an interactive yes, and under `--patch-user` without interaction the run refuses with a non-zero status. `User::newFactory()` honours the subclass's `#[UseFactory]` and conventional factory. Route clashes are found by listing the routes before the scan is enabled and after the caches are cleared, because `route:list` keeps one route per method and URI. Core declares `nikic/php-parser` itself.
+- Task 17: the panel provider moved to `Laraplate\Core\Filament\LaraplatePanelProvider`, because coolsam registers every provider under a module's `app/Providers/Filament` whatever the flag says; Task 9's file list still names the old path. Three Task 2 fixes: the host lists `easi-power/laravel-db2` and `yajra/laravel-oci8` in its own `dont-discover`; the drivers register early from `registerDatabaseDrivers()`; a container extender keeps the Oracle presence verifier. The command is `laravel-swagger:generate`, not `swagger:generate`.
+- Task 18: the host's `docs/rag/` has no entry about installation, so none was changed; `docs/README.md` links the operator guide. The ERP CRM-dependency note lost in Task 3 is back in the new install wording.
+
+Open at delivery:
+
+- Neither `fresh-app.yml` nor the changed `laravel.yml` has run on GitHub yet: the push of 2026-12-22 started no visible run. The first run closes the CI side of Task 17.
+- The engine runs of the username backfill on MySQL, PostgreSQL and Db2 are proven only once that CI runs; locally only SQLite ran.
+- PHPStan reports 1617 errors on 2026-12-22, above the limit of 1599 from phase 2. Task 18 changed no PHP. 35 of them are in files this plan touched, 10 in files it created (`InstallCommand` 3, `ApplicationIntegrationServiceProvider` 3, `InstallPreflight`, `RuntimePlatformFacts`, `ModuleFilamentPlugins`, `UsernameBackfill`); the rest of the difference was not attributed. The host suite is at its baseline (one failure, on `2026-12-14-crud-write-path-integrity.md`) and type coverage is 100%.

@@ -37,4 +37,5 @@ This avoids accidentally indexing every Markdown file under `docs/` that was nev
 
 ## Operations
 
+- [Installing Laraplate into an application](../Modules/Core/docs/INSTALLING_LARAPLATE.md): `composer require getlaraplate/laracore` and `laraplate:install`; this repository is the development host, not an install path
 - [Releasing (contributor notes; releases are cut by the maintainers)](releasing.md)
