@@ -1,0 +1,75 @@
+name: Fresh application
+
+# A stock Laravel 13 application requires Core and the seven modules from path repositories, copied into
+# vendor/getlaraplate/ as a consumer gets them, runs laraplate:install without interaction, and must pass
+# scripts/fresh-app/checks.php. The development host's own suite runs in laravel.yml.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  fresh-app:
+    name: fresh-app (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # A stock application: its User is rebased on Core's, the users table is empty.
+          - scenario: clean
+            flags: ''
+          # An application with a User of its own, a published config/auth.php and two users of the same name.
+          - scenario: own-user
+            flags: --own-user
+
+    env:
+      # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
+      APP_ENV: testing
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      SCOUT_DRIVER: collection
+      SCOUT_QUEUE: 'false'
+      MAIL_MAILER: array
+      PULSE_ENABLED: 'false'
+      TELESCOPE_ENABLED: 'false'
+      AI_EMBEDDINGS_ENABLED: 'false'
+      APP_MAINTENANCE_DRIVER: file
+      BCRYPT_ROUNDS: '4'
+      LOG_CHANNEL: 'null'
+      LOG_LEVEL: emergency
+      ELASTIC_HOST: http://127.0.0.1:9
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: '9'
+      # The application's own database/database.sqlite, which create-project makes.
+      DB_CONNECTION: sqlite
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+      with:
+        php-version: '8.5'
+        extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, exif, sockets, pcntl, posix
+        tools: composer
+
+    - name: Place the application outside the checkout
+      run: echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
+
+    - name: Build the application
+      run: bash scripts/fresh-app/build.sh "$FRESH_APP" ${{ matrix.flags }}
+
+    - name: Run the checks
+      run: php scripts/fresh-app/checks.php "$FRESH_APP" --all ${{ matrix.flags }}
+
+    - name: Check that the panel is absent when disabled
+      if: matrix.scenario == 'clean'
+      run: |
+        sed -i "s/'enabled' => true,/'enabled' => false,/" "$FRESH_APP/config/laraplate.php"
+        grep -q "'enabled' => false," "$FRESH_APP/config/laraplate.php"
+        php scripts/fresh-app/checks.php "$FRESH_APP" --panel-disabled
