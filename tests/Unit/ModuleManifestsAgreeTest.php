@@ -95,6 +95,9 @@ it('declares every vendor namespace a module imports in its own require', functi
         'League\\Csv\\' => 'league/csv',
         'OpenSpout\\' => 'openspout/openspout',
         'PhpParser\\' => 'nikic/php-parser',
+        'Symfony\\Component\\Process\\' => 'symfony/process',
+        'Laravel\\Prompts\\' => 'laravel/prompts',
+        'Composer\\InstalledVersions' => 'composer-runtime-api',
     ];
 
     $modules = ModuleManifests::all();
