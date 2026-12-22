@@ -152,14 +152,32 @@ function sorted_by_name(array $rows): array
 }
 
 /**
- * What makes a snapshot a fair test of an install on a live database, one sentence per thing it lacks. A database
- * that only an install could have written proves nothing: it holds rows the install does not own, a Laraplate row
- * with a url, a Laraplate module switched off, and users that all have a username.
+ * The Laraplate modules that must be on after an install asked for `$chosen`: Core, the chosen ones and, on an
+ * existing database, those `$before` had on. The others must stay off. In the order of MODULES.
  *
- * @param  array{migrations: list<array{id: string, migration: string, batch: string}>, modules: list<array<string, string|null>>, usernames: list<array{id: string, username: string|null}>, schema: array<string, array<string, list<array<string, mixed>>>>}  $snapshot
+ * @param  list<string>  $chosen
+ * @param  array{migrations: list<array{id: string, migration: string, batch: string}>, modules: list<array<string, string|null>>, usernames: list<array{id: string, username: string|null}>, schema: array<string, array<string, list<array<string, mixed>>>>}|null  $before
  * @return list<string>
  */
-function fixture_problems(array $snapshot): array
+function expected_modules_on(array $chosen, ?array $before = null): array
+{
+    $wasOn = $before === null ? [] : array_column(array_filter($before['modules'], static fn (array $row): bool => ($row['is_active'] ?? null) === '1'), 'name');
+
+    return array_values(array_filter(MODULES, static fn (string $module): bool => $module === 'Core' || in_array($module, $chosen, true) || in_array($module, $wasOn, true)));
+}
+
+/**
+ * What makes a snapshot a fair test of an install on a live database, one sentence per thing it lacks. A database
+ * that only an install could have written proves nothing: it holds rows the install does not own, a Laraplate row
+ * with a url, a Laraplate module switched off, and users that all have a username. Given `$chosen`, the modules the
+ * install is asked for, it also needs a chosen module that is off, which the install turns on, and a Laraplate
+ * module that is off and not chosen, which must stay off.
+ *
+ * @param  array{migrations: list<array{id: string, migration: string, batch: string}>, modules: list<array<string, string|null>>, usernames: list<array{id: string, username: string|null}>, schema: array<string, array<string, list<array<string, mixed>>>>}  $snapshot
+ * @param  list<string>|null  $chosen
+ * @return list<string>
+ */
+function fixture_problems(array $snapshot, ?array $chosen = null): array
 {
     $problems = [];
     $laraplate = array_filter($snapshot['modules'], static fn (array $row): bool => in_array($row['name'] ?? null, MODULES, true));
@@ -182,6 +200,18 @@ function fixture_problems(array $snapshot): array
 
     if ($snapshot['usernames'] === [] || array_filter($snapshot['usernames'], static fn (array $user): bool => $user['username'] === null) !== []) {
         $problems[] = 'The users table should hold users that all have a username.';
+    }
+
+    if ($chosen !== null) {
+        $off = array_column(array_filter($laraplate, static fn (array $row): bool => ($row['is_active'] ?? null) === '0'), 'name');
+
+        if (array_intersect($off, $chosen) === []) {
+            $problems[] = 'No chosen module is off: the install turns none on.';
+        }
+
+        if (array_diff($off, $chosen) === []) {
+            $problems[] = 'Every Laraplate module that is off is chosen: none has to stay off.';
+        }
     }
 
     return $problems;

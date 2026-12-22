@@ -33,6 +33,7 @@ declare(strict_types=1);
 use const FreshApp\MODULES;
 
 use function FreshApp\database_snapshot;
+use function FreshApp\expected_modules_on;
 use function FreshApp\fixture_problems;
 use function FreshApp\module_root;
 use function FreshApp\read_snapshot;
@@ -107,9 +108,17 @@ if (count($positional) !== 1 || $unknown !== [] || $existingDatabase === '' || p
     exit(2);
 }
 
-$chosen = array_values(array_filter(MODULES, static fn (string $module): bool => in_array(mb_strtolower($module), explode(',', $chosenList), true)));
+$chosenNames = explode(',', $chosenList);
 
-if (count($chosen) !== count(explode(',', $chosenList))) {
+if (count(array_unique($chosenNames)) !== count($chosenNames)) {
+    fwrite(STDERR, sprintf("--modules names %s more than once.\n", implode(', ', array_unique(array_diff_assoc($chosenNames, array_unique($chosenNames))))));
+
+    exit(2);
+}
+
+$chosen = array_values(array_filter(MODULES, static fn (string $module): bool => in_array(mb_strtolower($module), $chosenNames, true)));
+
+if (count($chosen) !== count($chosenNames)) {
     fwrite(STDERR, sprintf("--modules names a module that is not one of %s.\n", implode(', ', MODULES)));
 
     exit(2);
@@ -127,16 +136,7 @@ if ($existingDatabase !== null) {
     $before = read_snapshot($existingDatabase);
 }
 
-/*
- * The modules that must be on after the install: all of them on a database the install wrote, and on an existing
- * one Core, the chosen ones and those the database had on. The others must stay off.
- */
-$expectedOn = MODULES;
-
-if ($before !== null) {
-    $wasOn = array_column(array_filter($before['modules'], static fn (array $row): bool => ($row['is_active'] ?? null) === '1'), 'name');
-    $expectedOn = array_values(array_filter(MODULES, static fn (string $module): bool => $module === 'Core' || in_array($module, $chosen, true) || in_array($module, $wasOn, true)));
-}
+$expectedOn = expected_modules_on($chosen, $before);
 
 $base = realpath($positional[0]);
 
@@ -273,8 +273,8 @@ if ($panelDisabled) {
 } else {
     if ($before !== null) {
         // First, before module:seed and the other checks write to the database.
-        $checks['the existing database holds rows the install does not own, a url, a module off and users'] = static function () use ($before, $existingDatabase): ?string {
-            $problems = fixture_problems($before);
+        $checks['the existing database holds rows the install does not own, a url, a module to turn on, one to leave off, and users'] = static function () use ($before, $chosen, $existingDatabase): ?string {
+            $problems = fixture_problems($before, $chosen);
 
             return $problems === [] ? null : sprintf("%s proves nothing:\n%s", $existingDatabase, implode("\n", $problems));
         };
@@ -298,7 +298,7 @@ if ($panelDisabled) {
         };
     }
 
-    $checks[$before === null ? 'every module enabled in the modules table' : 'the expected modules on and the others off in the modules table'] = static function () use ($expectedOn): ?string {
+    $checks[$expectedOn === MODULES ? 'every module enabled in the modules table' : 'the expected modules on and the others off in the modules table'] = static function () use ($expectedOn): ?string {
         $rows = ModuleRow::query()->pluck('is_active', 'name')->all();
 
         foreach (MODULES as $module) {

@@ -6,6 +6,7 @@ use const FreshApp\MODULES;
 
 use function FreshApp\database_snapshot;
 use function FreshApp\declare_connection;
+use function FreshApp\expected_modules_on;
 use function FreshApp\fixture_problems;
 use function FreshApp\module_root;
 use function FreshApp\path_repository;
@@ -256,3 +257,21 @@ it('refuses a connection Core does not define', function (): void {
         File::deleteDirectory($directory);
     }
 })->throws(RuntimeException::class, 'Cannot copy the connection "nowhere"');
+
+it('needs a chosen module that is off and an off module that is not chosen, when it knows what was chosen', function (array $chosen, array $problems): void {
+    $snapshot = database_snapshot(fresh_app_support_database([['0001_users', 1]], fresh_app_support_live_modules(), [1 => 'ada']));
+
+    expect(fixture_problems($snapshot, $chosen))->toBe($problems);
+})->with([
+    'SAO turned on, Shop left off' => [['CMS', 'SAO'], []],
+    'both turned on' => [['CMS', 'SAO', 'Shop'], ['Every Laraplate module that is off is chosen: none has to stay off.']],
+    'none turned on' => [['CMS'], ['No chosen module is off: the install turns none on.']],
+]);
+
+it('expects Core and the chosen modules on, and on an existing database those it had on', function (): void {
+    $before = database_snapshot(fresh_app_support_database([['0001_users', 1]], fresh_app_support_live_modules(), [1 => 'ada']));
+
+    expect(expected_modules_on(['CMS']))->toBe(['Core', 'CMS'])
+        ->and(expected_modules_on(array_values(array_diff(MODULES, ['Core']))))->toBe(MODULES)
+        ->and(expected_modules_on(['CMS', 'SAO'], $before))->toBe(['Core', 'AI', 'CMS', 'CRM', 'ERP', 'MES', 'SAO']);
+});
