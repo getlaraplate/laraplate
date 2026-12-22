@@ -67,6 +67,11 @@ $app->beforeBootstrapping(RegisterProviders::class, static function (Illuminate\
     foreach ($early_providers as $provider) {
         $application->register($provider);
     }
+
+    // The module activator opens the default connection while the module repository registers: a Db2 or Oracle
+    // default needs its driver before that. Core's bootstrap provider is listed in bootstrap/providers.php, which
+    // registers after the package providers, so the host registers the drivers here.
+    Laraplate\Core\Install\LaraplateBootstrapServiceProvider::registerDatabaseDrivers($application);
 });
 
 return $app;
