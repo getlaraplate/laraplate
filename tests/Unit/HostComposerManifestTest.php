@@ -40,8 +40,8 @@ it('reads the dev queue list from Core', function (): void {
 });
 
 it('keeps the packages Core registers itself out of discovery', function (): void {
-    // Laravel reads extra.laravel.dont-discover from the root composer.json only: Core's list is never read in the
-    // host, where Core is replaced, not installed, so the host repeats it.
+    // Laravel merges the extra.laravel.dont-discover of the root and of every installed package. In the host Core is
+    // replaced, not installed, so its list is never read here and the host repeats it.
     /** @var array<string, mixed> $host */
     $host = json_decode((string) file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
 
