@@ -47,3 +47,16 @@ it('fails when the application does not boot', function (string ...$options): vo
     'first failure' => [],
     '--all' => ['--all'],
 ]);
+
+it('refuses a module list it cannot read and a missing snapshot, before it boots the application', function (array $options, string $reason): void {
+    $process = new Process([PHP_BINARY, base_path('scripts/fresh-app/checks.php'), $this->application, ...$options], base_path());
+    $process->run();
+
+    expect($process->getExitCode())->toBe(2, $process->getOutput() . $process->getErrorOutput())
+        ->and($process->getErrorOutput())->toContain($reason)
+        ->and($process->getOutput())->not->toContain('the application boots');
+})->with([
+    'an unknown module' => [['--modules=cms,nope'], '--modules names a module that is not one of Core, AI, CMS, CRM, ERP, MES, SAO, Shop.'],
+    'upper case' => [['--modules=CMS'], 'Usage:'],
+    'a missing snapshot' => [['--existing-db=/nowhere/host-snapshot.json'], 'No snapshot at /nowhere/host-snapshot.json.'],
+]);

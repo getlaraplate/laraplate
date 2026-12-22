@@ -2,7 +2,7 @@
 #
 # fresh-app build: a stock Laravel 13 application with Laraplate installed from this checkout.
 #
-# Usage: scripts/fresh-app/build.sh <target-dir> [--own-user | --existing-db=<sqlite-file>]
+# Usage: scripts/fresh-app/build.sh <target-dir> [--own-user] [--modules=<list>]
 #
 # Creates the application in <target-dir>, which must not exist yet, adds one Composer path repository per
 # Modules/* of this checkout with "symlink": false, so every module is copied into vendor/getlaraplate/ as a
@@ -12,17 +12,15 @@
 # other DB_* variables win over the .env of the skeleton. On `oracle`, `db2` or `db2_luw` the build also requires
 # the driver package the host requires, and copies the connection from Core's config/database.php into the
 # application's own file, as the install's notice asks: the module activator opens the default connection before
-# Core's configuration is merged.
+# Core's configuration is merged. A database the development host already migrated is installed on as it is
+# (scripts/fresh-app/host-database.sh makes one): the skeleton's own migrate and the install find nothing to run.
 #
-# --own-user                    before the install, gives App\Models\User a cast of its own, publishes
-#                               config/auth.php and inserts two users with the same name, as an application that
-#                               already has users would.
-# --existing-db=<sqlite-file>   installs on a copy of <sqlite-file>, a database the development host migrated
-#                               (scripts/fresh-app/host-database.sh makes one): the copy becomes the application's
-#                               database/database.sqlite before Laraplate is required. <sqlite-file> is left as it
-#                               was, for checks.php to compare with. Needs DB_CONNECTION sqlite and no DB_DATABASE.
+# --own-user          before the install, gives App\Models\User a cast of its own, publishes config/auth.php and
+#                     inserts two users with the same name, as an application that already has users would.
+# --modules=<list>    the modules laraplate:install is asked for, lowercase and comma-separated (default
+#                     ai,cms,crm,erp,mes,sao,shop). Every module is required all the same.
 #
-# Then run: php scripts/fresh-app/checks.php <target-dir> [--own-user | --existing-db=<sqlite-file>]
+# Then run: php scripts/fresh-app/checks.php <target-dir> [--own-user] [--modules=<list>] [--existing-db=<snapshot>]
 
 # The PHP code passed to php -r and tinker is single-quoted on purpose: the shell must not expand its variables.
 # shellcheck disable=SC2016
@@ -30,23 +28,26 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 <target-dir> [--own-user | --existing-db=<sqlite-file>]" >&2
+    echo "Usage: $0 <target-dir> [--own-user] [--modules=<list>]" >&2
     exit 2
 }
 
-[[ $# -ge 1 && $# -le 2 ]] || usage
+[[ $# -ge 1 && $# -le 3 ]] || usage
 
 target=$1
 own_user=false
-existing_db=''
+modules=ai,cms,crm,erp,mes,sao,shop
 
-if [[ $# -eq 2 ]]; then
-    case $2 in
+for option in "${@:2}"; do
+    case $option in
         --own-user) own_user=true ;;
-        --existing-db=?*) existing_db=${2#--existing-db=} ;;
+        --modules=*)
+            modules=${option#--modules=}
+            [[ $modules =~ ^[a-z]+(,[a-z]+)*$ ]] || usage
+            ;;
         *) usage ;;
     esac
-fi
+done
 
 if [[ -e $target ]]; then
     echo "$target already exists: give a new directory." >&2
@@ -54,20 +55,6 @@ if [[ -e $target ]]; then
 fi
 
 connection=${DB_CONNECTION:-sqlite}
-
-if [[ -n $existing_db ]]; then
-    if [[ ! -f $existing_db ]]; then
-        echo "No database at $existing_db." >&2
-        exit 2
-    fi
-
-    if [[ $connection != sqlite || -n ${DB_DATABASE:-} || -n ${DB_URL:-} ]]; then
-        echo "--existing-db installs on the application's database/database.sqlite: unset DB_DATABASE and DB_URL, and use DB_CONNECTION=sqlite." >&2
-        exit 2
-    fi
-
-    existing_db=$(cd "$(dirname "$existing_db")" && pwd)/$(basename "$existing_db")
-fi
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 support=$root/scripts/fresh-app/support.php
@@ -87,11 +74,6 @@ host_constraint() {
 step "composer create-project laravel/laravel:^13 $target"
 composer create-project --no-interaction --no-progress --prefer-dist 'laravel/laravel:^13' "$target"
 cd "$target"
-
-if [[ -n $existing_db ]]; then
-    step "The application's database is a copy of $existing_db"
-    cp "$existing_db" database/database.sqlite
-fi
 
 step "Path repositories, copied into vendor/"
 for module in "$root"/Modules/*/; do
@@ -161,6 +143,6 @@ case $connection in
 esac
 
 step "php artisan laraplate:install"
-php artisan laraplate:install --no-interaction --modules=ai,cms,crm,erp,mes,sao,shop --migrate --patch-user
+php artisan laraplate:install --no-interaction "--modules=$modules" --migrate --patch-user
 
 step "Built $target"

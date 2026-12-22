@@ -2,12 +2,19 @@
 
 declare(strict_types=1);
 
+use const FreshApp\MODULES;
+
 use function FreshApp\database_snapshot;
 use function FreshApp\declare_connection;
+use function FreshApp\fixture_problems;
 use function FreshApp\module_root;
 use function FreshApp\path_repository;
+use function FreshApp\read_snapshot;
 use function FreshApp\snapshot_differences;
+use function FreshApp\write_snapshot;
 
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\File;
 
 /*
@@ -19,33 +26,62 @@ use Illuminate\Support\Facades\File;
 require_once dirname(__DIR__, 2) . '/scripts/fresh-app/support.php';
 
 /**
- * A database with the three tables the snapshot reads, filled with the given rows.
+ * A SQLite database with the tables the snapshot reads, filled with the given rows.
  *
- * @param  list<string>  $migrations
- * @param  array<string, array{0: bool, 1: string|null}>  $modules
- * @param  array<int, string|null>  $usernames
+ * @param  list<array{0: string, 1: int}>  $migrations  name and batch, in the order they ran
+ * @param  array<string, array{0: bool, 1: string|null}>  $modules  is_active and url, by name
+ * @param  array<int, string|null>  $usernames  by id
  */
-function fresh_app_support_database(array $migrations, array $modules, array $usernames): PDO
+function fresh_app_support_database(array $migrations, array $modules, array $usernames, ?Closure $users = null): SQLiteConnection
 {
-    $pdo = new PDO('sqlite::memory:');
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->exec('CREATE TABLE migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, migration TEXT NOT NULL, batch INTEGER NOT NULL)');
-    $pdo->exec('CREATE TABLE core_modules (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, is_active INTEGER NOT NULL, url TEXT NULL)');
-    $pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT NULL)');
+    $connection = new SQLiteConnection(new PDO('sqlite::memory:'));
+    $schema = $connection->getSchemaBuilder();
 
-    foreach ($migrations as $migration) {
-        $pdo->prepare('INSERT INTO migrations (migration, batch) VALUES (?, 1)')->execute([$migration]);
+    $schema->create('migrations', static function (Blueprint $table): void {
+        $table->increments('id');
+        $table->string('migration');
+        $table->integer('batch');
+    });
+    $schema->create('core_modules', static function (Blueprint $table): void {
+        $table->id();
+        $table->string('name')->unique();
+        $table->boolean('is_active');
+        $table->string('url')->nullable();
+        $table->timestamps();
+    });
+    $schema->create('users', $users ?? static function (Blueprint $table): void {
+        $table->id();
+        $table->string('username')->nullable()->unique();
+    });
+
+    foreach ($migrations as [$migration, $batch]) {
+        $connection->table('migrations')->insert(['migration' => $migration, 'batch' => $batch]);
     }
 
     foreach ($modules as $name => [$active, $url]) {
-        $pdo->prepare('INSERT INTO core_modules (name, is_active, url) VALUES (?, ?, ?)')->execute([$name, (int) $active, $url]);
+        $connection->table('core_modules')->insert(['name' => $name, 'is_active' => $active, 'url' => $url, 'created_at' => '2026-01-01 00:00:00', 'updated_at' => '2026-01-01 00:00:00']);
     }
 
     foreach ($usernames as $id => $username) {
-        $pdo->prepare('INSERT INTO users (id, username) VALUES (?, ?)')->execute([$id, $username]);
+        $connection->table('users')->insert(['id' => $id, 'username' => $username]);
     }
 
-    return $pdo;
+    return $connection;
+}
+
+/**
+ * The modules rows of a live database: the eight Laraplate modules, one with a url, two off, and one of the
+ * application's own.
+ *
+ * @return array<string, array{0: bool, 1: string|null}>
+ */
+function fresh_app_support_live_modules(): array
+{
+    return [
+        'Core' => [true, null], 'AI' => [true, null], 'CMS' => [true, 'https://cms.test'], 'CRM' => [true, null],
+        'ERP' => [true, null], 'MES' => [true, null], 'SAO' => [false, null], 'Shop' => [false, null],
+        'Acme' => [true, 'https://acme.test'],
+    ];
 }
 
 it('writes each module root as a literal under the Laraplate vendor namespace', function (string $module, string $root): void {
@@ -73,45 +109,96 @@ it('builds a path repository that decodes to the directory whatever its name hol
     'a backslash' => ['/tmp/a\\b/Modules/Core'],
 ]);
 
-it('reads the migrations, the modules rows and the usernames of a database', function (): void {
-    $pdo = fresh_app_support_database(['0001_users', '0002_modules'], ['Core' => [true, null], 'Shop' => [false, 'https://shop.test']], [1 => 'ada', 3 => null]);
+it('reads the migrations, every column of the modules rows, the usernames and the schema of a database', function (): void {
+    $snapshot = database_snapshot(fresh_app_support_database([['0001_users', 1], ['0002_modules', 2]], ['Core' => [true, null], 'Shop' => [false, 'https://shop.test']], [1 => 'ada', 3 => null]));
 
-    expect(database_snapshot($pdo))->toBe([
-        'migrations' => ['0001_users', '0002_modules'],
-        'modules' => ['Core' => ['is_active' => true, 'url' => null], 'Shop' => ['is_active' => false, 'url' => 'https://shop.test']],
-        'usernames' => [1 => 'ada', 3 => null],
-    ]);
+    expect($snapshot['migrations'])->toBe([
+        ['id' => '1', 'migration' => '0001_users', 'batch' => '1'],
+        ['id' => '2', 'migration' => '0002_modules', 'batch' => '2'],
+    ])
+        ->and($snapshot['modules'])->toBe([
+            ['created_at' => '2026-01-01 00:00:00', 'id' => '1', 'is_active' => '1', 'name' => 'Core', 'updated_at' => '2026-01-01 00:00:00', 'url' => null],
+            ['created_at' => '2026-01-01 00:00:00', 'id' => '2', 'is_active' => '0', 'name' => 'Shop', 'updated_at' => '2026-01-01 00:00:00', 'url' => 'https://shop.test'],
+        ])
+        ->and($snapshot['usernames'])->toBe([['id' => '1', 'username' => 'ada'], ['id' => '3', 'username' => null]])
+        ->and(array_keys($snapshot['schema']))->toBe(['users', 'core_modules'])
+        ->and(array_column($snapshot['schema']['users']['columns'], 'name'))->toBe(['id', 'username'])
+        ->and(array_column($snapshot['schema']['core_modules']['indexes'], 'name'))->toContain('core_modules_name_unique')
+        ->and(array_keys($snapshot['schema']['users']['columns'][0]))->each->toBeIn(['name', 'type_name', 'type', 'nullable', 'default', 'auto_increment', 'generation']);
 });
 
-it('finds no difference between two equal snapshots', function (): void {
-    $snapshot = database_snapshot(fresh_app_support_database(['0001_users'], ['Core' => [true, null]], [1 => 'ada']));
+it('finds no difference between a snapshot and the same snapshot read back from its file', function (): void {
+    $snapshot = database_snapshot(fresh_app_support_database([['0001_users', 1]], fresh_app_support_live_modules(), [1 => 'ada']));
+    $file = tempnam(sys_get_temp_dir(), 'fresh-app-snapshot-');
 
-    expect(snapshot_differences($snapshot, $snapshot))->toBe([]);
+    write_snapshot($file, $snapshot);
+    $read = read_snapshot($file);
+    unlink($file);
+
+    expect(snapshot_differences($snapshot, $snapshot))->toBe([])
+        ->and(snapshot_differences($read, $snapshot))->toBe([])
+        ->and($read)->toBe($snapshot);
 });
 
 it('names every change an install made to an existing database', function (): void {
     $before = database_snapshot(fresh_app_support_database(
-        ['0001_users', '0002_gone'],
-        ['Core' => [true, null], 'Shop' => [false, null], 'CRM' => [true, 'https://crm.test'], 'Old' => [true, null]],
+        [['0001_users', 1], ['0002_gone', 1], ['0003_rerun', 2]],
+        ['Core' => [true, null], 'SAO' => [false, null], 'Shop' => [false, null], 'CRM' => [true, 'https://crm.test'], 'Old' => [true, null]],
         [1 => 'ada', 2 => 'grace', 4 => 'linus'],
     ));
     $after = database_snapshot(fresh_app_support_database(
-        ['0001_users', '0003_new'],
-        ['Core' => [true, null], 'Shop' => [true, null], 'CRM' => [true, null], 'MES' => [true, null]],
+        [['0001_users', 1], ['0003_rerun', 3], ['0004_new', 3]],
+        ['Core' => [true, null], 'SAO' => [true, null], 'Shop' => [true, null], 'CRM' => [true, null], 'MES' => [true, null]],
         [1 => 'ada', 2 => 'grace-2', 5 => 'new'],
+        static function (Blueprint $table): void {
+            $table->id();
+            $table->string('username');
+        },
     ));
 
-    expect(snapshot_differences($before, $after))->toBe([
-        'The migration 0003_new ran on the existing database.',
-        'The migration 0002_gone is no longer recorded as run.',
-        'The url of the module CRM changed from \'https://crm.test\' to NULL.',
+    // SAO was asked for, so it may go from off to on, and its row with it; Shop was not.
+    $differences = snapshot_differences($before, $after, ['SAO']);
+
+    expect(array_slice($differences, 0, 10))->toBe([
+        'The migrations table gained 0003_rerun (id 2, batch 3).',
+        'The migrations table gained 0004_new (id 3, batch 3).',
+        'The migrations table lost 0002_gone (id 2, batch 1).',
+        'The migrations table lost 0003_rerun (id 3, batch 2).',
+        'The column url of the modules row CRM changed from \'https://crm.test\' to NULL.',
         'The modules row Old is gone.',
-        'The module Shop was off and is now on.',
+        'The column is_active of the modules row Shop changed from \'0\' to \'1\'.',
         'The modules row MES is new.',
         'The user 2 had the username \'grace\' and now has \'grace-2\'.',
         'The user 4 is gone.',
-        'The user 5 is new.',
-    ]);
+    ])
+        ->and($differences[10])->toBe('The user 5 is new.')
+        ->and($differences[11])->toStartWith("The columns of the table users changed.\n  before: ")
+        ->and($differences[12])->toStartWith("The indexes of the table users changed.\n  before: ")
+        ->and($differences)->toHaveCount(13);
+});
+
+it('lets no row change when no module was asked for', function (): void {
+    $before = database_snapshot(fresh_app_support_database([['0001_users', 1]], ['SAO' => [false, null]], [1 => 'ada']));
+    $after = database_snapshot(fresh_app_support_database([['0001_users', 1]], ['SAO' => [true, null]], [1 => 'ada']));
+
+    expect(snapshot_differences($before, $after))->toBe(['The column is_active of the modules row SAO changed from \'0\' to \'1\'.'])
+        ->and(snapshot_differences($after, $before, ['SAO']))->toBe(['The column is_active of the modules row SAO changed from \'1\' to \'0\'.']);
+});
+
+it('refuses a database an install could have written from scratch as a test of an existing one', function (): void {
+    $uniform = array_fill_keys(MODULES, [true, null]);
+
+    expect(fixture_problems(database_snapshot(fresh_app_support_database([], $uniform, []))))->toBe([
+        'No migration ran on the database.',
+        'Every modules row is a Laraplate module: add one the install does not own.',
+        'No Laraplate modules row has a url.',
+        'No Laraplate module is off.',
+        'The users table should hold users that all have a username.',
+    ])
+        ->and(fixture_problems(database_snapshot(fresh_app_support_database([['0001_users', 1]], fresh_app_support_live_modules(), [1 => 'ada', 2 => null]))))
+        ->toBe(['The users table should hold users that all have a username.'])
+        ->and(fixture_problems(database_snapshot(fresh_app_support_database([['0001_users', 1]], fresh_app_support_live_modules(), [1 => 'ada']))))
+        ->toBe([]);
 });
 
 it('copies a connection of Core into the application config once', function (): void {

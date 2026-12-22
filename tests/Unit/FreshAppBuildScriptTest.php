@@ -34,43 +34,31 @@ it('adds a path repository per module that keeps a directory name with a quote a
         ->toBe([['artisan', 'laraplate:install', '--no-interaction', '--modules=ai,cms,crm,erp,mes,sao,shop', '--migrate', '--patch-user']]);
 });
 
-it('installs on a copy of the existing database and leaves the original alone', function (): void {
-    $original = $this->sandbox->directory . '/host.sqlite';
-    file_put_contents($original, 'host database');
+it('asks the install for the modules given, requires every module all the same, and leaves the database alone', function (): void {
+    $database = $this->sandbox->directory . '/host.sqlite';
+    file_put_contents($database, 'host database');
 
-    [$code, $output] = $this->sandbox->run(['--existing-db=' . $original], ['DB_CONNECTION' => 'sqlite']);
+    [$code, $output] = $this->sandbox->run(['--modules=cms,sao'], ['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database]);
 
     expect($code)->toBe(0, $output)
-        ->and(file_get_contents($this->sandbox->application() . '/database/database.sqlite'))->toBe('host database')
-        ->and(file_get_contents($original))->toBe('host database')
-        ->and($this->sandbox->callsStartingWith(['artisan']))->toHaveCount(1);
+        ->and($this->sandbox->callsStartingWith(['artisan']))
+        ->toBe([['artisan', 'laraplate:install', '--no-interaction', '--modules=cms,sao', '--migrate', '--patch-user']])
+        ->and($this->sandbox->callsStartingWith(['composer', 'require'])[0])->toContain('getlaraplate/laraai:@dev', 'getlaraplate/laracore:@dev')
+        ->and(file_get_contents($database))->toBe('host database');
 });
 
-it('refuses an existing database the environment would not use', function (array $env, string $reason): void {
-    $original = $this->sandbox->directory . '/host.sqlite';
-    file_put_contents($original, 'host database');
-
-    [$code, $output] = $this->sandbox->run(['--existing-db=' . $original], $env);
-
-    expect($code)->toBe(2)
-        ->and($output)->toContain($reason)
-        ->and($this->sandbox->calls())->toBe([]);
-})->with([
-    'another engine' => [['DB_CONNECTION' => 'pgsql'], 'use DB_CONNECTION=sqlite'],
-    'a database file named' => [['DB_DATABASE' => '/tmp/other.sqlite'], 'unset DB_DATABASE and DB_URL'],
-    'a database url' => [['DB_URL' => 'sqlite:///tmp/other.sqlite'], 'unset DB_DATABASE and DB_URL'],
-]);
-
-it('refuses a missing existing database and unknown arguments', function (array $arguments, string $reason): void {
+it('refuses a malformed module list and unknown arguments', function (array $arguments): void {
     [$code, $output] = $this->sandbox->run($arguments);
 
     expect($code)->toBe(2)
-        ->and($output)->toContain($reason)
+        ->and($output)->toContain('Usage:')
         ->and($this->sandbox->calls())->toBe([]);
 })->with([
-    'no such file' => [['--existing-db=/nowhere/host.sqlite'], 'No database at /nowhere/host.sqlite.'],
-    'an empty path' => [['--existing-db='], 'Usage:'],
-    'an unknown flag' => [['--clean'], 'Usage:'],
+    'an empty list' => [['--modules=']],
+    'upper case' => [['--modules=CMS']],
+    'a trailing comma' => [['--modules=cms,']],
+    'the old existing-db flag' => [['--existing-db=/tmp/host.sqlite']],
+    'an unknown flag' => [['--clean']],
 ]);
 
 it('requires the Oracle driver of the host and declares the oracle connection in the application', function (): void {

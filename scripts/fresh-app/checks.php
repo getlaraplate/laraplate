@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * fresh-app checks: prove that a Laraplate application works with the modules where Composer put them.
  *
- * Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--existing-db=<sqlite-file>]
+ * Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--modules=<list>] [--existing-db=<snapshot-file>]
  *
  * Boots the application in <target-dir> and runs the checks of the package layout (spec decision 3) in order.
  * It stops at the first failure, prints it and exits 1; `--all` runs every check and exits 1 when any failed.
@@ -17,10 +17,13 @@ declare(strict_types=1);
  *   --panel-disabled  check only that no Laraplate panel exists, for an application whose `config/laraplate.php`
  *                     sets `panel.enabled` false. The flag is read while Core registers, from the application's
  *                     file, so it cannot be switched from here.
- *   --existing-db     for an application build.sh installed on a copy of <sqlite-file>, a database the development
- *                     host migrated: check first that the install ran no migration, changed no modules row and no
- *                     username, and that `migrate:status` shows nothing pending. <sqlite-file> is the original,
- *                     which the build left untouched.
+ *   --modules=<list>  the modules build.sh asked the install for, as it was given (default ai,cms,crm,erp,mes,sao,shop)
+ *   --existing-db     for an application build.sh installed on a database the development host migrated and seeded:
+ *                     <snapshot-file> is what host-database.sh wrote before. Check first that the snapshot is a fair
+ *                     test, that the install ran no migration, left every row of the modules table as it was but
+ *                     for a chosen module it turned on, kept every username and the schema of the users and modules
+ *                     tables, and that `migrate:status` shows nothing pending. The modules the checks expect on are
+ *                     then Core, the chosen ones and the ones the database had on; the others must stay off.
  *
  * Commands that a user runs, `route:list`, `module:seed` and `laravel-swagger:generate`, run as child processes
  * of the application's own artisan, so they boot it as a user would. The plan calls the last one
@@ -30,13 +33,16 @@ declare(strict_types=1);
 use const FreshApp\MODULES;
 
 use function FreshApp\database_snapshot;
+use function FreshApp\fixture_problems;
 use function FreshApp\module_root;
+use function FreshApp\read_snapshot;
 use function FreshApp\snapshot_differences;
 
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Laraplate\Core\Filament\LaraplatePanelProvider;
 use Laraplate\Core\Models\Module as ModuleRow;
@@ -81,30 +87,55 @@ $arguments = array_slice($argv, 1);
 $options = array_values(array_filter($arguments, static fn (string $argument): bool => str_starts_with($argument, '--')));
 $positional = array_values(array_diff($arguments, $options));
 $existingDatabase = null;
+$chosenList = 'ai,cms,crm,erp,mes,sao,shop';
 
 foreach ($options as $index => $option) {
     if (str_starts_with($option, '--existing-db=')) {
         $existingDatabase = mb_substr($option, mb_strlen('--existing-db='));
+        unset($options[$index]);
+    } elseif (str_starts_with($option, '--modules=')) {
+        $chosenList = mb_substr($option, mb_strlen('--modules='));
         unset($options[$index]);
     }
 }
 
 $unknown = array_diff($options, ['--all', '--own-user', '--panel-disabled']);
 
-if (count($positional) !== 1 || $unknown !== [] || $existingDatabase === '') {
-    fwrite(STDERR, "Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--existing-db=<sqlite-file>]\n");
+if (count($positional) !== 1 || $unknown !== [] || $existingDatabase === '' || preg_match('/^[a-z]+(,[a-z]+)*$/', $chosenList) !== 1) {
+    fwrite(STDERR, "Usage: php scripts/fresh-app/checks.php <target-dir> [--all] [--own-user] [--panel-disabled] [--modules=<list>] [--existing-db=<snapshot-file>]\n");
 
     exit(2);
 }
 
+$chosen = array_values(array_filter(MODULES, static fn (string $module): bool => in_array(mb_strtolower($module), explode(',', $chosenList), true)));
+
+if (count($chosen) !== count(explode(',', $chosenList))) {
+    fwrite(STDERR, sprintf("--modules names a module that is not one of %s.\n", implode(', ', MODULES)));
+
+    exit(2);
+}
+
+$before = null;
+
 if ($existingDatabase !== null) {
     if (! is_file($existingDatabase)) {
-        fwrite(STDERR, sprintf("No database at %s.\n", $existingDatabase));
+        fwrite(STDERR, sprintf("No snapshot at %s.\n", $existingDatabase));
 
         exit(2);
     }
 
-    $existingDatabase = (string) realpath($existingDatabase);
+    $before = read_snapshot($existingDatabase);
+}
+
+/*
+ * The modules that must be on after the install: all of them on a database the install wrote, and on an existing
+ * one Core, the chosen ones and those the database had on. The others must stay off.
+ */
+$expectedOn = MODULES;
+
+if ($before !== null) {
+    $wasOn = array_column(array_filter($before['modules'], static fn (array $row): bool => ($row['is_active'] ?? null) === '1'), 'name');
+    $expectedOn = array_values(array_filter(MODULES, static fn (string $module): bool => $module === 'Core' || in_array($module, $chosen, true) || in_array($module, $wasOn, true)));
 }
 
 $base = realpath($positional[0]);
@@ -240,19 +271,22 @@ if ($panelDisabled) {
         return null;
     };
 } else {
-    if ($existingDatabase !== null) {
+    if ($before !== null) {
         // First, before module:seed and the other checks write to the database.
-        $checks['the install ran no migration and kept the modules rows and the usernames of the existing database'] = static function () use ($existingDatabase): ?string {
-            $source = new PDO('sqlite:' . $existingDatabase);
-            $source->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $before = database_snapshot($source);
-            $after = database_snapshot(DB::connection()->getPdo());
+        $checks['the existing database holds rows the install does not own, a url, a module off and users'] = static function () use ($before, $existingDatabase): ?string {
+            $problems = fixture_problems($before);
 
-            if ($before['usernames'] === [] || array_filter($before['usernames'], static fn (?string $username): bool => $username === null) !== []) {
-                return sprintf('%s should hold users that all have a username: %s.', $existingDatabase, json_encode($before['usernames']));
+            return $problems === [] ? null : sprintf("%s proves nothing:\n%s", $existingDatabase, implode("\n", $problems));
+        };
+
+        $checks['the install ran no migration and kept the modules rows, the usernames and the schema of the existing database'] = static function () use ($before, $chosen): ?string {
+            $connection = DB::connection();
+
+            if (! $connection instanceof Connection) {
+                return sprintf('The default connection is a %s.', $connection::class);
             }
 
-            $differences = snapshot_differences($before, $after);
+            $differences = snapshot_differences($before, database_snapshot($connection), $chosen);
 
             return $differences === [] ? null : implode("\n", $differences);
         };
@@ -264,7 +298,7 @@ if ($panelDisabled) {
         };
     }
 
-    $checks['every module enabled in the modules table'] = static function (): ?string {
+    $checks[$before === null ? 'every module enabled in the modules table' : 'the expected modules on and the others off in the modules table'] = static function () use ($expectedOn): ?string {
         $rows = ModuleRow::query()->pluck('is_active', 'name')->all();
 
         foreach (MODULES as $module) {
@@ -272,21 +306,21 @@ if ($panelDisabled) {
                 return sprintf('No row for %s in the modules table. Rows: %s.', $module, json_encode($rows));
             }
 
-            if (! (bool) $rows[$module]) {
-                return sprintf('%s is disabled in the modules table.', $module);
+            if ((bool) $rows[$module] !== in_array($module, $expectedOn, true)) {
+                return sprintf('%s is %s in the modules table.', $module, (bool) $rows[$module] ? 'enabled' : 'disabled');
             }
         }
 
         $enabled = array_values(array_map(static fn (object $module): string => $module->getName(), Module::allEnabled()));
-        $missing = array_diff(MODULES, $enabled);
+        $laraplateEnabled = array_values(array_intersect(MODULES, $enabled));
 
-        return $missing === [] ? null : sprintf('The module repository does not enable %s. Enabled: %s.', implode(', ', $missing), implode(', ', $enabled));
+        return $laraplateEnabled === $expectedOn ? null : sprintf('The module repository enables %s, expected %s.', implode(', ', $laraplateEnabled), implode(', ', $expectedOn));
     };
 
-    $checks['models() returns a model of every module'] = static function (): ?string {
+    $checks['models() returns a model of every module on'] = static function () use ($expectedOn): ?string {
         $models = models();
 
-        foreach (MODULES as $module) {
+        foreach ($expectedOn as $module) {
             $prefix = module_root($module);
 
             if (array_filter($models, static fn (string $class): bool => str_starts_with($class, $prefix)) === []) {
@@ -322,7 +356,7 @@ if ($panelDisabled) {
         return null;
     };
 
-    $checks['the admin panel has the plugin and a resource of every module with a plugin'] = static function (): ?string {
+    $checks['the admin panel has the plugin and a resource of every module on with a plugin'] = static function () use ($expectedOn): ?string {
         $panel = Filament::getPanels()[PANEL_ID] ?? null;
 
         if (! $panel instanceof Panel) {
@@ -333,7 +367,7 @@ if ($panelDisabled) {
         $resources = $panel->getResources();
         $withPlugin = 0;
 
-        foreach (MODULES as $module) {
+        foreach ($expectedOn as $module) {
             $expected = plugin_classes_of($module);
 
             if ($expected === []) {
