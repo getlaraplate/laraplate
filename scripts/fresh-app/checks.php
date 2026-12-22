@@ -126,7 +126,23 @@ require $base . '/vendor/autoload.php';
 /** @var Application $app */
 $app = require $base . '/bootstrap/app.php';
 
-$app->make(Kernel::class)->bootstrap();
+/*
+ * An exception out of the boot reaches Laravel's console handler, which renders it and lets PHP end with status 0.
+ * An application that does not boot is the first failure, so the script reports it and exits 1 itself.
+ */
+try {
+    $app->make(Kernel::class)->bootstrap();
+} catch (Throwable $exception) {
+    fwrite(STDOUT, sprintf(
+        "FAIL  the application boots\n      %s: %s (%s:%d)\n",
+        $exception::class,
+        str_replace("\n", "\n      ", $exception->getMessage()),
+        $exception->getFile(),
+        $exception->getLine(),
+    ));
+
+    exit(1);
+}
 
 /**
  * Run `php artisan <arguments>` of the application and return the process once it ended.
