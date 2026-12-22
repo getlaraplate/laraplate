@@ -94,6 +94,7 @@ it('declares every vendor namespace a module imports in its own require', functi
         'Symfony\\Component\\Yaml\\' => 'symfony/yaml',
         'League\\Csv\\' => 'league/csv',
         'OpenSpout\\' => 'openspout/openspout',
+        'PhpParser\\' => 'nikic/php-parser',
     ];
 
     $modules = ModuleManifests::all();
