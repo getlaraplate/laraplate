@@ -33,13 +33,6 @@ jobs:
       matrix:
         engine: [mysql, mariadb, pgsql, sqlsrv, oracle]
         proof: [engines-group, fresh-app, existing-db]
-        exclude:
-          # An install cannot finish on SQL Server or Oracle yet (group F report, Core defects 1 and 2), and the
-          # scenario runs no migration, so its engine matters less than for the other two proofs.
-          - engine: sqlsrv
-            proof: existing-db
-          - engine: oracle
-            proof: existing-db
         include:
           - proof: existing-db
             build_flags: --modules=cms,sao
@@ -84,7 +77,8 @@ jobs:
             url: sqlsrv://sa:Laraplate-CI-2026@127.0.0.1:1433/laraplate?trust_server_certificate=true
             health: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $MSSQL_SA_PASSWORD -Q 'SELECT 1'
           - engine: oracle
-            image: gvenzl/oracle-free:23-slim-faststart
+            # Not the slim image: it has no Oracle Text, and the CMS migration builds a CTXSYS.CONTEXT index (ORA-29833).
+            image: gvenzl/oracle-free:23-faststart
             port: 1521
             # The connection names the pluggable database the image creates by its service name.
             database: ''

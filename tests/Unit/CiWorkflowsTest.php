@@ -145,12 +145,12 @@ it('runs both proofs on a server for every database connection the host and Core
     }
 });
 
-it('installs on an existing database on pgsql, mysql and mariadb, with some of the modules', function (): void {
+it('installs on an existing database on every server, with some of the modules', function (): void {
     $workflow = ci_workflows()['engines.yml'];
     $matrix = $workflow['jobs']['engines']['strategy']['matrix'];
     $runs = implode("\n", array_column(ci_steps($workflow), 'run'));
 
-    expect($matrix['exclude'])->toBe([['engine' => 'sqlsrv', 'proof' => 'existing-db'], ['engine' => 'oracle', 'proof' => 'existing-db']])
+    expect($matrix)->not->toHaveKey('exclude')
         ->and(array_values(array_filter($matrix['include'], static fn (array $entry): bool => ! isset($entry['engine']))))
         ->toBe([['proof' => 'existing-db', 'build_flags' => '--modules=cms,sao', 'check_flags' => '--existing-db=$HOST_SNAPSHOT --modules=cms,sao']])
         ->and($runs)->toContain('bash scripts/fresh-app/host-database.sh "$HOST_SNAPSHOT"')
@@ -164,6 +164,15 @@ it('keys the Composer cache of the engines on the engine', function (): void {
             expect($step['with']['key'])->toStartWith('${{ runner.os }}-composer-${{ matrix.engine }}-${{ matrix.proof }}-');
         }
     }
+});
+
+it('runs Oracle on the image that has Oracle Text', function (): void {
+    $oracle = array_values(array_filter(
+        ci_workflows()['engines.yml']['jobs']['engines']['strategy']['matrix']['include'],
+        static fn (array $entry): bool => ($entry['engine'] ?? null) === 'oracle',
+    ));
+
+    expect($oracle[0]['image'])->toBe('gvenzl/oracle-free:23-faststart');
 });
 
 it('checks the PostgreSQL service over TCP, not through the socket the init-time server answers on', function (): void {
