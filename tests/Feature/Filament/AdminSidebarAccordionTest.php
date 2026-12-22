@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 it('registers sidebar accordion javascript for the admin panel', function (): void {
-    $provider_source = file_get_contents(module_path('Core', 'app/Providers/Filament/LaraplatePanelProvider.php'));
+    $provider_source = file_get_contents(module_path('Core', 'app/Filament/LaraplatePanelProvider.php'));
 
     expect($provider_source)->toBeString()
         ->toContain("Js::make('sidebar-accordion', \$dist . '/sidebar-accordion.js')");
