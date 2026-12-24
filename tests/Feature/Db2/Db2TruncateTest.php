@@ -6,7 +6,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 
 /*
 | Db2 for LUW runs TRUNCATE ... IMMEDIATE only as the first statement of a unit of work (SQL0428N, SQLSTATE 25001):

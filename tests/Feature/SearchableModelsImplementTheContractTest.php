@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\ISearchableModel;
-use Modules\Core\Search\Traits\Searchable;
+use Laraplate\Core\Contracts\ISearchableModel;
+use Laraplate\Core\Search\Traits\Searchable;
 use Tests\Support\ModelClasses;
 
 /**

@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Filament\Facades\Filament;
+use Laraplate\Core\Http\Middleware\AddContext;
+use Laraplate\Core\Http\Middleware\ApplyBackofficeContentLocale;
+use Laraplate\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
+use Laraplate\Core\Http\Middleware\LocalizationMiddleware;
+use Laraplate\Core\Http\Middleware\PreviewMiddleware;
 use Livewire\Mechanisms\PersistentMiddleware\PersistentMiddleware;
-use Modules\Core\Http\Middleware\AddContext;
-use Modules\Core\Http\Middleware\ApplyBackofficeContentLocale;
-use Modules\Core\Http\Middleware\ApplyDatabaseSettingsOverlay;
-use Modules\Core\Http\Middleware\LocalizationMiddleware;
-use Modules\Core\Http\Middleware\PreviewMiddleware;
 
 it('applies the database settings overlay on panel page loads', function (): void {
     // The panel does not use the "web" group — it declares its own stack — so pushing

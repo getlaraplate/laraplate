@@ -24,7 +24,7 @@ namespace Illuminate\Support\Facades {
      * Custom methods (registered via macros):
      * @method static \Illuminate\Contracts\Cache\Repository memo() Get the memoized cache repository
      * @method static void clearByEntity(\Illuminate\Database\Eloquent\Model|string|array<string|object> $entity) Clear cache by the specified entity
-     * @method static void clearByUser(\Modules\Core\Models\User $user, \Illuminate\Database\Eloquent\Model|string|array<string|object>|null $entity = null) Clear cache elements of the user, when no entity is given or one of them uses the cache
+     * @method static void clearByUser(\Laraplate\Core\Models\User $user, \Illuminate\Database\Eloquent\Model|string|array<string|object>|null $entity = null) Clear cache elements of the user, when no entity is given or one of them uses the cache
      * @method static void clearByGroup(\Spatie\Permission\Models\Role $role, \Illuminate\Database\Eloquent\Model|string|array<string|object>|null $entity = null) Clear cache elements by user group and only by entity if specified
      */
     final class Cache {}

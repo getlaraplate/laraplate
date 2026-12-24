@@ -6,7 +6,7 @@ namespace Tests\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Contracts\ITranslatableModel;
 use ReflectionClass;
 
 /**

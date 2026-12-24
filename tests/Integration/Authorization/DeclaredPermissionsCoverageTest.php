@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Authorization\PermissionManifest;
-use Modules\Core\Services\Crud\DomainActionRegistry;
-use Modules\SAO\Models\Ticket;
+use Laraplate\Core\Authorization\PermissionManifest;
+use Laraplate\Core\Services\Crud\DomainActionRegistry;
+use Laraplate\SAO\Models\Ticket;
 
 /**
  * The action registry and the permission manifest are not wired to each other:

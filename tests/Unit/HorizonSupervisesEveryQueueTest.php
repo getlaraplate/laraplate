@@ -22,6 +22,7 @@ it('supervises every queue a job is dispatched to', function (): void {
         config('mes.queue.name'),
         config('mes.machine.queue'),
         config('ai.features.moderation.queue', 'default'),
+        config('media-library.queue_name'),
         'default',
     ])->filter(fn (mixed $queue): bool => is_string($queue));
 

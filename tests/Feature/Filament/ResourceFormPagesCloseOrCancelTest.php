@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\EditRecord;
-use Modules\Core\Filament\Utils\HasCloseOrCancelFormAction;
+use Laraplate\Core\Filament\Utils\HasCloseOrCancelFormAction;
 
 /**
  * Create and edit pages stay on the record after saving, so their cancel button is the way out and

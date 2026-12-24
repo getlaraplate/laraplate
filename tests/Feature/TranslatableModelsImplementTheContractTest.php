@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Contracts\ITranslatableModel;
-use Modules\Core\Models\Concerns\HasTranslations;
+use Laraplate\Core\Contracts\ITranslatableModel;
+use Laraplate\Core\Models\Concerns\HasTranslations;
 use Tests\Support\ModelClasses;
 
 /**

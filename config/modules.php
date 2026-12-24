@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Modules\Core\Helpers\ModuleDatabaseActivator;
-use Modules\Core\Helpers\ModuleMultiActivator;
+use Laraplate\Core\Helpers\ModuleDatabaseActivator;
+use Laraplate\Core\Helpers\ModuleMultiActivator;
 use Nwidart\Modules\Activators\FileActivator;
 use Nwidart\Modules\Providers\ConsoleServiceProvider;
 

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Support\Db2Drivers;
+use Laraplate\Core\Support\Db2Drivers;
 use Tests\Support\Db2TestDatabase;
 
 /*

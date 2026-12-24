@@ -1,21 +1,44 @@
 name: Laravel
 
+# The development host's own suite on SQLite. The `engines` group on the other database servers runs in engines.yml
+# and db2-luw.yml; a fresh Laravel 13 application with Laraplate installed runs in fresh-app.yml and engines.yml.
+
 on:
   push:
-    branches: [ "master" ]
   pull_request:
-    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a branch cancels its older run; every run of master runs to the end, one per merge.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   laravel-tests:
 
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
-    - uses: shivammathur/setup-php@15c43e89cdef867065b0213be354c2841860869e
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
-        php-version: '8.4'
-    - uses: actions/checkout@v4
+        php-version: '8.5'
+        # memcached: the Core cache label tests mock the Memcached class and read its constants; no server is needed.
+        extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, memcached, exif, sockets, pcntl, posix
+        tools: composer
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+    - name: Composer cache directory
+      id: composer-cache
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-composer-host-${{ hashFiles('composer.lock') }}
+        restore-keys: ${{ runner.os }}-composer-host-
     - name: Copy .env
       run: php -r "file_exists('.env') || copy('.env.example', '.env');"
     - name: Install Dependencies

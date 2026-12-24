@@ -66,6 +66,10 @@ return [
     | application cannot detect the original HTTPS scheme and generates
     | insecure URLs. Use "*" to trust the immediate calling IP address.
     |
+    | The host keeps its loopback default, so a deployment whose .env has no
+    | TRUSTED_PROXIES line behind a proxy on the same machine keeps working.
+    | Core's own config/app.php has no default; this file wins over it.
+    |
     */
 
     'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
@@ -96,13 +100,6 @@ return [
     */
 
     'locale' => env('APP_LOCALE', 'en'),
-
-    /*
-    | The default locale is the language translated content falls back to. It never changes during a
-    | request, while 'locale' is the language of the request: App::setLocale() rewrites it to the
-    | language of the current user. Read it through LocaleContext::getDefault().
-    */
-    'default_locale' => env('APP_LOCALE', 'en'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

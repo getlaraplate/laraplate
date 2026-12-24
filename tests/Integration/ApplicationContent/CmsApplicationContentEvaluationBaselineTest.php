@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\AI\Services\ApplicationContent\Evaluation\ApplicationContentEvaluationDataset;
-use Modules\AI\Services\ApplicationContent\Evaluation\ApplicationContentEvaluationService;
-use Modules\CMS\Tests\Stubs\ApplicationContent\EvaluationContentCorpus;
-use Modules\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
-use Modules\Core\Services\DynamicContentsService;
+use Laraplate\AI\Services\ApplicationContent\Evaluation\ApplicationContentEvaluationDataset;
+use Laraplate\AI\Services\ApplicationContent\Evaluation\ApplicationContentEvaluationService;
+use Laraplate\CMS\Tests\Stubs\ApplicationContent\EvaluationContentCorpus;
+use Laraplate\Core\ApplicationContent\Contracts\ApplicationContentRetrievalProviderRegistryInterface;
+use Laraplate\Core\Services\DynamicContentsService;
 use Nwidart\Modules\Facades\Module;
 
 /**
