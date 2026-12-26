@@ -2,6 +2,209 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(config)* Read encrypt and trust_server_certificate for sqlsrv from the environment
+- *(db)* Add the db2_luw connection and refuse a Db2 test run on a non-Db2 connection
+- *(modules)* [**breaking**] Bump Core v3.0.0
+- *(modules)* [**breaking**] Bump AI v5.0.0, CMS v2.0.0, CRM v2.0.0, ERP v4.0.0, MES v2.0.0, SAO v2.0.0, Shop v0.3.0
+
+### 🐛 Bug Fixes
+
+- Rename script rewrites stubs and reports unreadable files
+- Rename script warns on regex and write failures instead of stopping
+- Keep Pest shard timings, list leftovers, resolve dev seeders by module root
+- Read the rename skip marker from the header and skip vendor dirs only at roots
+- Keep the drivers Core registers itself out of discovery in the host (bootstrap Task 2)
+- Register the database drivers from the early hook (bootstrap Task 2)
+- Keep the Oracle presence verifier from the early hook (bootstrap Task 2)
+- *(fresh-app)* Build the scripts' JSON and module roots in PHP, add the existing database scenario (bootstrap Task 17, follow-up)
+- *(fresh-app)* Fail the checks when the application does not boot (bootstrap Task 17, follow-up)
+- *(fresh-app)* Test the install on a live database on any engine, row by row (bootstrap Task 17, follow-up)
+- *(fresh-app)* Expect the chosen modules on any database, and hold both directions of the fixture (bootstrap Task 17, follow-up)
+- *(fresh-app)* Require --modules with --existing-db (bootstrap Task 17, residual)
+- Keep the loopback default of TRUSTED_PROXIES in the host (bootstrap global review, HOST-I1, HOST-M4)
+
+### 💼 Other
+
+- Replace the module packages and drop the module installer
+
+### 🚜 Refactor
+
+- [**breaking**] Move the Laraplate modules to the Laraplate namespace root
+- Move skeleton logic into Core
+- Use the Core panel
+- Drop the empty boot of AppServiceProvider (bootstrap Task 8, follow-up)
+
+### 📚 Documentation
+
+- *(specs)* Row abilities in list responses
+- *(plans)* Approve the Koineo follow-up specs and plan their implementation
+- *(plans)* Re-baseline the actor resolution plan on the rebuilt versioning code
+- *(plans)* Tick the resolver tasks of the actor resolution plan
+- *(plans)* Close the actor resolution plan
+- *(plans)* Record the impersonator visibility ruling
+- *(specs)* Name the source of the follow-up specs generically
+- *(plans)* Add a query fingerprint to the slow query log
+- *(plans)* Close the slow query log plan
+- *(plans)* Record the review fixes of the slow query log plan
+- *(plans)* Close the row abilities plan
+- *(plans)* Record the review of the row abilities plan
+- *(core)* Spec and plan for a database copy command
+- *(core)* Record the db:copy runs and scope the PHPStan literal-string ignore to it
+- *(core)* Keep status out of the plan index line
+- *(plans)* Record the follow-up of the row abilities plan
+- *(plans)* Tick Db2 LUW task 6
+- *(core)* Close the bulk operations plan
+- *(core)* Spec the CRUD write routes taking many records
+- *(core)* Plan the CRUD write routes taking many records
+- *(core)* Close the many-records plan and record that it replaces the bulk route
+- *(core)* An empty array is the single request in the many-records spec
+- *(db)* Record the Db2 LUW variant and the live_key unique keys in the database guidelines
+- *(db)* Stop saying the Db2 LUW CI job passes
+- *(db)* Mark Db2 for LUW experimental in the database guidelines
+- *(plans)* Tick Db2 LUW task 7 and record its run log
+- *(plans)* Tick Db2 LUW task 8 workflow and commit steps
+- *(plans)* Tick Db2 LUW task 9 docs step
+- *(plans)* Close the Db2 LUW support plan
+- *(db)* Say the Db2 LUW CI job does not run while Actions is disabled
+- *(core)* Record the minors settled after the many-records merge
+- State Laravel 13 in README and agent rules
+- *(plans)* Phase 2 plan, the Laraplate namespace rename
+- *(core)* Module namespaces and the upgrade guide
+- *(core)* Complete the unique keys and the rollback notes of the upgrade guide
+- Close the namespace rename plan
+- Record the minor fixes in the namespace rename plan
+- Plan phase 3, the bootstrap package
+- Fold the UserObserver username fix into phase 3
+- Tick Task 1 of the bootstrap package plan
+- Tick Task 2 of the bootstrap package plan
+- Tick Task 3 of the bootstrap package plan
+- Tick Task 4 of the bootstrap package plan
+- Tick Task 5 of the bootstrap package plan
+- Tick Task 6 of the bootstrap package plan
+- Tick Task 7 of the bootstrap package plan
+- *(plan)* Tick bootstrap package Task 8
+- *(plan)* Tick bootstrap package Task 9
+- *(plan)* Tick bootstrap package Task 10
+- *(plan)* Tick bootstrap package Task 11
+- *(plan)* Tick bootstrap package Task 12
+- *(plan)* Tick bootstrap package Task 13
+- *(plan)* Tick bootstrap package Task 14
+- *(plan)* Mark the outcome C test of Task 15 not applicable
+- *(plan)* Tick bootstrap package Task 15
+- *(plan)* Tick bootstrap package Task 16
+- *(plan)* Record the failure the fresh application found in bootstrap Task 17
+- *(plan)* Record the Task 2 failure the Task 17 review found
+- *(plan)* Tick bootstrap package Task 17
+- Document installing into an application
+- Record the final review fixes of the bootstrap plan (bootstrap Task 18, final review)
+- Record the follow-up of the bootstrap package and reword REDIS_PREFIX (bootstrap Task 18, follow-up G)
+- *(plans)* Plan the install of Laraplate from its GitHub repositories
+
+### 🧪 Testing
+
+- Count live_key among the driver-specific model columns
+- *(db2)* Pin the LUW catalog after migrate:fresh and truncate in a unit of work
+- Make the seeder class test prove it took legacy loaders off and put them back
+- Check that module manifests agree
+- Require direct declarations in module manifests
+- Check that a module importing PhpParser requires nikic/php-parser
+- Check the process, prompts and runtime packages modules import (bootstrap Task 13, final review)
+- Scan seeders, routes, config and qualified names for module dependencies (bootstrap Task 2, follow-up)
+- Drop TrustedProxiesTest, covered by Core's ApplicationIntegrationTest (bootstrap Task 8, follow-up)
+- Keep the committed panel assets equal to Core's (bootstrap Task 9, follow-up)
+
+### ⚙️ Miscellaneous Tasks
+
+- *(modules)* Bump all submodules
+- *(modules)* Bump Core submodule
+- *(env)* List the slow query log variables in .env.example
+- *(deps)* Return to the official coolsam/modules release
+- *(filament)* Keep the panel launcher on its package default
+- *(core)* Bump submodule to 5345c79
+- Drop the references to the removed pgsql connection override
+- *(deps)* Bump the laravel-db2 fork to a8c30ce for Db2 LUW
+- *(deps)* Bump the laravel-db2 fork to 3aec431 for Db2 LUW
+- *(deps)* Bump the laravel-db2 fork to f0335c4, with generic fixture tables in its tests
+- Run the db2 group on Db2 LUW in the Community Edition container
+- Give the Db2 LUW job the extensions and settings the app needs
+- *(modules)* Point Core, CMS, MES, ERP and Shop at their Db2 LUW branches
+- *(modules)* Point Core at its Db2 LUW docs corrections
+- Point license-compliance-checker to the justutils organization
+- Point modules at their branch and tick Task 1 of the namespace rename plan
+- Tick Task 2 of the namespace rename plan
+- Tick Task 3 of the namespace rename plan
+- Tick Task 4 of the namespace rename plan
+- Tick Task 5 of the namespace rename plan
+- Record the stored class name audit and tick Task 6 of the namespace rename plan
+- Script for the Laraplate namespace rename
+- Tick Task 7 of the namespace rename plan
+- Tick Task 8 of the namespace rename plan
+- Tick Task 9 of the namespace rename plan
+- Bump Core for the final fixes of the namespace rename
+- Bump Core for the namespace rename minor fixes
+- Bump Core for the approval model class fix
+- Bump Core for the removed rename snapshots
+- Bump Core for the early framework provider order test
+- Record the early-provider spike
+- Bump Core, AI, ERP, MES, SAO and Shop for the installer docs
+- Bump Core and AI for the vendor-layout sites
+- Let Core register the module Filament plugins
+- Bump Core for the module Filament plugins
+- Bump Core for the vendor module write guard
+- Bump Core for the guard of every write target
+- Bump Core for the application-first configuration merge
+- Settle configuration keys Core now leaves to the application
+- Bump Core for skeleton logic
+- Bump Core for trusted_proxies config
+- Bump Core and ERP for the panel in Core
+- Bump Core for the panel provider check
+- Drop the host copy of the tokens migration
+- Bump Core for the rename migration guard fix
+- Bump Core for the username backfill
+- Bump Core for the sqlite users integration and the username placeholder fix
+- Bump Core for the backfill plan without the username column
+- Read the dev queue list from Core
+- Bump Core for the bootstrap provider
+- Bump Core for the install preflight
+- Bump Core for the preflight fixes
+- Bump Core for module choice in laraplate:install
+- Bump Core for the tty child in laraplate:install
+- Bump Core for local requirement lookup and restored files
+- Bump Core for the configuration and scan steps of laraplate:install
+- Bump Core for the install step instructions on a real run
+- Bump Core for the user patch and migrations in laraplate:install
+- Bump Core for the merged user overlaps and route clashes in laraplate:install
+- Bump Core for the panel provider moved out of the coolsam folder (bootstrap Task 9)
+- Build a fresh application with the modules in vendor
+- Bump Core for the dont-discover notice and the Db2 boot test (bootstrap Task 2)
+- Run laravel.yml on every branch, with memcached and PostGIS
+- Bump the eight modules for the installation docs
+- Bump Core, AI and ERP for the bootstrap final review fixes
+- Bump Core for the install command and preflight follow-up fixes (bootstrap Tasks 13 to 15, follow-up C1)
+- Bump Core for the install steps and user patcher follow-up fixes (bootstrap Tasks 15 and 16, follow-up C2)
+- Bump Core for the pending migrations check (bootstrap Task 16, follow-up C2)
+- Bump Core for the cached route clash fix (bootstrap Task 16, follow-up C2)
+- Bump Core, AI, CMS, ERP, MES, SAO and Shop for the module tooling follow-up fixes (bootstrap Tasks 2 to 6, follow-up D)
+- Bump Core for the keyed model list test of make:translation (bootstrap Task 6, follow-up D)
+- Bump Core for the config and app integration follow-up fixes (bootstrap Tasks 7 to 9, follow-up E)
+- Read-only workflows, a Composer cache and one job per database engine (bootstrap Task 17, follow-up)
+- Bump Core for the activator and users follow-up fixes (bootstrap follow-up A and B)
+- Run the existing database scenario on pgsql, mysql and mariadb, and tidy the workflows (bootstrap Task 17, follow-up)
+- Bump Core for the engine fixes and default ORA_MAX_NAME_LEN to 128 (bootstrap follow-up H)
+- Run Oracle on the image with Oracle Text and the existing database on every server (bootstrap Task 17, follow-up)
+- Bump Core, MES and SAO for the engine fix round (bootstrap follow-up H)
+- Bump Core, MES and SAO for the residual fixes (bootstrap follow-up)
+- Bump Core and Shop for the follow-up documentation (bootstrap follow-up G)
+- Never cancel a run of master, and pin the rewrite tests in the engines group (bootstrap global review, HOST-M2, RENAME-M3)
+- Bump the modules for the global review fixes (bootstrap follow-up)
+- Bump Core and MES for the Oracle millisecond columns and the Db2 LUW test fixes (bootstrap package)
+- Bump Core for the Db2 LUW defect fixes (bootstrap package)
+- Point the modules at their master merges and refresh the lock for the Db2 fork
+
 ## [1.22.0] - 2026-12-14
 
 ### 📚 Documentation
