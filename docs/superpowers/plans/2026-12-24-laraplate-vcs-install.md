@@ -28,6 +28,8 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 
 ## Open decisions for the maintainer
 
+Both settled on 2026-12-24: the releases go out under the plain AGPL, the permission follows in a later release; the release commits are pushed to `master` directly.
+
 1. **Release before the legal review.** The spec ("Releases", decision 1) ships the major release that carries the rename together with the licence permission, after the review. The maintainer asked on 2026-12-24 to publish the releases now. Task 3 runs only after the maintainer confirms that the releases go out under the plain AGPL, and that the permission follows in a later release. If not confirmed, Task 3 is dropped (`- [-]`) and Task 4 documents `dev-master` with `minimum-stability: dev` instead of tags.
 2. **Release pushes.** `scripts/version.sh` commits the version and the changelog on `master` and pushes them with the tag. Either the maintainer allows these pushes past the pull-request rule, or the tool runs with `--no-push` and each release commit goes through a pull request merged with a merge commit, then the tag is pushed.
 
@@ -76,10 +78,10 @@ module: core, cms, ai, erp, mes, sao, shop, crm
 **Interfaces:**
 - Produces: the constraints Task 3 releases: `getlaraplate/laracore` `^3.0`, `getlaraplate/laracrm` `^2.0`, `getlaraplate/laracms` `^2.0`, `getlaraplate/laraerp` `^4.0`, `getlaraplate/larasao` `^2.0`, wherever a module requires them today.
 
-- [ ] **Step 1: List every `getlaraplate/*` requirement** of the seven modules (`grep -n '"getlaraplate/' Modules/*/composer.json`) and write the new constraint next to each in the module's pull request description.
-- [ ] **Step 2: Change the constraints,** one commit per module: `build(<module>): require the new majors of the Laraplate modules`. Leave the `version` fields alone.
-- [ ] **Step 3: Accept that `ModuleManifestsAgreeTest` turns red on a host checkout of the module `master` branches** until Task 3 moves the versions: its "constrains each module requirement to the version checked out beside it" case reads the `version` fields. Run it after Task 3. Expected then: PASS.
-- [ ] **Step 4: Pull request per module** to `master`, merged with a merge commit, all seven before Task 3 starts.
+- [x] **Step 1: List every `getlaraplate/*` requirement** of the seven modules (`grep -n '"getlaraplate/' Modules/*/composer.json`) and write the new constraint next to each in the module's pull request description.
+- [x] **Step 2: Change the constraints,** one commit per module: `build(<module>): require the new majors of the Laraplate modules`. Leave the `version` fields alone. Done as `build: require the new majors of the Laraplate modules`, without the module scope.
+- [x] **Step 3: Accept that `ModuleManifestsAgreeTest` turns red on a host checkout of the module `master` branches** until Task 3 moves the versions: its "constrains each module requirement to the version checked out beside it" case reads the `version` fields. Run it after Task 3. Expected then: PASS. Ran after Task 3: 8 passed.
+- [x] **Step 4: Pull request per module** to `master`, merged with a merge commit, all seven before Task 3 starts. laraai#47, laracms#51, laracrm#12, laraerp#17, larames#18, larasao#25, larashop#21, merged on 2026-12-26.
 
 ### Task 3: The major releases
 
@@ -92,10 +94,10 @@ Runs only after open decisions 1 and 2 are settled.
 - Consumes: Task 2's constraints on every module `master`.
 - Produces: the tags Task 4 documents and Task 5 installs.
 
-- [ ] **Step 1: Prepare the release machine:** the stack checkout with its `laraplate` submodule and the module submodules initialised on `master`, clean trees, git-cliff installed at a pinned release, `jq`.
-- [ ] **Step 2: Dry run:** `scripts/version.sh --all --dry-run` from the stack root. Expected: the order Core, AI, CMS, CRM, ERP, MES, SAO, Shop, laraplate, and the versions of the Global Constraints. Read the `FEAT/FIX/!` and `NO-PR` columns; a different level stops the task until the maintainer rules.
-- [ ] **Step 3: Release** with `scripts/version.sh --all` (or with `--no-push` and pull requests, per decision 2). Never pass a level unless the dry run inferred a wrong one, and then say why.
-- [ ] **Step 4: Check** on GitHub that each repository has its tag on a commit of `master`, and that the host pointers on `master` reach the released module commits. Run `tests/Unit/ModuleManifestsAgreeTest.php`. Expected: PASS.
+- [x] **Step 1: Prepare the release machine:** the stack checkout with its `laraplate` submodule and the module submodules initialised on `master`, clean trees, git-cliff installed at a pinned release, `jq`. git-cliff 2.14.2. The stack's `laraplate` folder is an empty submodule, so `version.sh` ran with `VERSION_ROOT_DIR` on a folder linking to the host checkout; the host clone was unshallowed first, or its changelog would have been cut.
+- [x] **Step 2: Dry run:** `scripts/version.sh --all --dry-run` from the stack root. Expected: the order Core, AI, CMS, CRM, ERP, MES, SAO, Shop, laraplate, and the versions of the Global Constraints. Read the `FEAT/FIX/!` and `NO-PR` columns; a different level stops the task until the maintainer rules. Every level as expected but Shop, inferred v1.0.0 and set to v0.3.0 by the maintainer.
+- [x] **Step 3: Release** with `scripts/version.sh --all` (or with `--no-push` and pull requests, per decision 2). Never pass a level unless the dry run inferred a wrong one, and then say why. The first run released Core and stopped: its release commit reached `master`, and the session's proxy refused the tag push and the tag API (HTTP 403). The rest ran with `--no-push`; the release commits were pushed to `master` directly (decision 2) and the maintainer created the nine annotated tags locally on 2026-12-28. Core counted as already released, so its pointer was committed by hand as `feat(modules)!: bump Core v3.0.0`; `version.sh` committed the other seven. The app release changed the `version` in `composer.json`, so a following commit refreshes the `content-hash` of `composer.lock`, with no package change. The rebuilt changelogs of Core and ERP drop the headings of v1.58.8 and v1.14.8, versions that never had a tag; their entries stay.
+- [x] **Step 4: Check** on GitHub that each repository has its tag on a commit of `master`, and that the host pointers on `master` reach the released module commits. Run `tests/Unit/ModuleManifestsAgreeTest.php`. Expected: PASS. Each tag on its release commit; host pointers on `master` at the released commits.
 
 ### Task 4: The repositories block in the install guide
 
