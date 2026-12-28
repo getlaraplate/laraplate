@@ -63,6 +63,16 @@ php artisan db:seed
 php artisan module:seed --all
 ```
 
+This repository is the development and test host of the modules, not an installation. An application that runs
+Laraplate requires the packages and runs `php artisan laraplate:install`: see
+[Installing Laraplate](Modules/Core/docs/INSTALLING_LARAPLATE.md).
+
+To update the host, run `scripts/update_app.sh`. It stops if the host has uncommitted changes or cannot
+fast-forward, and pulls the host before the modules, because its `composer.json` and `config/` must match them. Then
+it puts every module on its branch and pulls it, runs `composer install` and `npm install` (or `update`, when asked),
+removes a cached configuration, and migrates and seeds the database. It never caches the configuration: the test
+suite refuses to run with one.
+
 ### Laraplate Modules
 
 -   ⚡ **Core**: main common boilerplate functionalities. About [Core Module](https://github.com/getlaraplate/laracore).
