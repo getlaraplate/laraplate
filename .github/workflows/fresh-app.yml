@@ -3,7 +3,8 @@ name: Fresh application
 # A stock Laravel 13 application requires Core and the seven modules from path repositories, copied into
 # vendor/getlaraplate/ as a consumer gets them, runs laraplate:install without interaction, and must pass
 # scripts/fresh-app/checks.php. Here on SQLite; engines.yml and db2-luw.yml build the same application on the other
-# database servers. The development host's own suite runs in laravel.yml.
+# database servers. A second job, on a push to master, builds it from the released packages on GitHub. The
+# development host's own suite runs in laravel.yml.
 
 on:
   push:
@@ -16,6 +17,29 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # A newer push to a branch cancels its older run; every run of master runs to the end, one per merge.
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
+  APP_ENV: testing
+  CACHE_STORE: array
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  SCOUT_DRIVER: collection
+  SCOUT_QUEUE: 'false'
+  MAIL_MAILER: array
+  PULSE_ENABLED: 'false'
+  TELESCOPE_ENABLED: 'false'
+  AI_EMBEDDINGS_ENABLED: 'false'
+  APP_MAINTENANCE_DRIVER: file
+  BCRYPT_ROUNDS: '4'
+  LOG_CHANNEL: 'null'
+  LOG_LEVEL: emergency
+  ELASTIC_HOST: http://127.0.0.1:9
+  REDIS_HOST: 127.0.0.1
+  REDIS_PORT: '9'
+  # The application's own database/database.sqlite, which create-project makes, but on existing-db, where
+  # DB_DATABASE names the host's file.
+  DB_CONNECTION: sqlite
 
 jobs:
   fresh-app:
@@ -41,29 +65,6 @@ jobs:
           - scenario: existing-db
             build_flags: --modules=cms,sao
             check_flags: --existing-db=$HOST_SNAPSHOT --modules=cms,sao
-
-    env:
-      # The non-database settings of db2-luw.yml: no Redis or Elasticsearch on the runner.
-      APP_ENV: testing
-      CACHE_STORE: array
-      SESSION_DRIVER: array
-      QUEUE_CONNECTION: sync
-      SCOUT_DRIVER: collection
-      SCOUT_QUEUE: 'false'
-      MAIL_MAILER: array
-      PULSE_ENABLED: 'false'
-      TELESCOPE_ENABLED: 'false'
-      AI_EMBEDDINGS_ENABLED: 'false'
-      APP_MAINTENANCE_DRIVER: file
-      BCRYPT_ROUNDS: '4'
-      LOG_CHANNEL: 'null'
-      LOG_LEVEL: emergency
-      ELASTIC_HOST: http://127.0.0.1:9
-      REDIS_HOST: 127.0.0.1
-      REDIS_PORT: '9'
-      # The application's own database/database.sqlite, which create-project makes, but on existing-db, where
-      # DB_DATABASE names the host's file.
-      DB_CONNECTION: sqlite
 
     steps:
     - uses: actions/checkout@v7
@@ -116,3 +117,42 @@ jobs:
         sed -i "s/'enabled' => true,/'enabled' => false,/" "$FRESH_APP/config/laraplate.php"
         grep -q "'enabled' => false," "$FRESH_APP/config/laraplate.php"
         php scripts/fresh-app/checks.php "$FRESH_APP" --panel-disabled
+
+  # The same application, built from the released packages on GitHub instead of from the checkout: what a user who
+  # follows the install guide gets. It runs only on a push to master, never on a pull request, because the packages
+  # it installs are the tags, and a pull request cannot change those.
+  fresh-app-vcs:
+    name: fresh-app (from GitHub)
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+      with:
+        php-version: '8.5'
+        extensions: intl, mbstring, pdo, pdo_sqlite, sqlite3, bcmath, gd, zip, curl, xml, json, redis, exif, sockets, pcntl, posix
+        tools: composer
+
+    - name: Composer cache directory
+      id: composer-cache
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-composer-fresh-app-vcs-${{ hashFiles('Modules/*/composer.json', 'scripts/fresh-app/build.sh') }}
+        restore-keys: ${{ runner.os }}-composer-fresh-app-vcs-
+
+    - name: Place the application outside the checkout
+      run: echo "FRESH_APP=$RUNNER_TEMP/fresh-app" >> "$GITHUB_ENV"
+
+    - name: Build the application from the GitHub repositories
+      run: bash scripts/fresh-app/build.sh "$FRESH_APP" --from=vcs
+
+    - name: Run the checks
+      run: php scripts/fresh-app/checks.php "$FRESH_APP" --all

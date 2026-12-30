@@ -235,6 +235,17 @@ it('builds the fresh application on SQLite in three scenarios, one on a database
         ->toContain('echo "DB_DATABASE=$RUNNER_TEMP/host.sqlite" >> "$GITHUB_ENV"');
 });
 
+it('installs from GitHub on a push to master and never on a pull request', function (): void {
+    $workflow = ci_workflows()['fresh-app.yml'];
+    $job = $workflow['jobs']['fresh-app-vcs'];
+    $runs = implode("\n", array_column($job['steps'], 'run'));
+
+    expect($job['if'])->toBe("\${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}")
+        ->and($runs)->toContain('bash scripts/fresh-app/build.sh "$FRESH_APP" --from=vcs')
+        ->toContain('php scripts/fresh-app/checks.php "$FRESH_APP" --all')
+        ->and(array_keys($workflow['on']))->toBe(['push', 'pull_request']);
+});
+
 it('checks the disabled panel even when the checks before it failed', function (): void {
     $steps = array_values(array_filter(
         ci_steps(ci_workflows()['fresh-app.yml']),

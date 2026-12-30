@@ -20,7 +20,7 @@ it('gives the composer config line of every module repository and of the Db2 for
     foreach ($this->packages as $package) {
         $short = mb_substr($package, mb_strlen('getlaraplate/'));
 
-        expect($this->guide)->toContain(sprintf('composer config repositories.%s vcs https://github.com/%s', $short, $package));
+        expect($this->guide)->toContain(sprintf('composer config repositories.%s \'{"type":"vcs","url":"https://github.com/%s","no-api":true}\'', $short, $package));
     }
 
     expect($this->guide)->toContain('https://github.com/swolley/laravel-db2');

@@ -24,7 +24,7 @@ To use Laraplate in your own Laravel 13 application, require Core and run its in
 ```sh
 composer config allow-plugins.php-http/discovery true
 composer config allow-plugins.wikimedia/composer-merge-plugin false
-composer config repositories.laracore vcs https://github.com/getlaraplate/laracore
+composer config repositories.laracore '{"type":"vcs","url":"https://github.com/getlaraplate/laracore","no-api":true}'
 composer require getlaraplate/laracore
 php artisan laraplate:install
 ```
