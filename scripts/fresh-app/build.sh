@@ -2,7 +2,7 @@
 #
 # fresh-app build: a stock Laravel 13 application with Laraplate installed from this checkout.
 #
-# Usage: scripts/fresh-app/build.sh <target-dir> [--own-user] [--modules=<list>]
+# Usage: scripts/fresh-app/build.sh <target-dir> [--own-user] [--modules=<list>] [--from=path|vcs]
 #
 # Creates the application in <target-dir>, which must not exist yet, adds one Composer path repository per
 # Modules/* of this checkout with "symlink": false, so every module is copied into vendor/getlaraplate/ as a
@@ -19,6 +19,11 @@
 #                     inserts two users with the same name, as an application that already has users would.
 # --modules=<list>    the modules laraplate:install is asked for, lowercase and comma-separated (default
 #                     ai,cms,crm,erp,mes,sao,shop). Every module is required all the same.
+# --from=path|vcs     where the modules come from (default path, the checkout). With vcs the build adds the
+#                     GitHub repository of each module with "no-api" (the lines the install guide gives: the GitHub
+#                     API allows 60 requests an hour without a token, fewer than the tags of eight repositories)
+#                     instead of the path repositories, and requires each at ^<major of the version its composer.json carries>
+#                     (^0.<minor> under 1.0), so what is installed is what was released, not the checkout.
 #
 # Then run: php scripts/fresh-app/checks.php <target-dir> [--own-user] [--modules=<list>] [--existing-db=<snapshot>]
 
@@ -28,15 +33,16 @@
 set -euo pipefail
 
 usage() {
-    echo "Usage: $0 <target-dir> [--own-user] [--modules=<list>]" >&2
+    echo "Usage: $0 <target-dir> [--own-user] [--modules=<list>] [--from=path|vcs]" >&2
     exit 2
 }
 
-[[ $# -ge 1 && $# -le 3 ]] || usage
+[[ $# -ge 1 && $# -le 4 ]] || usage
 
 target=$1
 own_user=false
 modules=ai,cms,crm,erp,mes,sao,shop
+from=path
 
 for option in "${@:2}"; do
     case $option in
@@ -45,6 +51,7 @@ for option in "${@:2}"; do
             modules=${option#--modules=}
             [[ $modules =~ ^[a-z]+(,[a-z]+)*$ ]] || usage
             ;;
+        --from=path | --from=vcs) from=${option#--from=} ;;
         *) usage ;;
     esac
 done
@@ -75,14 +82,35 @@ step "composer create-project laravel/laravel:^13 $target"
 composer create-project --no-interaction --no-progress --prefer-dist 'laravel/laravel:^13' "$target"
 cd "$target"
 
-step "Path repositories, copied into vendor/"
+# The constraint that takes the major of the version a module's composer.json carries: ^5 for v5.0.0, ^0.3 for v0.3.0.
+released_constraint() {
+    php -r '$version = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR)["version"] ?? "";
+        if (preg_match("/^v?(\d+)\.(\d+)/", $version, $parts) !== 1) { fwrite(STDERR, "$argv[2] has no released version in its composer.json.\n"); exit(1); }
+        echo $parts[1] === "0" ? "^0.{$parts[2]}" : "^{$parts[1]}";' "$1/composer.json" "$2"
+}
+
+if [[ $from == vcs ]]; then
+    step "GitHub repositories, as the install guide lists them"
+else
+    step "Path repositories, copied into vendor/"
+fi
+
 for module in "$root"/Modules/*/; do
     module=${module%/}
     package=$(php -r 'echo json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR)["name"];' "$module/composer.json")
-    composer config "repositories.${package#getlaraplate/}" \
-        "$(php -r 'require $argv[1]; echo FreshApp\path_repository($argv[2]);' "$support" "$module")"
-    packages+=("$package:@dev")
-    echo "  $package from $module"
+
+    if [[ $from == vcs ]]; then
+        constraint=$(released_constraint "$module" "$package")
+        composer config "repositories.${package#getlaraplate/}" \
+            "$(php -r 'echo json_encode(["type" => "vcs", "url" => $argv[1], "no-api" => true], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);' "https://github.com/$package")"
+        packages+=("$package:$constraint")
+        echo "  $package $constraint from https://github.com/$package"
+    else
+        composer config "repositories.${package#getlaraplate/}" \
+            "$(php -r 'require $argv[1]; echo FreshApp\path_repository($argv[2]);' "$support" "$module")"
+        packages+=("$package:@dev")
+        echo "  $package from $module"
+    fi
 done
 
 case $connection in

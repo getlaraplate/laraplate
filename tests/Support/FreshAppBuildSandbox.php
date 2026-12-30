@@ -33,14 +33,21 @@ final readonly class FreshAppBuildSandbox
 
         copy(base_path('composer.json'), $sandbox->checkout() . '/composer.json');
 
-        foreach (['Core' => 'getlaraplate/laracore', 'AI' => 'getlaraplate/laraai'] as $module => $package) {
-            File::ensureDirectoryExists($sandbox->checkout() . '/Modules/' . $module);
-            file_put_contents($sandbox->checkout() . '/Modules/' . $module . '/composer.json', json_encode(['name' => $package]));
-        }
+        $sandbox->addModule('Core', 'getlaraplate/laracore', 'v3.2.0');
+        $sandbox->addModule('AI', 'getlaraplate/laraai', 'v5.0.0');
 
         $sandbox->writeFakeComposer();
 
         return $sandbox;
+    }
+
+    /**
+     * Puts a module in the checkout's `Modules/`; a null version leaves the `version` field out of its `composer.json`.
+     */
+    public function addModule(string $directory, string $package, ?string $version): void
+    {
+        File::ensureDirectoryExists($this->checkout() . '/Modules/' . $directory);
+        file_put_contents($this->checkout() . '/Modules/' . $directory . '/composer.json', json_encode(array_filter(['name' => $package, 'version' => $version])));
     }
 
     /**

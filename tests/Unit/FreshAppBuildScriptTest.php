@@ -34,6 +34,32 @@ it('adds a path repository per module that keeps a directory name with a quote a
         ->toBe([['artisan', 'laraplate:install', '--no-interaction', '--modules=ai,cms,crm,erp,mes,sao,shop', '--migrate', '--patch-user']]);
 });
 
+it('adds a vcs repository without the GitHub API per module and requires the released majors with --from=vcs', function (): void {
+    $this->sandbox->addModule('Shop', 'getlaraplate/larashop', 'v0.3.0');
+
+    [$code, $output] = $this->sandbox->run(['--from=vcs']);
+
+    expect($code)->toBe(0, $output)
+        ->and(array_values(array_filter($this->sandbox->callsStartingWith(['composer', 'config']), static fn (array $call): bool => str_starts_with($call[2], 'repositories.'))))->toBe([
+            ['composer', 'config', 'repositories.laraai', '{"type":"vcs","url":"https://github.com/getlaraplate/laraai","no-api":true}'],
+            ['composer', 'config', 'repositories.laracore', '{"type":"vcs","url":"https://github.com/getlaraplate/laracore","no-api":true}'],
+            ['composer', 'config', 'repositories.larashop', '{"type":"vcs","url":"https://github.com/getlaraplate/larashop","no-api":true}'],
+        ])
+        ->and($this->sandbox->callsStartingWith(['composer', 'require']))
+        ->toBe([['composer', 'require', '--no-interaction', '--no-progress', 'getlaraplate/laraai:^5', 'getlaraplate/laracore:^3', 'getlaraplate/larashop:^0.3']])
+        ->and($output)->not->toContain('"type":"path"');
+});
+
+it('stops --from=vcs at a module that has no released version', function (): void {
+    $this->sandbox->addModule('Shop', 'getlaraplate/larashop', null);
+
+    [$code, $output] = $this->sandbox->run(['--from=vcs']);
+
+    expect($code)->not->toBe(0)
+        ->and($output)->toContain('getlaraplate/larashop')
+        ->and($this->sandbox->callsStartingWith(['composer', 'require']))->toBe([]);
+});
+
 it('asks the install for the modules given, requires every module all the same, and leaves the database alone', function (): void {
     $database = $this->sandbox->directory . '/host.sqlite';
     file_put_contents($database, 'host database');
@@ -59,6 +85,8 @@ it('refuses a malformed module list and unknown arguments', function (array $arg
     'a trailing comma' => [['--modules=cms,']],
     'the old existing-db flag' => [['--existing-db=/tmp/host.sqlite']],
     'an unknown flag' => [['--clean']],
+    'an unknown source' => [['--from=svn']],
+    'an empty source' => [['--from=']],
 ]);
 
 it('requires the Oracle driver of the host and declares the oracle connection in the application', function (): void {
