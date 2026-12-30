@@ -1,6 +1,6 @@
 # Tags in Core
 
-**Status:** Draft 2026-12-30, waiting for the maintainer's review (not built)
+**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved under their own file names (T9) (not built)
 
 **Date:** 2026-12-30
 
@@ -30,10 +30,16 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 - **T6. `core/tags` is the full list**, and the only place where tags are written. The limited form refuses the generic writes through the existing `RestrictsCrudWrites` contract: a rename or a delete there would change tags other modules use too. A tag attached to nothing appears only in `core/tags`.
 - **T7. The limit is not a permission.** It narrows a list. Who may read tags is still decided by `default.core_tags.select` and its ACLs, on both addresses.
 - **T8. Cache.** The limited form declares `core_taggables` as a dependency, so attaching or detaching a tag refreshes the `{module}/tags` lists. The full list does not depend on it.
-- **T9. Existing databases are migrated.** The CMS owns the old tables, so a CMS migration moves the data, and Core never names the CMS. It copies the rows keeping their ids, then drops the old tables. A copy, not a rename: a renamed table keeps the old index and key names, and an upgraded database would differ from a new one. On a new database it does nothing.
-- **T10. The same migration renames what the database stores about tags:** permissions, per-model settings, class names and table names in the history and the other morph columns, and the table prefix inside ACL filters. See the table below.
-- **T11. Old class names load for one major version** of the CMS, through an autoloader the CMS registers. They live outside `app/Models`: an alias there would be discovered by `models()` and make `tags` ambiguous.
-- **T12. The Filament page moves to `core/tags`.** `GET /app/core/tag-types` replaces `GET /app/cms/tag-types`; the old address answers the same for one major version.
+- **T9. The create migrations move, no table is renamed.** The three files go from the CMS to Core with the same file names, dates included, and leave the CMS:
+  - `2024_11_30_111403_create_tags_table.php`
+  - `2024_11_30_111405_create_taggables_table.php`
+  - `2025_01_17_232315_create_tags_translations_table.php`
+
+  Laravel records a migration by its file name, whatever module it comes from. An existing database has these three on record, so `migrate` will not run them again and the Core tables would never appear. The migration of T10 therefore runs them itself when it finds the old tables.
+- **T10. Existing databases are migrated.** The CMS owns the old tables, so a CMS migration moves the data, and Core never names the CMS. It creates the Core tables by running the three moved files, copies the rows keeping their ids, then drops the old tables. A copy, not a rename: a renamed table keeps the old index and key names, and an upgraded database would differ from a new one. On a new database it does nothing.
+- **T11. The same migration renames what the database stores about tags:** permissions, per-model settings, class names and table names in the history and the other morph columns, and the table prefix inside ACL filters. See the table below.
+- **T12. Old class names load for one major version** of the CMS, through an autoloader the CMS registers. They live outside `app/Models`: an alias there would be discovered by `models()` and make `tags` ambiguous.
+- **T13. The Filament page moves to `core/tags`.** `GET /app/core/tag-types` replaces `GET /app/cms/tag-types`; the old address answers the same for one major version.
 
 ## What the migration renames
 

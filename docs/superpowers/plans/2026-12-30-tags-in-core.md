@@ -13,13 +13,14 @@ created_on: 2026-12-30
 
 **Tech Stack:** PHP 8.5, Laravel 13, Filament 5, Pest. Modules: `Core`, `CMS`.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-tags-in-core-design.md` (T1 to T12).
+**Spec:** `docs/superpowers/specs/2026-12-30-tags-in-core-design.md` (T1 to T13).
 
 ## Global Constraints
 
 - Every PHP file starts with `declare(strict_types=1);`; explicit types, closure parameters included; braces on every control structure; `final`, `readonly`, `#[Override]` where siblings use them; type coverage stays at 100%, never widened to `mixed`.
 - Core stays generic: no CMS class or table name in `Modules/Core`, tests included.
 - Tables: `core_tags`, `core_tags_translations`, `core_taggables`, always through `CoreTables`. Morph index `core_taggables_morph_idx`.
+- No table is renamed. The three create migrations move from the CMS to Core with the same file names, dates included.
 - Behaviour of a tag does not change: one live tag per locale and slug, whatever its type.
 - Tests first, seen red for the right reason. `php artisan test --compact <path>` from `laraplate/`, never with a cached config. No class declared inside a test file. Pint on explicit files, from the `laraplate` root.
 - Commits in `Modules/Core` and `Modules/CMS`, one branch and one pull request each, never a direct commit to `master`; the maintainer merges. The two are merged and released together: between them the application has two models called `Tag`. No `Co-Authored-By` line. No version, changelog or tag by hand. Submodule pointers are left to the maintainer.
@@ -38,7 +39,7 @@ created_on: 2026-12-30
 
 **Files:**
 - Create: `Modules/Core/app/Models/Tag.php`, `app/Models/Translations/TagTranslation.php`, `app/Models/Pivot/Taggable.php`, `app/Contracts/Taggable.php`, `app/Helpers/HasTags.php`, `app/Services/TagTypeRegistry.php`, `app/Services/TagTypeDefinition.php`, `database/factories/TagFactory.php`
-- Create: `Modules/Core/database/migrations/2026_12_31_000001_create_tags_table.php`, `2026_12_31_000002_create_taggables_table.php`, `2026_12_31_000003_create_tags_translations_table.php`
+- Move from the CMS, same file names: `Modules/Core/database/migrations/2024_11_30_111403_create_tags_table.php`, `2024_11_30_111405_create_taggables_table.php`, `2025_01_17_232315_create_tags_translations_table.php`
 - Modify: `Modules/Core/app/Enums/CoreTables.php`, `app/Providers/CoreServiceProvider.php`, `tests/Unit/Architecture/PolymorphicColumnsAreClassifiedTest.php`, `tests/Integration/Architecture/PersonalColumnsAreClassifiedTest.php`
 - Create: `Modules/Core/stubs/App/Models/TaggedNote.php`, a taggable fixture in `App\Models` like the ones `tests/Support/AppDynamicEntities.php` uses, its table created by the tests
 - Test: `Modules/Core/tests/Feature/Tags/TagTest.php`, `TaggablePivotTest.php`, `HasTagsTest.php`, `tests/Unit/Services/TagTypeRegistryTest.php`
@@ -48,7 +49,7 @@ created_on: 2026-12-30
 
 - [ ] **Step 1: Failing tests.** Bring over the tag tests of the CMS that name no CMS model (`TagTest`, `TaggablePivotTest`, `HasTagsTest`, `TagTypeRegistryTest`), on the fixture model. Leave out the two that call `contents()`. Add `it('finds the contents of a tag from the tagged side')`: `Fixture::query()->whereHas('tags', …)` returns the tagged record only.
 - [ ] **Step 2: Run and see them fail.** Expected: FAIL, class not found.
-- [ ] **Step 3: Implement.** Copy the classes, change namespace and table enum, drop `contents()`. The migrations keep columns and keys of the CMS ones; `liveUniqueIndex()` on `(locale, slug)` and `fuzzyIndex()` on `name` included.
+- [ ] **Step 3: Implement.** Copy the classes, change namespace and table enum, drop `contents()`. The migrations keep file names, columns and keys of the CMS ones and change only the enum and the morph index name; `liveUniqueIndex()` on `(locale, slug)` and `fuzzyIndex()` on `name` included.
 - [ ] **Step 4: Classify the columns** in the two architecture tests: `create_taggables_table:taggable` names Core's `HasTags`; `core_tags_translations.name` takes the place of `cms_tags_translations.name`.
 - [ ] **Step 5: Run** the new tests and `Modules/Core/tests/Unit/Architecture`. Expected: PASS. Run the migrations on PostgreSQL too, up and down.
 - [ ] **Step 6: Commit** in `Modules/Core`: `feat(tags): tags, their types and the HasTags trait`.
@@ -98,7 +99,7 @@ created_on: 2026-12-30
 ### Task 4: The CMS uses the tags of Core
 
 **Files:**
-- Delete: the CMS classes moved in Tasks 1 and 3, `CMSTables::Tags`, `Taggables` and `TagsTranslations`, the three create migrations, the tests that moved
+- Delete: the CMS classes moved in Tasks 1 and 3, `CMSTables::Tags`, `Taggables` and `TagsTranslations`, the three create migrations (they live in Core now, under the same names), the tests that moved
 - Create: `Modules/CMS/app/Support/ClassesMovedToCore.php`
 - Modify: `Content`, `Category`, `Location`, `Contributor`, `TagTranslationObserver`, `ReindexTaggedContentsJob`, `TagCoOccurrenceService`, `CmsApplicationContentRetrievalProvider`, the tag and content importers, `TagUpserter`, `TagMatcher`, both seeders, `ContentFactory`, `CMSServiceProvider`, `routes/web.php`, `database/migrations/2026_12_19_100000_rename_stored_cms_class_names.php`
 - Test: `Modules/CMS/tests/Feature/Support/ClassesMovedToCoreTest.php`, `tests/Feature/Controllers/TagCrudApiTest.php`
@@ -125,6 +126,7 @@ created_on: 2026-12-30
 - Produces: `TagsToCoreMove::run(Connection $connection): void`.
 
 - [ ] **Step 1: Failing tests**, each on old tables created and filled by the test:
+  - `it('creates the tables of Core on a database that has the three create migrations on record')`.
   - `it('keeps tags, translations and links with their ids')`, a soft-deleted tag included; the old tables are gone.
   - `it('gives the next tag a free id')`.
   - `it('keeps the grants and the ACLs of every role')`: same permission ids, new names, no `cms_tags` name left; a role without `delete` is still refused.
@@ -136,7 +138,7 @@ created_on: 2026-12-30
   - `it('stops when both the old and the new tables hold tags')`.
   - `it('does nothing on a new database and on a second run')`.
 - [ ] **Step 2: Run and see them fail.** Expected: FAIL.
-- [ ] **Step 3: Implement**, in this order: return when `cms_tags` does not exist; check for both conflicts before any write; copy the three tables with `insertUsing()` on explicit columns, leaving generated ones out; `SequenceSync`; the renames of the spec's table; drop `cms_taggables`, `cms_tags_translations`, `cms_tags`. SQL Server needs `IDENTITY_INSERT` on around the copy of the two tables with an id. ACL filters are decoded and re-encoded, never edited as text. Flush the permission and settings caches at the end. `down()` does nothing and says so: going back means restoring the backup.
+- [ ] **Step 3: Implement**, in this order: return when `cms_tags` does not exist; check for both conflicts before any write; when `core_tags` does not exist, run `up()` of the three create migrations of Core, because `migrate` skips them on a database that has their names on record; copy the three tables with `insertUsing()` on explicit columns, leaving generated ones out; `SequenceSync`; the renames of the spec's table; drop `cms_taggables`, `cms_tags_translations`, `cms_tags`. SQL Server needs `IDENTITY_INSERT` on around the copy of the two tables with an id. ACL filters are decoded and re-encoded, never edited as text. Flush the permission and settings caches at the end. `down()` does nothing and says so: going back means restoring the backup.
 - [ ] **Step 4: Run** on SQLite and on PostgreSQL. Expected: PASS on both.
 - [ ] **Step 5: Run the upgrade once by hand** on a scratch PostgreSQL database: `master` of both modules, seed, switch to the branches, `migrate`, `permission:refresh`. Record here the count of tags, links and grants before and after.
 - [ ] **Step 6: Commit** in `Modules/CMS`: `feat(tags): move existing tags to the tables of Core`.
