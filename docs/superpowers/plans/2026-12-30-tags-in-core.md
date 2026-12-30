@@ -7,31 +7,30 @@ created_on: 2026-12-30
 
 > **For agentic workers:** execute task by task. Steps use checkbox (`- [ ]`) syntax; tick each step when it is done, in the same work block (`.ai/rules/plans.md`). A step deliberately not done is `- [-]` with its reason.
 
-**Goal:** Tags belong to Core, every module can use them, and an existing CMS database moves over with its links, grants and history.
+**Goal:** Tags belong to Core, and every module can use them.
 
-**Architecture:** The tag classes move to Core with their behaviour unchanged. `{module}/tags` keeps answering through one rule in the entity resolver: Core's `Tag`, limited to the tags of that module's records and closed to generic writes. The CMS keeps what is about contents, loads the old class names through its own autoloader, and owns the migration that moves the data.
+**Architecture:** The tag classes move to Core with their behaviour unchanged. `{module}/tags` keeps answering through one rule in the entity resolver: Core's `Tag`, limited to the tags of that module's records and closed to generic writes. The CMS keeps what is about contents and loads the old class names through its own autoloader.
 
 **Tech Stack:** PHP 8.5, Laravel 13, Filament 5, Pest. Modules: `Core`, `CMS`.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-tags-in-core-design.md` (T1 to T13).
+**Spec:** `docs/superpowers/specs/2026-12-30-tags-in-core-design.md` (T1 to T12).
 
 ## Global Constraints
 
 - Every PHP file starts with `declare(strict_types=1);`; explicit types, closure parameters included; braces on every control structure; `final`, `readonly`, `#[Override]` where siblings use them; type coverage stays at 100%, never widened to `mixed`.
 - Core stays generic: no CMS class or table name in `Modules/Core`, tests included.
 - Tables: `core_tags`, `core_tags_translations`, `core_taggables`, always through `CoreTables`. Morph index `core_taggables_morph_idx`.
-- The three create migrations move from the CMS to Core with the same file names, dates included, and create the `core_*` tables there. The `cms_*` tables are dropped after the copy.
+- The three create migrations move from the CMS to Core with the same file names, dates included, and create the `core_*` tables there. No migration renames, copies or drops anything: an existing database is built again with `migrate:fresh`.
 - Behaviour of a tag does not change: one live tag per locale and slug, whatever its type.
 - Tests first, seen red for the right reason. `php artisan test --compact <path>` from `laraplate/`, never with a cached config. No class declared inside a test file. Pint on explicit files, from the `laraplate` root.
 - Commits in `Modules/Core` and `Modules/CMS`, one branch and one pull request each, never a direct commit to `master`; the maintainer merges. The two are merged and released together: between them the application has two models called `Tag`. No `Co-Authored-By` line. No version, changelog or tag by hand. Submodule pointers are left to the maintainer.
 
 ## Review Focus
 
-1. After the migration, a role that could not read or delete tags still cannot: an unregistered permission counts as allowed, so one forgotten rename opens access.
-2. `permission:refresh` run before the migration must not cost any role its grants.
-3. A new tag after the migration must not reuse an id already taken (PostgreSQL and Oracle sequences).
-4. `cms/tags/{id}` for a tag used only by another module must answer 404, not the tag.
-5. An installation with Core and no CMS must migrate, seed and serve `core/tags`.
+1. After `permission:refresh`, a role without the grant on tags is refused: an unregistered permission counts as allowed, so `default.core_tags.*` must be registered.
+2. A new database has the three `core_*` tables and none of the three `cms_*` ones.
+3. `cms/tags/{id}` for a tag used only by another module must answer 404, not the tag.
+4. An installation with Core and no CMS must migrate, seed and serve `core/tags`.
 
 ---
 
@@ -108,49 +107,21 @@ created_on: 2026-12-30
 - Consumes: everything Tasks 1 to 3 produce.
 - Produces: `ClassesMovedToCore::MAP` (`array<string, class-string>`, old name to new) and `ClassesMovedToCore::register(): void`.
 
-- [ ] **Step 1: Failing tests.** `it('loads each moved class by its old name')` over the whole map: `Models\Tag`, `Models\Translations\TagTranslation`, `Models\Pivot\Taggable`, `Contracts\Taggable`, `Helpers\HasTags`, `Services\TagTypeRegistry`, `Services\TagTypeDefinition`. `it('discovers one Tag model')`: `models()` holds Core's `Tag` once and nothing from the old name. In `TagCrudApiTest`: `cms/tags` lists a tag of a content, does not list a tag of nothing, and refuses an insert; the old writes move to `core/tags`.
+- [ ] **Step 1: Failing tests.** `it('loads each moved class by its old name')` over the whole map: `Models\Tag`, `Models\Translations\TagTranslation`, `Models\Pivot\Taggable`, `Contracts\Taggable`, `Helpers\HasTags`, `Services\TagTypeRegistry`, `Services\TagTypeDefinition`. `it('discovers one Tag model')`: `models()` holds Core's `Tag` once and nothing from the old name. In `TagCrudApiTest`: `cms/tags` lists a tag of a content, does not list a tag of nothing, and refuses an insert; the old writes move to `core/tags`. `it('refuses a role without the grant on tags after a permission refresh')`. `it('has the tag tables of Core and none of the CMS')`.
 - [ ] **Step 2: Run and see them fail.** Expected: FAIL.
 - [ ] **Step 3: Switch the CMS over.** Register the map with `spl_autoload_register()` in `CMSServiceProvider::register()`, aliasing on first use. Keep registering the six types. Keep `GET /app/cms/tag-types`, served by Core's controller. The 2026-12-19 migration names `cms_taggables` as a string now, since the enum case is gone.
 - [ ] **Step 4: Search for leftovers:** `grep -rnE 'CMS\\+(Models\\+(Tag|Pivot\\+Taggable|Translations\\+TagTranslation)|Helpers\\+HasTags|Contracts\\+Taggable)|CMSTables::Tag|->contents\(\)' Modules/CMS`. Only the map and unrelated `contents()` relations remain.
 - [ ] **Step 5: Run** the CMS tests that name tags, then the whole CMS suite once. Expected: PASS.
 - [ ] **Step 6: Commit** in `Modules/CMS`: `refactor(tags)!: use the tags of Core`.
 
-### Task 5: Moving an existing database
-
-**Files:**
-- Create: `Modules/CMS/database/migrations/2026_12_31_100000_move_tags_to_core.php`, `Modules/CMS/app/Support/TagsToCoreMove.php`
-- Test: `Modules/CMS/tests/Feature/Migrations/MoveTagsToCoreTest.php`
-
-**Interfaces:**
-- Consumes: `CoreTables`, `Laraplate\Core\Database\Copy\SequenceSync::sync(string $table)`.
-- Produces: `TagsToCoreMove::run(Connection $connection): void`.
-
-- [ ] **Step 1: Failing tests**, each on old tables created and filled by the test:
-  - `it('creates the tables of Core on a database that has the three create migrations on record')`.
-  - `it('keeps tags, translations and links with their ids')`, a soft-deleted tag included; the old tables are gone.
-  - `it('gives the next tag a free id')`.
-  - `it('keeps the grants and the ACLs of every role')`: same permission ids, new names, no `cms_tags` name left; a role without `delete` is still refused.
-  - `it('replaces permissions a refresh created too early')`: new names present and unused; the old ones keep their grants under the new name.
-  - `it('stops when a permission exists under both names and both are in use')`: throws, naming the permission; nothing is dropped.
-  - `it('keeps the per-model settings an administrator changed')`.
-  - `it('keeps the history of a tag readable')`: a version written under the old class is returned by the tag's history.
-  - `it('rewrites the table prefix in ACL filters')`: `cms_tags.type` becomes `core_tags.type`; `cms_contents.type` stays.
-  - `it('stops when both the old and the new tables hold tags')`.
-  - `it('does nothing on a new database and on a second run')`.
-- [ ] **Step 2: Run and see them fail.** Expected: FAIL.
-- [ ] **Step 3: Implement**, in this order: return when `cms_tags` does not exist; check for both conflicts before any write; when `core_tags` does not exist, run `up()` of the three create migrations of Core, because `migrate` skips them on a database that has their names on record; copy the three tables with `insertUsing()` on explicit columns, leaving generated ones out; `SequenceSync`; the renames of the spec's table; drop `cms_taggables`, `cms_tags_translations`, `cms_tags`. SQL Server needs `IDENTITY_INSERT` on around the copy of the two tables with an id. ACL filters are decoded and re-encoded, never edited as text. Flush the permission and settings caches at the end. `down()` does nothing and says so: going back means restoring the backup.
-- [ ] **Step 4: Run** on SQLite and on PostgreSQL. Expected: PASS on both.
-- [ ] **Step 5: Run the upgrade once by hand** on a scratch PostgreSQL database: `master` of both modules, seed, switch to the branches, `migrate`, `permission:refresh`. Record here the count of tags, links and grants before and after.
-- [ ] **Step 6: Commit** in `Modules/CMS`: `feat(tags): move existing tags to the tables of Core`.
-
-### Task 6: Documentation and gates
+### Task 5: Documentation and gates
 
 **Files:**
 - Create: `Modules/Core/docs/UPGRADING_TAGS_TO_CORE.md`
 - Modify: `Modules/Core/docs/CRUD_SYSTEM.md`, `docs/rag/MODULE.md`, `docs/rag/API_ACCESS_CONTROL.md`, `docs/rag/CACHE_LABELS_DEVELOPER.md`, `docs/rag/GLOSSARY.md`; `Modules/CMS/README.md`, `docs/rag/MODULE.md`, `docs/GLOSSARY.md`, `docs/rag/GLOSSARY.md`; `laraplate/phpstan-baseline.neon`
 
 - [ ] **Step 1: Core docs:** how a model becomes taggable, how a module registers its types, what `{module}/tags` returns and refuses, and that the limit is not a permission.
-- [ ] **Step 2: Upgrade guide:** the order (maintenance, Core and CMS together, `migrate`, `permission:refresh`), the backup, what to search for in one's own code and ACLs (`contents`), where clients write now, when the old names go away.
+- [ ] **Step 2: Upgrade guide:** Core and CMS updated together, `migrate:fresh` with the seeders and why `migrate` alone does not create the tables, that existing tags and their grants are not carried over, what to search for in one's own code and ACLs (`contents`), where clients write now, when the old names go away.
 - [ ] **Step 3: CMS docs:** tags come from Core; what stays in the CMS.
 - [ ] **Step 4: Gates:** `composer test:type-coverage`, static analysis with the baseline entries of the moved files updated, `Modules/Core/tests/Integration/CoreRagModuleDocumentationTest.php`, both module suites.
 - [ ] **Step 5: Core alone:** install Core without the CMS in a fresh application (`scripts/fresh-app`), migrate, seed, and read `core/tags`. Record the result here.

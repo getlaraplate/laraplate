@@ -1,6 +1,6 @@
 # Tags in Core
 
-**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved under their own file names (T9) (not built)
+**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved under their own file names and no migration of existing data (T9, T10) (not built)
 
 **Date:** 2026-12-30
 
@@ -23,7 +23,7 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 ## Decision
 
 - **T1. Core owns tags.** `Tag`, `TagTranslation`, the `Taggable` pivot and contract, `HasTags`, `TagTypeRegistry`, `TagTypeDefinition`, `TagFactory`, the Filament resource and the tag types endpoint move to the matching Core namespaces. Behaviour stays the same, rules included: a tag is one per locale and slug, whatever its type.
-- **T2. Tables are `core_tags`, `core_tags_translations`, `core_taggables`**, with the same columns and keys. Index names follow the new table names. The morph index becomes `core_taggables_morph_idx`: the old name, `taggables_morph_idx`, has no table in it and would collide while both tables exist.
+- **T2. Tables are `core_tags`, `core_tags_translations`, `core_taggables`**, with the same columns and keys. Index names follow the new table names. The morph index becomes `core_taggables_morph_idx`: the old name, `taggables_morph_idx`, has no table in it.
 - **T3. `Tag::contents()` is removed, with no replacement.** Core cannot name `Content`, and a relation added from outside would be refused by `RelationGuard`. The contents of a tag are read from the other side: `Content::query()->whereHas('tags', …)`.
 - **T4. What stays in the CMS:** the co-occurrence graph and `cms/insights/graph/tags`, `TagTranslationObserver` with `ReindexTaggedContentsJob`, the importers, the six registered types with their labels, and `select/cms/tags/{value}/{entity}`.
 - **T5. `{module}/tags` keeps answering.** When a module has no `Tag` of its own, `{module}/tags` resolves to Core's `Tag` limited to the tags attached to at least one record of that module's models. Those models are `models(onlyModule: $module, filter: …)` with `class_uses_trait($class, HasTags::class)`, compared with `taggable_type` through `getMorphClass()`. A module with no such model answers 404, as today. The rule sits in the resolver, so list, detail, facets, aggregates and graph follow it with no route of their own. `App` counts as a module.
@@ -35,34 +35,16 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
   - `2024_11_30_111405_create_taggables_table.php`
   - `2025_01_17_232315_create_tags_translations_table.php`
 
-  Laravel records a migration by its file name, whatever module it comes from. An existing database has these three on record, so `migrate` will not run them again and the Core tables would never appear. The migration of T10 therefore runs them itself when it finds the old tables.
-- **T10. Existing databases are migrated.** The CMS owns the old tables, so a CMS migration moves the data, and Core never names the CMS. It creates the Core tables by running the three moved files, copies the rows keeping their ids, then drops the old tables. A copy, not a rename: a renamed table keeps the old index and key names, and an upgraded database would differ from a new one. On a new database it does nothing.
-- **T11. The same migration renames what the database stores about tags:** permissions, per-model settings, class names and table names in the history and the other morph columns, and the table prefix inside ACL filters. See the table below.
-- **T12. Old class names load for one major version** of the CMS, through an autoloader the CMS registers. They live outside `app/Models`: an alias there would be discovered by `models()` and make `tags` ambiguous.
-- **T13. The Filament page moves to `core/tags`.** `GET /app/core/tag-types` replaces `GET /app/cms/tag-types`; the old address answers the same for one major version.
-
-## What the migration renames
-
-| Where | From | To |
-|---|---|---|
-| `vend_permissions.name` | `default.cms_tags.*`, `default.cms_tags_translations.*` | `default.core_tags.*`, `default.core_tags_translations.*` |
-| `core_settings.name` | `{capability}.cms_tags`, `.cms_tags_translations`, `.cms_taggables` | `{capability}.core_…` |
-| `core_versions` | `versionable_type`, `table_ref` | new class, new table |
-| `core_versions_sets` | `root_type`, `root_table_ref` | new class, new table |
-| `core_versions_epochs` | `root_type`, `root_table` | new class, new table |
-| `core_record_origins`, `core_modifications`, `core_outbox_events` | `referable_type`, `modifiable_type`, `aggregate_type` | new class |
-| `core_acls.filters` | properties starting with `cms_tags.` | `core_tags.` |
-
-`core_taggables.taggable_type` names the tagged record, not the tag, and does not change.
-
-A permission row is renamed, never recreated: grants and ACLs point at its id. If the new name exists already because `permission:refresh` ran first, the migration removes the new row when it has no grant and no ACL, and otherwise stops and names it. It never leaves an old name behind, because the next refresh would delete it with its grants.
+- **T10. No migration renames, copies or drops anything.** The CMS simply no longer creates its three tables. A database that already has them is built again with `migrate:fresh` and the seeders. Running `migrate` on it is not enough: Laravel records a migration by its file name, so it takes the three moved files as already run and never creates the `core_*` tables.
+- **T11. Old class names load for one major version** of the CMS, through an autoloader the CMS registers. They live outside `app/Models`: an alias there would be discovered by `models()` and make `tags` ambiguous.
+- **T12. The Filament page moves to `core/tags`.** `GET /app/core/tag-types` replaces `GET /app/cms/tag-types`; the old address answers the same for one major version.
 
 ## What breaks
 
 - **CMS code outside this repository** that calls `$tag->contents()`, or an ACL whose filter names the `contents` relation of a tag. Such a filter fails closed. The upgrade guide says how to find both.
 - **Clients that write through `cms/tags`** must write to `core/tags`. The public API and the frontend are in this group. Reads keep working.
 - **Direct SQL** on the three old tables.
-- **Order of the upgrade:** maintenance, new code of Core and CMS together, `migrate`, then `permission:refresh`.
+- **Existing databases.** Tags, their links, and the grants, ACLs, settings and history that name `cms_tags` are not carried over. Whoever needs them exports and imports them.
 
 ## Out of scope
 
@@ -74,7 +56,7 @@ A permission row is renamed, never recreated: grants and ACLs point at its id. I
 
 Core, without the CMS installed: the tag model, the trait, the registry and the Filament page, with the tests that move from the CMS. `{module}/tags` returns only the tags of that module's records; a module with no tagged model gets 404; a module with its own `Tag` gets its own; writes are refused there and accepted on `core/tags`; the list changes when a tag is attached, with the response cache on; the caller's ACL applies on both addresses.
 
-CMS: its tests keep passing with the new imports. The migration runs on a database with the old tables and keeps ids, links, grants, ACLs, settings and history, on SQLite and PostgreSQL. A second run changes nothing. A caller without the grant is refused before and after.
+CMS: its tests keep passing with the new imports. On a new database `migrate` creates the three `core_*` tables and no `cms_tags*` or `cms_taggables` table, on SQLite and PostgreSQL. A role without the grant on tags is refused.
 
 ## Documentation
 
