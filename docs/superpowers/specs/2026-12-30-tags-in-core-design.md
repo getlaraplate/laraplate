@@ -30,7 +30,7 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 - **T6. `core/tags` is the full list**, and the only place where tags are written. The limited form refuses the generic writes through the existing `RestrictsCrudWrites` contract: a rename or a delete there would change tags other modules use too. A tag attached to nothing appears only in `core/tags`.
 - **T7. The limit is not a permission.** It narrows a list. Who may read tags is still decided by `default.core_tags.select` and its ACLs, on both addresses.
 - **T8. Cache.** The limited form declares `core_taggables` as a dependency, so attaching or detaching a tag refreshes the `{module}/tags` lists. The full list does not depend on it.
-- **T9. The create migrations move, no table is renamed.** The three files go from the CMS to Core with the same file names, dates included, and leave the CMS:
+- **T9. The create migrations move and create the `core_*` tables.** The three files go from the CMS to Core with the same file names, dates included, and leave the CMS. Inside Core they create the tables of T2:
   - `2024_11_30_111403_create_tags_table.php`
   - `2024_11_30_111405_create_taggables_table.php`
   - `2025_01_17_232315_create_tags_translations_table.php`

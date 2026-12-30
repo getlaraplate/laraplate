@@ -20,7 +20,7 @@ created_on: 2026-12-30
 - Every PHP file starts with `declare(strict_types=1);`; explicit types, closure parameters included; braces on every control structure; `final`, `readonly`, `#[Override]` where siblings use them; type coverage stays at 100%, never widened to `mixed`.
 - Core stays generic: no CMS class or table name in `Modules/Core`, tests included.
 - Tables: `core_tags`, `core_tags_translations`, `core_taggables`, always through `CoreTables`. Morph index `core_taggables_morph_idx`.
-- No table is renamed. The three create migrations move from the CMS to Core with the same file names, dates included.
+- The three create migrations move from the CMS to Core with the same file names, dates included, and create the `core_*` tables there. The `cms_*` tables are dropped after the copy.
 - Behaviour of a tag does not change: one live tag per locale and slug, whatever its type.
 - Tests first, seen red for the right reason. `php artisan test --compact <path>` from `laraplate/`, never with a cached config. No class declared inside a test file. Pint on explicit files, from the `laraplate` root.
 - Commits in `Modules/Core` and `Modules/CMS`, one branch and one pull request each, never a direct commit to `master`; the maintainer merges. The two are merged and released together: between them the application has two models called `Tag`. No `Co-Authored-By` line. No version, changelog or tag by hand. Submodule pointers are left to the maintainer.
