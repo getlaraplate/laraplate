@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core, cms, ai, erp, mes, sao, shop, crm
 ---
 # Laraplate installable from its Git repositories. Implementation Plan
@@ -134,6 +134,29 @@ Runs only after open decisions 1 and 2 are settled.
 
 ### Task 6: Close the plan
 
-- [ ] **Step 1:** Tick every box, or mark it `- [-]` with its reason.
-- [ ] **Step 2:** Add `## Delivery status (<date>)` with the releases cut, the decisions taken and a `**Documented in:**` line naming `Modules/Core/docs/INSTALLING_LARAPLATE.md` and `Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md`; set `status: completed`.
-- [ ] **Step 3:** Run `tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php`. Expected: the plan reads as completed.
+- [x] **Step 1:** Tick every box, or mark it `- [-]` with its reason.
+- [x] **Step 2:** Add `## Delivery status (<date>)` with the releases cut, the decisions taken and a `**Documented in:**` line naming `Modules/Core/docs/INSTALLING_LARAPLATE.md` and `Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md`; set `status: completed`.
+- [x] **Step 3:** Run `tests/Unit/ClosedPlansPointToDocumentationTest.php` and `php scripts/plan-status.php`. Expected: the plan reads as completed.
+
+## Delivery status (2026-12-30): shipped and merged
+
+An external Laravel 13 application installs Laraplate from the GitHub repositories, without Packagist: it adds the repositories, runs `composer require getlaraplate/laracore` and `php artisan laraplate:install`. A fresh application built that way from the released tags passed `scripts/fresh-app/checks.php --all` (7 of 7) on 2026-12-30, with Core v3.2.0.
+
+**Documented in:** `Modules/Core/docs/INSTALLING_LARAPLATE.md` ("The repositories to add"), `Modules/Core/docs/rag/INSTALL_COMMAND_DEVELOPER.md` ("Known behaviours"), and the install section of the host `README.md`.
+
+What was delivered, by task:
+
+- Task 1: the install stops before `composer require` when Composer cannot find a chosen module, names it and prints the `composer config` lines for the catalog packages that are not installed (laracore#129, laraplate#149). A "not found" that comes with "could not be fully loaded" (Composer offline) keeps Composer's own error.
+- Task 2: the inter-module constraints moved to the new majors before the releases (laraai#47, laracms#51, laracrm#12, laraerp#17, larames#18, larasao#25, larashop#21).
+- Task 3: the major releases went out on 2026-12-28: Core v3.0.0, AI v5.0.0, CMS v2.0.0, CRM v2.0.0, ERP v4.0.0, MES v2.0.0, SAO v2.0.0, Shop v0.3.0, laraplate v2.0.0. Later releases do not follow this plan: since 2026-12-29 module tags come from Actions after a release pull request, and the host is not versioned (Core's version is Laraplate's).
+- Task 4: the guide lists the repositories, a table of what each module needs derived from the manifests, the stability and the Packagist note (laracore#131, laraplate#151).
+- Task 5: `build.sh --from=vcs` and the job `fresh-app-vcs` (laraplate#152).
+
+Decisions and divergences:
+
+- Open decision 1 (releases under the plain AGPL, the permission in a later release) and 2 (release commits pushed to `master` directly) were settled on 2026-12-24 and applied in Task 3. Decision 2 no longer describes the release flow.
+- The repositories are added with `"no-api": true`, not with `composer config repositories.<name> vcs <url>` as the plan wrote. Without it Composer asks the GitHub API for every tag and stops at the 60 calls an hour an unauthenticated client has: found by the first run of Task 5's proof, fixed in laracore#132 and in `build.sh`.
+- The two install cases of Task 1 sit in `ModuleChoiceTest.php`, next to the other cases that run the real `ComposerModuleDependencies`.
+- `fresh-app-vcs` runs only on a push to `master`, with no weekly schedule and no `workflow_dispatch`: `CiWorkflowsTest` pins the triggers of every workflow to `push` and `pull_request`. A tag that breaks the install shows only at the next push to `master`.
+- Task 5's proof expected v3.0.0 from `composer show`; the latest tag was v3.2.0.
+- Not done, and not part of this plan: publishing on Packagist (phase 4, after the legal review). The repositories section of the guide and the lines of the install command go away then.
