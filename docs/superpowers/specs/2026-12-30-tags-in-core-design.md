@@ -1,6 +1,6 @@
 # Tags in Core
 
-**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved under their own file names and no migration of existing data (T9, T10) (not built)
+**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved one minute later and no migration of existing data (T9, T10) (not built)
 
 **Date:** 2026-12-30
 
@@ -30,12 +30,13 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 - **T6. `core/tags` is the full list**, and the only place where tags are written. The limited form refuses the generic writes through the existing `RestrictsCrudWrites` contract: a rename or a delete there would change tags other modules use too. A tag attached to nothing appears only in `core/tags`.
 - **T7. The limit is not a permission.** It narrows a list. Who may read tags is still decided by `default.core_tags.select` and its ACLs, on both addresses.
 - **T8. Cache.** The limited form declares `core_taggables` as a dependency, so attaching or detaching a tag refreshes the `{module}/tags` lists. The full list does not depend on it.
-- **T9. The create migrations move and create the `core_*` tables.** The three files go from the CMS to Core with the same file names, dates included, and leave the CMS. Inside Core they create the tables of T2:
-  - `2024_11_30_111403_create_tags_table.php`
-  - `2024_11_30_111405_create_taggables_table.php`
-  - `2025_01_17_232315_create_tags_translations_table.php`
+- **T9. The create migrations move and create the `core_*` tables.** The three files go from the CMS to Core and leave the CMS, each dated one minute later. Inside Core they create the tables of T2:
+  - `2024_11_30_111503_create_tags_table.php`
+  - `2024_11_30_111505_create_taggables_table.php`
+  - `2025_01_17_232415_create_tags_translations_table.php`
 
-- **T10. No migration renames, copies or drops anything.** The CMS simply no longer creates its three tables. A database that already has them is built again with `migrate:fresh` and the seeders. Running `migrate` on it is not enough: Laravel records a migration by its file name, so it takes the three moved files as already run and never creates the `core_*` tables.
+  Laravel records a migration by its file name, whatever module it comes from. Under the old names an existing database would take them as already run and never create the tables; the new dates make `migrate` run them.
+- **T10. No migration renames, copies or drops anything.** On an existing database `migrate` creates the `core_*` tables empty, and the three old CMS tables stay where they are, no longer used. `permission:refresh` follows at once: until it has run, the new permissions are not registered and count as allowed.
 - **T11. Old class names load for one major version** of the CMS, through an autoloader the CMS registers. They live outside `app/Models`: an alias there would be discovered by `models()` and make `tags` ambiguous.
 - **T12. The Filament page moves to `core/tags`.** `GET /app/core/tag-types` replaces `GET /app/cms/tag-types`; the old address answers the same for one major version.
 
@@ -44,7 +45,7 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 - **CMS code outside this repository** that calls `$tag->contents()`, or an ACL whose filter names the `contents` relation of a tag. Such a filter fails closed. The upgrade guide says how to find both.
 - **Clients that write through `cms/tags`** must write to `core/tags`. The public API and the frontend are in this group. Reads keep working.
 - **Direct SQL** on the three old tables.
-- **Existing databases.** Tags, their links, and the grants, ACLs, settings and history that name `cms_tags` are not carried over. Whoever needs them exports and imports them.
+- **Existing databases.** Tags and their links stay in the old tables and do not appear in the application. Grants, ACLs, settings and history that name `cms_tags` do not pass to the new names: roles get their grants on tags again. The old tables are dropped by hand, when nobody needs them any more.
 
 ## Out of scope
 
@@ -56,7 +57,7 @@ Read in the code of Core and CMS on 2026-12-30; nothing was run.
 
 Core, without the CMS installed: the tag model, the trait, the registry and the Filament page, with the tests that move from the CMS. `{module}/tags` returns only the tags of that module's records; a module with no tagged model gets 404; a module with its own `Tag` gets its own; writes are refused there and accepted on `core/tags`; the list changes when a tag is attached, with the response cache on; the caller's ACL applies on both addresses.
 
-CMS: its tests keep passing with the new imports. On a new database `migrate` creates the three `core_*` tables and no `cms_tags*` or `cms_taggables` table, on SQLite and PostgreSQL. A role without the grant on tags is refused.
+CMS: its tests keep passing with the new imports. On a new database `migrate` creates the three `core_*` tables and no `cms_tags*` or `cms_taggables` table, on SQLite and PostgreSQL. On a database with the old migrations on record it creates the `core_*` tables and leaves the old ones untouched. A role without the grant on tags is refused.
 
 ## Documentation
 
