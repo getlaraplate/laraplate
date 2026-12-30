@@ -167,7 +167,9 @@ function rename_file(string $path, bool $dryRun): int
 function rename_walk(string $root, string $relative, bool $dryRun, bool $list = false): array
 {
     $totals = ['files' => 0, 'replacements' => 0, 'failures' => 0];
-    $entries = scandir($relative === '' ? $root : $root . '/' . $relative) ?: [];
+    $entries = scandir($relative === '' ? $root : $root . '/' . $relative, SCANDIR_SORT_NONE) ?: [];
+    // Byte order, so that the listing is the same on every machine: scandir() sorts by the locale's collation.
+    sort($entries, SORT_STRING);
 
     foreach ($entries as $entry) {
         if ($entry === '.' || $entry === '..') {

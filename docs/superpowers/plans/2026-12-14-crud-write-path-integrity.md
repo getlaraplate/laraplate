@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core, cms
 ---
 # CRUD Write Path Integrity Implementation Plan
@@ -125,12 +125,14 @@ Not built in this plan. Each becomes its own spec and plan when the maintainer p
 - [x] `ACL_SYSTEM.md`: `publish`, the relation node.
 - [x] `Modules/CMS/docs/rag/MODULE.md` and `Modules/Core/docs/rag/MODULE.md`: the behaviour that changed.
 - [x] Full runs of the touched areas, `pest --type-coverage --min=100`, Pint.
-- [-] Ask the maintainer whether to cut a release after reading the last tags and `scripts/version.sh <target> --dry-run`.
-- [-] Mark the plan `status: completed`, add the delivery status and the `**Documented in:**` line: after the three pull requests are merged.
+- [x] Ask the maintainer whether to cut a release after reading the last tags and `scripts/version.sh <target> --dry-run`.
+- [x] Mark the plan `status: completed`, add the delivery status and the `**Documented in:**` line: after the three pull requests are merged.
 
-## Delivery status (2026-12-14): implemented, pending merge
+## Delivery status (2026-12-14): implemented
 
-Built on branch `fix/crud-translations-and-guards` of `laracore` and `laracms`, and this plan and its specs on `docs/crud-integrity-plan` of `laraplate`. The plan stays `open` until the pull requests are merged and the release question is answered.
+**Documented in:** `Modules/Core/docs/CRUD_SYSTEM.md`, `Modules/Core/docs/ACL_SYSTEM.md`, `Modules/Core/docs/rag/MODULE.md`, `Modules/CMS/docs/rag/MODULE.md`
+
+Built on branch `fix/crud-translations-and-guards` of `laracore` and `laracms`, and this plan and its specs on `docs/crud-integrity-plan` of `laraplate`. Merged as `laracore#110`, `laracms#48` and `laraplate#128`; the Core part is released since `v2.10.0`.
 
 Divergences from the plan, each deliberate:
 
