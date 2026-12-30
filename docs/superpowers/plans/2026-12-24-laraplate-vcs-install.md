@@ -109,10 +109,10 @@ Runs only after open decisions 1 and 2 are settled.
 **Interfaces:**
 - Consumes: `Tests\Support\ModuleManifests` (the eight manifests), Task 1's command format, Task 3's tags.
 
-- [ ] **Step 1: Write the failing test** `InstallGuideRepositoriesTest`: the guide contains a `composer config repositories.<short> vcs https://github.com/<package>` line for each of the eight packages and the `swolley/laravel-db2` fork entry; its table gives, for each module, the packages it needs, computed from the manifests' `require` closure (MES: `larames`, `laraerp`, `laracrm`, `laracore`).
-- [ ] **Step 2: Run it.** Expected: FAIL.
-- [ ] **Step 3: Write the section.** The commands to copy, the table, and the stability: with the tags of Task 3, `minimum-stability` stays `stable`; without them (decision 1 not confirmed), `"minimum-stability": "dev", "prefer-stable": true` and `dev-master`. Say that the list goes away once the packages are on Packagist (phase 4).
-- [ ] **Step 4: Run the test.** Expected: PASS. Commit in Core and in the host: `docs(core): list the repositories an application adds before it requires Laraplate`.
+- [x] **Step 1: Write the failing test** `InstallGuideRepositoriesTest`: the guide contains a `composer config repositories.<short> vcs https://github.com/<package>` line for each of the eight packages and the `swolley/laravel-db2` fork entry; its table gives, for each module, the packages it needs, computed from the manifests' `require` closure (MES: `larames`, `laraerp`, `laracrm`, `laracore`).
+- [x] **Step 2: Run it.** Expected: FAIL.
+- [x] **Step 3: Write the section.** The commands to copy, the table, and the stability: with the tags of Task 3, `minimum-stability` stays `stable`; without them (decision 1 not confirmed), `"minimum-stability": "dev", "prefer-stable": true` and `dev-master`. Say that the list goes away once the packages are on Packagist (phase 4).
+- [x] **Step 4: Run the test.** Expected: PASS. Commit in Core and in the host: `docs(core): list the repositories an application adds before it requires Laraplate`. The README already gave `laraplate:install` as the way in, not `git clone`; it now has the `laracore` repository line. Tags exist, so the guide keeps `minimum-stability` at `stable`.
 
 ### Task 5: CI installs from GitHub
 
