@@ -1,5 +1,5 @@
 ---
-status: open
+status: completed
 module: core, cms
 created_on: 2026-12-30
 ---
@@ -120,10 +120,34 @@ created_on: 2026-12-30
 - Create: `Modules/Core/docs/UPGRADING_TAGS_TO_CORE.md`
 - Modify: `Modules/Core/docs/CRUD_SYSTEM.md`, `docs/rag/MODULE.md`, `docs/rag/API_ACCESS_CONTROL.md`, `docs/rag/CACHE_LABELS_DEVELOPER.md`, `docs/rag/GLOSSARY.md`; `Modules/CMS/README.md`, `docs/rag/MODULE.md`, `docs/GLOSSARY.md`, `docs/rag/GLOSSARY.md`; `laraplate/phpstan-baseline.neon`
 
-- [ ] **Step 1: Core docs:** how a model becomes taggable, how a module registers its types, what `{module}/tags` returns and refuses, and that the limit is not a permission.
-- [ ] **Step 2: Upgrade guide:** Core and CMS updated together, `migrate` and `permission:refresh` right after it, that existing tags stay in the old tables and grants on tags are given again, how to drop the old tables, what to search for in one's own code and ACLs (`contents`), where clients write now, when the old names go away.
-- [ ] **Step 3: CMS docs:** tags come from Core; what stays in the CMS.
-- [ ] **Step 4: Gates:** `composer test:type-coverage`, static analysis with the baseline entries of the moved files updated, `Modules/Core/tests/Integration/CoreRagModuleDocumentationTest.php`, both module suites.
-- [ ] **Step 5: Core alone:** install Core without the CMS in a fresh application (`scripts/fresh-app`), migrate, seed, and read `core/tags`. Record the result here.
-- [ ] **Step 6: Commit** in each repository: `docs(tags): tags belong to Core`.
-- [ ] **Step 7: Close the plan** with its delivery status and `**Documented in:**` line, then ask the maintainer about the releases. The CMS change is breaking and needs the Core release that has tags.
+- [x] **Step 1: Core docs:** how a model becomes taggable, how a module registers its types, what `{module}/tags` returns and refuses, and that the limit is not a permission.
+- [x] **Step 2: Upgrade guide:** Core and CMS updated together, `migrate` and `permission:refresh` right after it, that existing tags stay in the old tables and grants on tags are given again, how to drop the old tables, what to search for in one's own code and ACLs (`contents`), where clients write now, when the old names go away.
+- [x] **Step 3: CMS docs:** tags come from Core; what stays in the CMS.
+- [x] **Step 4: Gates:** `composer test:type-coverage`, static analysis with the baseline entries of the moved files updated, `Modules/Core/tests/Integration/CoreRagModuleDocumentationTest.php`, both module suites.
+- [-] **Step 5: Core alone:** install Core without the CMS in a fresh application (`scripts/fresh-app`), migrate, seed, and read `core/tags`. Record the result here. — `scripts/fresh-app` was not run: it needs the network, which was off. In its place: a copy of the development host with only Core in `Modules/`, migrated and seeded on SQLite and PostgreSQL 17; `core/tags` answers 200 to a superadmin, an admin and a role with `select`, 403 to a role without it, 401 to a guest; `cms/tags` is 404 and `core/tag-types` an empty list.
+- [x] **Step 6: Commit** in each repository: `docs(tags): tags belong to Core`.
+- [x] **Step 7: Close the plan** with its delivery status and `**Documented in:**` line, then ask the maintainer about the releases. The CMS change is breaking and needs the Core release that has tags. (Closed; the question about the releases is still to be put to the maintainer, see the delivery status.)
+
+## Delivery status (2026-12-31): built on branches, not merged or released
+
+Tags belong to Core: model, translations, pivot, `HasTags`, type registry, factory, page and types endpoint. `{module}/tags` lists the tags of that module's records and refuses writes. The CMS uses Core's classes and still answers to their old names. The work is on `feat/tags` in Core, `feat/tags-from-core` in the CMS and `docs/tags-in-core` in the host, one pull request each.
+
+**Documented in:** `Modules/Core/docs/rag/MODULE.md` (*Tags*), `Modules/Core/docs/CRUD_SYSTEM.md` (*The tags of one module*), `Modules/Core/docs/UPGRADING_TAGS_TO_CORE.md`, `Modules/CMS/docs/rag/MODULE.md` (what stays in the CMS).
+
+Still open, for the maintainer:
+
+- The releases. Core and the CMS go out together; the CMS change is breaking, and its `composer.json` must ask for the Core release that has tags.
+- The submodule pointers of Core and the CMS move with the host's pull request: the baseline names files the pinned commits do not have.
+- Two small data migrations would shorten the upgrade: one that starts the new ids after the old ones, one that renames the permissions and the filters of the ACLs before `permission:refresh`. T10 says no migration, so neither was built, and the guide has the steps by hand.
+
+Divergences from this plan and its spec:
+
+- Task 4: the seven old names are loaded when the CMS registers, not on first use. A type declaration and `instanceof` load nothing, so a constructor asking for the old registry refused the one of Core. The container knows the seven names too.
+- Task 2: an entity that does not resolve answers 404 for every entity, not only tags. T5 says "404, as today", but it was a 500.
+- Task 2: `withdraw` joined the generic writes a model can refuse; the tags of a module refuse it.
+- Task 2: the limit sits in `newQueryWithoutScopes()`, which `newQuery()` goes through. The taggable models of a module are found with `class_module()` compared without case, not with `models(onlyModule: …)`, which only capitalises the first letter (`cms` gives `Cms`).
+- Task 2: `Tag` declares its cache dependency but does not use `HasCache`, as in the CMS. The cache test of the brief was renamed after what it checks.
+- Tasks 1 and 3 are not a pure move: `TagFactory` looked for uniqueness on a column that does not exist, and the search of the page by name, slug or id was an SQL error. Both are fixed in Core's copy.
+- Task 4: the CMS graph provider also serves the tag nodes of Core. Their ids are `core:tags:ID`.
+- Task 5: the upgrade guide holds more than Step 2 lists. It runs the seeder of Core too, because without the settings of `core_tags` tags get no version history. The `system` role, permissions of single users, ACLs and API tokens are given again by hand. It has a statement that starts the new ids after the old ones, tried on PostgreSQL and SQLite, not on MySQL and MariaDB.
+- Task 5: type coverage is 100%. Core's suite has 4 failures and the CMS's 36, all older than this plan. The static analysis of the whole host is not green: 1568 errors outside the baseline before and after.

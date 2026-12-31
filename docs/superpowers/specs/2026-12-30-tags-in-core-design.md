@@ -1,6 +1,6 @@
 # Tags in Core
 
-**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved one minute later and no migration of existing data (T9, T10) (not built)
+**Status:** Approved 2026-12-30 by the maintainer, with the create migrations moved one minute later and no migration of existing data (T9, T10); built 2026-12-31, see the plan's delivery status
 
 **Date:** 2026-12-30
 
