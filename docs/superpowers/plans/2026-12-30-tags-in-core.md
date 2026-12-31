@@ -62,7 +62,7 @@ created_on: 2026-12-30
 **Interfaces:**
 - Produces: `Tag::taggableClassesOf(string $module): array` (`list<class-string<Model>>`), static; `Tag::limitedToModule(string $module): static`; `Tag` implements `RestrictsCrudWrites` and `IDeclaresCacheDependencies`.
 
-- [ ] **Step 1: Failing tests** in `ModuleTagsTest`, with the fixture model discovered through `HelpersCache::setModels()` and module `app`:
+- [x] **Step 1: Failing tests** in `ModuleTagsTest`, with the fixture model discovered through `HelpersCache::setModels()` and module `app`:
   - `it('lists only the tags attached to the records of the module')`: two tags, one attached; `app/tags` returns one, `core/tags` returns both.
   - `it('does not show the detail of a tag the module does not use')`: 404.
   - `it('answers 404 for a module with no taggable model')`.
@@ -71,12 +71,12 @@ created_on: 2026-12-30
   - `it('applies the ACL of the caller on both addresses')`: an ACL on `type` hides the same tag from `app/tags` and `core/tags`.
   - `it('refuses a caller without the select permission on both addresses')`, with the permission registered.
   - `it('refreshes the cached list of the module when a tag is attached or detached')`, response cache on.
-- [ ] **Step 2: Failing test** in `DynamicEntityTest`: `it('prefers the Tag a module owns over the one of Core')`.
-- [ ] **Step 3: Run and see them fail.** Expected: FAIL.
-- [ ] **Step 4: Implement the rule.** `tryResolveModel()` returns `Tag::class` when a module was given, no model matched, the entity is `tag` or `tags`, and `taggableClassesOf($module)` is not empty. `DynamicEntityService::resolve()` then returns `limitedToModule($module)`, unless the module is Core. No other caller changes.
-- [ ] **Step 5: Implement the limit.** `limitedToModule()` keeps the morph classes on the instance. `newQuery()` adds `whereIn` on the key with a subquery on `core_taggables` when the limit is set. Hydrated tags do not carry it. `deniedCrudWrites()` returns every generic write when limited and none otherwise; `cacheDependencyTables()` returns `core_taggables` when limited and nothing otherwise.
-- [ ] **Step 6: Run** both files, then `Modules/Core/tests/Feature/Crud`. Expected: PASS.
-- [ ] **Step 7: Commit** in `Modules/Core`: `feat(tags): the tags of one module at {module}/tags`.
+- [x] **Step 2: Failing test** in `DynamicEntityTest`: `it('prefers the Tag a module owns over the one of Core')`.
+- [x] **Step 3: Run and see them fail.** Expected: FAIL.
+- [x] **Step 4: Implement the rule.** `tryResolveModel()` returns `Tag::class` when a module was given, no model matched, the entity is `tag` or `tags`, and `taggableClassesOf($module)` is not empty. `DynamicEntityService::resolve()` then returns `limitedToModule($module)`, unless the module is Core. No other caller changes.
+- [x] **Step 5: Implement the limit.** `limitedToModule()` keeps the morph classes on the instance. `newQuery()` adds `whereIn` on the key with a subquery on `core_taggables` when the limit is set. Hydrated tags do not carry it. `deniedCrudWrites()` returns every generic write when limited and none otherwise; `cacheDependencyTables()` returns `core_taggables` when limited and nothing otherwise.
+- [x] **Step 6: Run** both files, then `Modules/Core/tests/Feature/Crud`. Expected: PASS.
+- [x] **Step 7: Commit** in `Modules/Core`: `feat(tags): the tags of one module at {module}/tags`.
 
 ### Task 3: The page and the types endpoint
 
