@@ -1183,60 +1183,6 @@ parameters:
 			path: Modules/CMS/app/Models/Location.php
 
 		-
-			rawMessage: 'Method Laraplate\CMS\Models\Pivot\Taggable::tag() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel'
-			identifier: missingType.generics
-			count: 1
-			path: Modules/CMS/app/Models/Pivot/Taggable.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Pivot\Taggable::taggable() return type with generic class Illuminate\Database\Eloquent\Relations\MorphTo does not specify its types: TRelatedModel, TDeclaringModel'
-			identifier: missingType.generics
-			count: 1
-			path: Modules/CMS/app/Models/Pivot/Taggable.php
-
-		-
-			rawMessage: 'Class Laraplate\CMS\Models\Tag uses generic trait Laraplate\Core\Models\Concerns\HasTranslations but does not specify its types: TModel, TTranslationModel'
-			identifier: missingType.generics
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Generic type Illuminate\Database\Eloquent\Relations\HasOne<Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated> in PHPDoc tag @return does not specify all template types of class Illuminate\Database\Eloquent\Relations\HasOne: TRelatedModel, TDeclaringModel'
-			identifier: generics.lessTypes
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Tag::getDefaultTranslation() should return (Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated)|null but returns Illuminate\Database\Eloquent\Model|null.'
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Tag::getTranslation() should return (Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated)|null but returns Illuminate\Database\Eloquent\Model|null.'
-			identifier: return.type
-			count: 2
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Tag::getTranslationModelClass() should return class-string<Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated> but returns class-string<Laraplate\Core\Services\Translation\Definitions\ITranslated>.'
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Tag::setAttribute() should return $this(Laraplate\CMS\Models\Tag) but returns mixed.'
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Tag::translation() should return Illuminate\Database\Eloquent\Relations\HasOne<Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated> but returns Illuminate\Database\Eloquent\Relations\HasOne<Illuminate\Database\Eloquent\Model&Laraplate\Core\Services\Translation\Definitions\ITranslated, $this(Laraplate\CMS\Models\Tag)>.'
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Tag.php
-
-		-
 			rawMessage: Anonymous function should return string|null but returns mixed.
 			identifier: return.type
 			count: 1
@@ -1307,42 +1253,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: Modules/CMS/app/Models/Translations/ContributorTranslation.php
-
-		-
-			rawMessage: Anonymous function should return string|null but returns mixed.
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
-
-		-
-			rawMessage: Cannot cast mixed to string.
-			identifier: cast.string
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Translations\TagTranslation::generateSlug() should return string but returns mixed.'
-			identifier: return.type
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Translations\TagTranslation::slug() return type with generic class Illuminate\Database\Eloquent\Casts\Attribute does not specify its types: TGet, TSet'
-			identifier: missingType.generics
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Models\Translations\TagTranslation::slugValues() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
-
-		-
-			rawMessage: 'Parameter #1 $callback of function call_user_func expects callable(): mixed, mixed given.'
-			identifier: argument.type
-			count: 1
-			path: Modules/CMS/app/Models/Translations/TagTranslation.php
 
 		-
 			rawMessage: Variable $content in PHPDoc tag @var does not exist.
@@ -1531,42 +1441,6 @@ parameters:
 			path: Modules/CMS/database/factories/LocationFactory.php
 
 		-
-			rawMessage: Binary operation "." between array|string and '_' results in an error.
-			identifier: binaryOp.invalid
-			count: 1
-			path: Modules/CMS/database/factories/TagFactory.php
-
-		-
-			rawMessage: 'Method Laraplate\CMS\Database\Factories\TagFactory::definitionsArray() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: Modules/CMS/database/factories/TagFactory.php
-
-		-
-			rawMessage: PHPDoc tag @extends contains generic type Laraplate\Core\Overrides\Factory<Laraplate\CMS\Models\Tag> but class Laraplate\Core\Overrides\Factory is not generic.
-			identifier: generics.notGeneric
-			count: 1
-			path: Modules/CMS/database/factories/TagFactory.php
-
-		-
-			rawMessage: 'Parameter #2 $arrays of function array_diff expects an array of values castable to string, array<mixed> given.'
-			identifier: argument.type
-			count: 1
-			path: Modules/CMS/database/factories/TagFactory.php
-
-		-
-			rawMessage: 'Trait Laraplate\Core\Database\Factories\Concerns\HasDynamicContentFactory requires using class to extend Illuminate\Database\Eloquent\Model, but Laraplate\CMS\Database\Factories\TagFactory does not.'
-			identifier: class.missingExtends
-			count: 1
-			path: Modules/CMS/database/factories/TagFactory.php
-
-		-
-			rawMessage: 'Call to an undefined method Illuminate\Database\Schema\ForeignKeyDefinition::comment().'
-			identifier: method.notFound
-			count: 1
-			path: Modules/CMS/database/migrations/2024_11_30_111405_create_taggables_table.php
-
-		-
 			rawMessage: 'Call to an undefined method Illuminate\Database\Schema\ForeignKeyDefinition::comment().'
 			identifier: method.notFound
 			count: 2
@@ -1619,12 +1493,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: Modules/CMS/database/migrations/2025_01_17_232314_create_contributors_translations_table.php
-
-		-
-			rawMessage: 'Call to an undefined method Illuminate\Database\Schema\ForeignKeyDefinition::comment().'
-			identifier: method.notFound
-			count: 1
-			path: Modules/CMS/database/migrations/2025_01_17_232315_create_tags_translations_table.php
 
 		-
 			rawMessage: 'Call to an undefined method Illuminate\Database\Schema\ForeignKeyDefinition::comment().'
@@ -5032,6 +4900,36 @@ parameters:
 			rawMessage: Anonymous function should return string|null but returns mixed.
 			identifier: return.type
 			count: 1
+			path: Modules/Core/app/Models/Translations/TagTranslation.php
+
+		-
+			rawMessage: Cannot cast mixed to string.
+			identifier: cast.string
+			count: 1
+			path: Modules/Core/app/Models/Translations/TagTranslation.php
+
+		-
+			rawMessage: 'Method Laraplate\Core\Models\Translations\TagTranslation::generateSlug() should return string but returns mixed.'
+			identifier: return.type
+			count: 1
+			path: Modules/Core/app/Models/Translations/TagTranslation.php
+
+		-
+			rawMessage: 'Method Laraplate\Core\Models\Translations\TagTranslation::slug() return type with generic class Illuminate\Database\Eloquent\Casts\Attribute does not specify its types: TGet, TSet'
+			identifier: missingType.generics
+			count: 1
+			path: Modules/Core/app/Models/Translations/TagTranslation.php
+
+		-
+			rawMessage: 'Parameter #1 $callback of function call_user_func expects callable(): mixed, mixed given.'
+			identifier: argument.type
+			count: 1
+			path: Modules/Core/app/Models/Translations/TagTranslation.php
+
+		-
+			rawMessage: Anonymous function should return string|null but returns mixed.
+			identifier: return.type
+			count: 1
 			path: Modules/Core/app/Models/Translations/TaxonomyTranslation.php
 
 		-
@@ -7499,6 +7397,30 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: Modules/Core/database/factories/SettingFactory.php
+
+		-
+			rawMessage: Binary operation "." between array|string and '_' results in an error.
+			identifier: binaryOp.invalid
+			count: 1
+			path: Modules/Core/database/factories/TagFactory.php
+
+		-
+			rawMessage: PHPDoc tag @extends contains generic type Laraplate\Core\Overrides\Factory<Laraplate\Core\Models\Tag> but class Laraplate\Core\Overrides\Factory is not generic.
+			identifier: generics.notGeneric
+			count: 1
+			path: Modules/Core/database/factories/TagFactory.php
+
+		-
+			rawMessage: 'Parameter #2 $arrays of function array_diff expects an array of values castable to string, array<mixed> given.'
+			identifier: argument.type
+			count: 1
+			path: Modules/Core/database/factories/TagFactory.php
+
+		-
+			rawMessage: 'Trait Laraplate\Core\Database\Factories\Concerns\HasDynamicContentFactory requires using class to extend Illuminate\Database\Eloquent\Model, but Laraplate\Core\Database\Factories\TagFactory does not.'
+			identifier: class.missingExtends
+			count: 1
+			path: Modules/Core/database/factories/TagFactory.php
 
 		-
 			rawMessage: 'Method Laraplate\Core\Database\Factories\UserFactory::modelName() should return class-string<Laraplate\Core\Models\User> but returns class-string<Illuminate\Contracts\Auth\Authenticatable>.'
