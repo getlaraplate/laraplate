@@ -46,12 +46,12 @@ created_on: 2026-12-30
 **Interfaces:**
 - Produces: `CoreTables::Tags`, `CoreTables::TagsTranslations`, `CoreTables::Taggables`; `Laraplate\Core\Models\Tag` with every public method of the CMS class except `contents()`; `Laraplate\Core\Helpers\HasTags`; `Laraplate\Core\Contracts\Taggable`; `TagTypeRegistry` bound as a singleton in Core.
 
-- [ ] **Step 1: Failing tests.** Bring over the tag tests of the CMS that name no CMS model (`TagTest`, `TaggablePivotTest`, `HasTagsTest`, `TagTypeRegistryTest`), on the fixture model. Leave out the two that call `contents()`. Add `it('finds the contents of a tag from the tagged side')`: `Fixture::query()->whereHas('tags', …)` returns the tagged record only.
-- [ ] **Step 2: Run and see them fail.** Expected: FAIL, class not found.
-- [ ] **Step 3: Implement.** Add to `CoreTables`: `case Tags = 'core_tags';` with the models, `case TagsTranslations = 'core_tags_translations';` under translations, `case Taggables = 'core_taggables';` under pivots. Copy the classes, change namespace and table enum, drop `contents()`. The migrations keep the columns and keys of the CMS ones and change only the date, the enum and the morph index name; `liveUniqueIndex()` on `(locale, slug)` and `fuzzyIndex()` on `name` included.
-- [ ] **Step 4: Classify the columns** in the two architecture tests, and replace `cms_tags` with `core_tags` in `GuardAwarePermissionsTest` and `CacheLabelInvalidatorTest`: `create_taggables_table:taggable` names Core's `HasTags`; `core_tags_translations.name` takes the place of `cms_tags_translations.name`.
-- [ ] **Step 5: Run** the new tests and `Modules/Core/tests/Unit/Architecture`. Expected: PASS. Run the migrations on PostgreSQL too, up and down.
-- [ ] **Step 6: Commit** in `Modules/Core`: `feat(tags): tags, their types and the HasTags trait`.
+- [x] **Step 1: Failing tests.** Bring over the tag tests of the CMS that name no CMS model (`TagTest`, `TaggablePivotTest`, `HasTagsTest`, `TagTypeRegistryTest`), on the fixture model. Leave out the two that call `contents()`. Add `it('finds the contents of a tag from the tagged side')`: `Fixture::query()->whereHas('tags', …)` returns the tagged record only.
+- [x] **Step 2: Run and see them fail.** Expected: FAIL, class not found.
+- [x] **Step 3: Implement.** Add to `CoreTables`: `case Tags = 'core_tags';` with the models, `case TagsTranslations = 'core_tags_translations';` under translations, `case Taggables = 'core_taggables';` under pivots. Copy the classes, change namespace and table enum, drop `contents()`. The migrations keep the columns and keys of the CMS ones and change only the date, the enum and the morph index name; `liveUniqueIndex()` on `(locale, slug)` and `fuzzyIndex()` on `name` included.
+- [x] **Step 4: Classify the columns** in the two architecture tests, and replace `cms_tags` with `core_tags` in `GuardAwarePermissionsTest` and `CacheLabelInvalidatorTest`: `create_taggables_table:taggable` names Core's `HasTags`; `core_tags_translations.name` takes the place of `cms_tags_translations.name`.
+- [x] **Step 5: Run** the new tests and `Modules/Core/tests/Unit/Architecture`. Expected: PASS. Run the migrations on PostgreSQL too, up and down.
+- [x] **Step 6: Commit** in `Modules/Core`: `feat(tags): tags, their types and the HasTags trait`.
 
 ### Task 2: The tags of one module
 
