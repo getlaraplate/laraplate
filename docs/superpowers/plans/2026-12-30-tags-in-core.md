@@ -89,11 +89,11 @@ created_on: 2026-12-30
 - Consumes: `Tag`, `TagTypeRegistry` from Task 1.
 - Produces: `Laraplate\Core\Filament\Resources\Tags\TagResource`, slug `core/tags`, group `app.navigation.core`; `GET /app/core/tag-types`, name `core.tag-types.index`, `auth` middleware.
 
-- [ ] **Step 1: Failing tests.** Bring over the CMS tests of the page (`TagsTableTest`, `TagsTypeColumnTest`, `TagSlugValidationTest`, `TagsListOrderTest`, `TagTypeFieldTest`, `TagTypeOptionsTest`). Add `it('lists the registered types with label and icons')` and `it('refuses a guest')` for the endpoint.
-- [ ] **Step 2: Run and see them fail.** Expected: FAIL.
-- [ ] **Step 3: Implement.** The labels of the page (`tags`, `tag`, `tagPosition`) go in Core's language files, in all five languages. The six `tag_types` labels stay in the CMS. Give the route a path that `/crud/{action}/{module}/{entity}` cannot take.
-- [ ] **Step 4: Run** the tests. Expected: PASS.
-- [ ] **Step 5: Commit** in `Modules/Core`: `feat(tags): the tags page and the tag types endpoint`.
+- [x] **Step 1: Failing tests.** Bring over the CMS tests of the page (`TagsTableTest`, `TagsTypeColumnTest`, `TagSlugValidationTest`, `TagsListOrderTest`, `TagTypeFieldTest`, `TagTypeOptionsTest`). Add `it('lists the registered types with label and icons')` and `it('refuses a guest')` for the endpoint.
+- [x] **Step 2: Run and see them fail.** Expected: FAIL.
+- [x] **Step 3: Implement.** The labels of the page (`tags`, `tag`, `tagPosition`) go in Core's language files, in all five languages. The six `tag_types` labels stay in the CMS. Give the route a path that `/crud/{action}/{module}/{entity}` cannot take.
+- [x] **Step 4: Run** the tests. Expected: PASS.
+- [x] **Step 5: Commit** in `Modules/Core`: `feat(tags): the tags page and the tag types endpoint`.
 
 ### Task 4: The CMS uses the tags of Core
 
